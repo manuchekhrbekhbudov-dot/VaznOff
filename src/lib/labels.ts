@@ -34,3 +34,9 @@ export function givenName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/);
   return parts[1] ?? parts[0];
 }
+
+/** «2026-12-21» → «21 декабр 2026» (санаи бе вақт) */
+export function formatISODateTj(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}

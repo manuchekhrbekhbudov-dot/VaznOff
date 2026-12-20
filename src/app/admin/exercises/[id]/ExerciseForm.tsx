@@ -1,0 +1,233 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Alert, Button, Card, Choice, Field, Input, Select, Textarea } from "@/components/ui";
+import { createClient } from "@/lib/supabase/client";
+import { compressImage } from "@/lib/compress-image";
+import { EQUIPMENT_LABEL, LEVEL_LABEL, PAIN_LABEL } from "@/lib/labels";
+import { CATEGORY_LABEL, MUSCLE_LABEL, PATTERN_LABEL } from "@/lib/training/labels";
+import type { Database } from "@/lib/database.types";
+import {
+  addSubstitute, deleteExercise, removeSubstitute, saveExercise, setExerciseImage, setExerciseVideo, type ExerciseInput,
+} from "@/app/actions/exercises";
+
+export type ExerciseRow = Database["public"]["Tables"]["exercises"]["Row"];
+type Pain = "knee" | "back" | "shoulder";
+type Msg = { ok: boolean; text: string } | null;
+
+const opts = <T extends string>(labels: Record<T, string>) =>
+  (Object.keys(labels) as T[]).map((k) => ({ value: k, label: labels[k] }));
+
+const EMPTY: ExerciseInput = {
+  slug: "", name_tj: "", name_alt: "", muscle_group: "legs", category: "strength", equipment: "none", level: "beginner",
+  size: "big", pattern: "other", is_core_lift: false, uses_weight: false, high_impact: false, stresses: [],
+  technique: "", video_url: "", active: true,
+};
+
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 items-center gap-3">
+      <input type="checkbox" className="h-5 w-5" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+export function ExerciseForm({ row, all, subs }: {
+  row: ExerciseRow | null; all: { id: number; name_tj: string }[];
+  subs: { id: number; substitute_id: number; pain: Pain | null }[];
+}) {
+  const router = useRouter();
+  const [v, setV] = useState<ExerciseInput>(row ? {
+    slug: row.slug, name_tj: row.name_tj, name_alt: row.name_alt ?? "", muscle_group: row.muscle_group, category: row.category,
+    equipment: row.equipment, level: row.level, size: row.size, pattern: row.pattern, is_core_lift: row.is_core_lift,
+    uses_weight: row.uses_weight, high_impact: row.high_impact, stresses: row.stresses, technique: row.technique,
+    video_url: row.video_url ?? "", active: row.active,
+  } : EMPTY);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<Msg>(null);
+  const [mediaMsg, setMediaMsg] = useState<Msg>(null);
+  const [subId, setSubId] = useState<number | "">("");
+  const [subPain, setSubPain] = useState<Pain | "">("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pending, start] = useTransition();
+  const set = <K extends keyof ExerciseInput>(k: K, val: ExerciseInput[K]) => setV({ ...v, [k]: val });
+  const names = new Map(all.map((e) => [e.id, e.name_tj]));
+
+  const save = () => start(async () => {
+    const r = await saveExercise(row?.id ?? null, v);
+    if (!r.ok) { setErrors(r.fields ?? {}); setMsg({ ok: false, text: r.error }); return; }
+    setErrors({});
+    setMsg({ ok: true, text: r.message ?? "" });
+    if (!row && r.data?.id) router.replace(`/admin/exercises/${r.data.id}`);
+    router.refresh();
+  });
+
+  async function upload(file: File, kind: "image" | "video") {
+    if (!row) return;
+    setMediaMsg(null);
+    if (kind === "video" && file.size > 50 * 1024 * 1024) { setMediaMsg({ ok: false, text: "Видео бояд то 50 МБ бошад" }); return; }
+    if (kind === "image" && !file.type.startsWith("image/")) { setMediaMsg({ ok: false, text: "Файли акс интихоб кунед" }); return; }
+    if (kind === "video" && !["video/mp4", "video/webm"].includes(file.type)) { setMediaMsg({ ok: false, text: "Видео бояд MP4 ё WebM бошад" }); return; }
+    const sb = createClient();
+    const body = kind === "image" ? await compressImage(file) : file;
+    const ext = kind === "image" ? "webp" : file.type === "video/webm" ? "webm" : "mp4";
+    const path = `${row.slug}/${kind}-${Date.now()}.${ext}`;
+    const { error } = await sb.storage.from("exercise-media").upload(path, body, { contentType: kind === "image" ? "image/webp" : file.type });
+    if (error) { setMediaMsg({ ok: false, text: "Бор кардан нашуд" }); return; }
+    const url = sb.storage.from("exercise-media").getPublicUrl(path).data.publicUrl;
+    const r = kind === "image" ? await setExerciseImage(row.id, url) : await setExerciseVideo(row.id, url);
+    setMediaMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
+    if (kind === "video") set("video_url", url);
+    router.refresh();
+  }
+
+  return (
+    <div className="space-y-4">
+      <Card className="space-y-4">
+        <Field label="Номи тоҷикӣ" htmlFor="ex-name" error={errors.name_tj}>
+          <Input id="ex-name" value={v.name_tj} onChange={(e) => set("name_tj", e.target.value)} invalid={!!errors.name_tj} />
+        </Field>
+        <Field label="Номи русӣ ё англисӣ" htmlFor="ex-alt">
+          <Input id="ex-alt" value={v.name_alt ?? ""} onChange={(e) => set("name_alt", e.target.value)} />
+        </Field>
+        <Field label="Slug (номи дохилӣ, лотинӣ)" htmlFor="ex-slug" error={errors.slug} hint="масалан: goblet_squat">
+          <Input id="ex-slug" value={v.slug} onChange={(e) => set("slug", e.target.value)} invalid={!!errors.slug} disabled={!!row} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Гурӯҳи мушакҳо" htmlFor="ex-group">
+            <Select id="ex-group" value={v.muscle_group} onChange={(e) => set("muscle_group", e.target.value as ExerciseInput["muscle_group"])}>
+              {opts(MUSCLE_LABEL).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Асбоб" htmlFor="ex-eq">
+            <Select id="ex-eq" value={v.equipment} onChange={(e) => set("equipment", e.target.value as ExerciseInput["equipment"])}>
+              {opts(EQUIPMENT_LABEL).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Сатҳ" htmlFor="ex-level">
+            <Select id="ex-level" value={v.level} onChange={(e) => set("level", e.target.value as ExerciseInput["level"])}>
+              {opts(LEVEL_LABEL).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Навъ" htmlFor="ex-cat">
+            <Select id="ex-cat" value={v.category} onChange={(e) => set("category", e.target.value as ExerciseInput["category"])}>
+              {opts(CATEGORY_LABEL).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Ҳаракат" htmlFor="ex-pat">
+            <Select id="ex-pat" value={v.pattern} onChange={(e) => set("pattern", e.target.value as ExerciseInput["pattern"])}>
+              {opts(PATTERN_LABEL).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Калон / хурд" htmlFor="ex-size">
+            <Select id="ex-size" value={v.size} onChange={(e) => set("size", e.target.value as "big" | "small")}>
+              <option value="big">Калон (+2 кг)</option>
+              <option value="small">Хурд (+1 кг)</option>
+            </Select>
+          </Field>
+        </div>
+        <div className="grid gap-1">
+          <Toggle label="Машқи асосӣ (ҳар ҳафта мемонад)" checked={v.is_core_lift} onChange={(x) => set("is_core_lift", x)} />
+          <Toggle label="Бо вазн (вазн пайгирӣ мешавад)" checked={v.uses_weight} onChange={(x) => set("uses_weight", x)} />
+          <Toggle label="Ҷаҳишдор / HIIT (барномаи сабук манъ)" checked={v.high_impact} onChange={(x) => set("high_impact", x)} />
+          <Toggle label="Фаъол (дар барнома истифода мешавад)" checked={v.active} onChange={(x) => set("active", x)} />
+        </div>
+        <Field label="Ба кадом ҷой бор меорад (ҳангоми дард иваз мешавад)">
+          <Choice<Pain> name="Дард" multiple columns={3} value={v.stresses as Pain[]}
+            onChange={(p) => set("stresses", v.stresses.includes(p) ? v.stresses.filter((x) => x !== p) : [...v.stresses, p])}
+            options={(["knee", "back", "shoulder"] as const).map((p) => ({ value: p, label: PAIN_LABEL[p] }))} />
+        </Field>
+        <Field label="Техникаи дуруст (2–3 ҷумла)" htmlFor="ex-tech" error={errors.technique}>
+          <Textarea id="ex-tech" rows={4} value={v.technique} onChange={(e) => set("technique", e.target.value)} />
+        </Field>
+        <Field label="Пайванди видео (ихтиёрӣ)" htmlFor="ex-video" error={errors.video_url} hint="https://… ё видеоро дар поён бор кунед">
+          <Input id="ex-video" value={v.video_url ?? ""} onChange={(e) => set("video_url", e.target.value)} placeholder="https://" />
+        </Field>
+        {msg && <Alert tone={msg.ok ? "success" : "error"}>{msg.text}</Alert>}
+        <Button disabled={pending} onClick={save}>{row ? "Нигоҳ доштан" : "Илова кардан"}</Button>
+      </Card>
+
+      {row && (
+        <Card className="space-y-3">
+          <h2 className="text-lg font-bold">Акс ва видео</h2>
+          {!row.image_url && !row.video_url && <Alert tone="warn">Видео ва акс ҳоло нест — илова кунед.</Alert>}
+          {row.image_url && (
+            <div className="space-y-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={row.image_url} alt="" className="max-h-56 rounded-xl" />
+              <Button variant="secondary" className="w-auto px-4" onClick={() => start(async () => { await setExerciseImage(row.id, null); router.refresh(); })}>Нест кардани акс</Button>
+            </div>
+          )}
+          {row.video_url && (
+            <div className="space-y-2">
+              <video src={row.video_url} controls preload="metadata" className="max-h-56 w-full rounded-xl bg-black" />
+              <Button variant="secondary" className="w-auto px-4" onClick={() => start(async () => { await setExerciseVideo(row.id, null); set("video_url", ""); router.refresh(); })}>Нест кардани видео</Button>
+            </div>
+          )}
+          <Field label="Бор кардани акс (худкор фишурда мешавад)" htmlFor="ex-img-file">
+            <input id="ex-img-file" type="file" accept="image/*" className="block w-full text-sm"
+              onChange={(e) => e.target.files?.[0] && start(() => upload(e.target.files![0], "image"))} />
+          </Field>
+          <Field label="Бор кардани видео (MP4 ё WebM, то 50 МБ)" htmlFor="ex-vid-file">
+            <input id="ex-vid-file" type="file" accept="video/mp4,video/webm" className="block w-full text-sm"
+              onChange={(e) => e.target.files?.[0] && start(() => upload(e.target.files![0], "video"))} />
+          </Field>
+          {pending && <p className="text-sm text-slate-600">Бор шуда истодааст…</p>}
+          {mediaMsg && <Alert tone={mediaMsg.ok ? "success" : "error"}>{mediaMsg.text}</Alert>}
+        </Card>
+      )}
+
+      {row && (
+        <Card className="space-y-3">
+          <h2 className="text-lg font-bold">Машқҳои ивазкунанда</h2>
+          <ul className="space-y-2">
+            {subs.map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-2">
+                <span className="text-sm">{names.get(s.substitute_id)} <span className="text-slate-500">· {s.pain ? `дарди ${PAIN_LABEL[s.pain].toLowerCase()}` : "умумӣ"}</span></span>
+                <button type="button" className="min-h-11 px-3 text-sm font-semibold text-red-700"
+                  onClick={() => start(async () => { await removeSubstitute(s.id); router.refresh(); })}>Нест</button>
+              </li>
+            ))}
+          </ul>
+          <div className="grid grid-cols-2 gap-2">
+            <Select aria-label="Машқи ивазкунанда" value={subId} onChange={(e) => setSubId(e.target.value ? Number(e.target.value) : "")}>
+              <option value="">— машқ —</option>
+              {all.filter((e) => e.id !== row.id).map((e) => <option key={e.id} value={e.id}>{e.name_tj}</option>)}
+            </Select>
+            <Select aria-label="Ҳангоми дарди" value={subPain} onChange={(e) => setSubPain(e.target.value as Pain | "")}>
+              <option value="">Умумӣ</option>
+              {(["knee", "back", "shoulder"] as const).map((p) => <option key={p} value={p}>Дарди {PAIN_LABEL[p].toLowerCase()}</option>)}
+            </Select>
+          </div>
+          <Button variant="secondary" disabled={!subId || pending} onClick={() => start(async () => {
+            const r = await addSubstitute(row.id, Number(subId), subPain || null);
+            setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
+            setSubId("");
+            router.refresh();
+          })}>Илова кардани ивазкунанда</Button>
+        </Card>
+      )}
+
+      {row && (
+        <Card className="space-y-2">
+          {!confirmDelete ? (
+            <Button variant="danger" onClick={() => setConfirmDelete(true)}>Нест кардани машқ</Button>
+          ) : (
+            <div className="flex gap-2">
+              <Button variant="danger" className="w-auto flex-1" disabled={pending} onClick={() => start(async () => {
+                const r = await deleteExercise(row.id);
+                if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
+                router.push("/admin/exercises");
+                router.refresh();
+              })}>Ҳа, нест кунед</Button>
+              <Button variant="secondary" className="w-auto flex-1" onClick={() => setConfirmDelete(false)}>Бекор</Button>
+            </div>
+          )}
+          <p className="text-xs text-slate-500">Агар мизоҷон ин машқро иҷро карда бошанд, машқ танҳо пинҳон мешавад.</p>
+        </Card>
+      )}
+    </div>
+  );
+}

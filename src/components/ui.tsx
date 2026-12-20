@@ -12,7 +12,8 @@ export function Button({
     <button
       {...props}
       className={cx(
-        "inline-flex min-h-12 w-full items-center justify-center rounded-2xl px-5 text-base font-semibold transition",
+        "inline-flex min-h-12 items-center justify-center rounded-2xl px-5 text-base font-semibold transition",
+        !/(^|\s)w-/.test(className ?? "") && "w-full",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:opacity-50",
         variant === "primary" && "bg-green-600 text-white active:bg-green-700",
         variant === "secondary" && "bg-white text-slate-900 ring-1 ring-slate-300 active:bg-slate-100",

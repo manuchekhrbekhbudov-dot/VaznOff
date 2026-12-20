@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = ["/app", "/home", "/profile", "/trainer", "/admin", "/onboarding"];
+const PROTECTED = ["/app", "/home", "/profile", "/trainer", "/admin", "/onboarding", "/workout", "/exercises"];
 
 /** Сессияи Supabase-ро нав мекунад ва корбари воруднашударо ба /login мефиристад. */
 export async function proxy(request: NextRequest) {

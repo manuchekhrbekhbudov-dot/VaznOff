@@ -1,0 +1,1331 @@
+{
+"exercises": [
+{
+"id": 1,
+"slug": "squat_bw",
+"name_tj": "Нишасту хез",
+"name_alt": "Squat / Приседания",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "none",
+"level": "beginner",
+"size": "big",
+"pattern": "squat",
+"is_core_lift": true,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"knee"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 2,
+"slug": "goblet_squat",
+"name_tj": "Нишасту хез бо гантел",
+"name_alt": "Goblet squat / Гоблет-приседания",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "beginner",
+"size": "big",
+"pattern": "squat",
+"is_core_lift": true,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"knee"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 3,
+"slug": "lunge_bw",
+"name_tj": "Выпад",
+"name_alt": "Lunge / Выпады",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "none",
+"level": "beginner",
+"size": "big",
+"pattern": "lunge",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"knee"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 4,
+"slug": "lunge_db",
+"name_tj": "Выпад бо гантел",
+"name_alt": "Dumbbell lunge / Выпады с гантелями",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "intermediate",
+"size": "big",
+"pattern": "lunge",
+"is_core_lift": false,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"knee"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 5,
+"slug": "rdl_db",
+"name_tj": "Тяга бо гантел бо пойҳои рост",
+"name_alt": "Romanian deadlift / Румынская тяга",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "intermediate",
+"size": "big",
+"pattern": "hinge",
+"is_core_lift": false,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"back"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 6,
+"slug": "glute_bridge",
+"name_tj": "Кӯпрук аз кос",
+"name_alt": "Glute bridge / Ягодичный мост",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "none",
+"level": "beginner",
+"size": "big",
+"pattern": "hinge",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 7,
+"slug": "step_up",
+"name_tj": "Баромадан ба курсӣ",
+"name_alt": "Step-up / Зашагивания",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "none",
+"level": "beginner",
+"size": "big",
+"pattern": "lunge",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"knee"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 8,
+"slug": "leg_press",
+"name_tj": "Тела додан бо пой дар дастгоҳ",
+"name_alt": "Leg press / Жим ногами",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "gym",
+"level": "beginner",
+"size": "big",
+"pattern": "squat",
+"is_core_lift": true,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"knee"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 9,
+"slug": "barbell_squat",
+"name_tj": "Нишасту хез бо штанга",
+"name_alt": "Back squat / Приседания со штангой",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "gym",
+"level": "advanced",
+"size": "big",
+"pattern": "squat",
+"is_core_lift": true,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"knee",
+"back"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 10,
+"slug": "calf_raise",
+"name_tj": "Боло шудан ба нӯги по",
+"name_alt": "Calf raise / Подъём на носки",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "none",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 11,
+"slug": "sumo_squat_db",
+"name_tj": "Сумо бо гантел",
+"name_alt": "Sumo squat / Сумо-приседания",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "intermediate",
+"size": "big",
+"pattern": "squat",
+"is_core_lift": false,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"knee"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 12,
+"slug": "wall_sit",
+"name_tj": "Нишаст дар девор",
+"name_alt": "Wall sit / Стульчик у стены",
+"muscle_group": "legs",
+"category": "strength",
+"equipment": "none",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"knee"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 13,
+"slug": "pushup",
+"name_tj": "Отжимание",
+"name_alt": "Push-up / Отжимания от пола",
+"muscle_group": "chest",
+"category": "strength",
+"equipment": "none",
+"level": "intermediate",
+"size": "big",
+"pattern": "push",
+"is_core_lift": true,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 14,
+"slug": "pushup_knee",
+"name_tj": "Отжимание аз зону",
+"name_alt": "Knee push-up / Отжимания с колен",
+"muscle_group": "chest",
+"category": "strength",
+"equipment": "none",
+"level": "beginner",
+"size": "big",
+"pattern": "push",
+"is_core_lift": true,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 15,
+"slug": "pushup_incline",
+"name_tj": "Отжимание аз миз ё курсӣ",
+"name_alt": "Incline push-up / Отжимания от опоры",
+"muscle_group": "chest",
+"category": "strength",
+"equipment": "none",
+"level": "beginner",
+"size": "big",
+"pattern": "push",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 16,
+"slug": "db_bench_press",
+"name_tj": "Тела додани гантел дар хобида",
+"name_alt": "Dumbbell bench press / Жим гантелей лёжа",
+"muscle_group": "chest",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "beginner",
+"size": "big",
+"pattern": "push",
+"is_core_lift": true,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 17,
+"slug": "bench_press",
+"name_tj": "Тела додани штанга дар хобида",
+"name_alt": "Bench press / Жим штанги лёжа",
+"muscle_group": "chest",
+"category": "strength",
+"equipment": "gym",
+"level": "intermediate",
+"size": "big",
+"pattern": "push",
+"is_core_lift": true,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 18,
+"slug": "db_fly",
+"name_tj": "Паҳн кардани гантел дар хобида",
+"name_alt": "Dumbbell fly / Разводка гантелей",
+"muscle_group": "chest",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "intermediate",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 19,
+"slug": "band_chest_press",
+"name_tj": "Тела додани резинка ба пеш",
+"name_alt": "Band chest press / Жим резинки от груди",
+"muscle_group": "chest",
+"category": "strength",
+"equipment": "band",
+"level": "beginner",
+"size": "big",
+"pattern": "push",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 20,
+"slug": "db_row_one_arm",
+"name_tj": "Кашидани гантел бо як даст",
+"name_alt": "One-arm dumbbell row / Тяга гантели одной рукой",
+"muscle_group": "back",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "beginner",
+"size": "big",
+"pattern": "pull",
+"is_core_lift": true,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 21,
+"slug": "db_row_bent",
+"name_tj": "Кашидани ду гантел дар хамшавӣ",
+"name_alt": "Bent-over dumbbell row / Тяга гантелей в наклоне",
+"muscle_group": "back",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "intermediate",
+"size": "big",
+"pattern": "pull",
+"is_core_lift": true,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"back"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 22,
+"slug": "pullup",
+"name_tj": "Турник",
+"name_alt": "Pull-up / Подтягивания",
+"muscle_group": "back",
+"category": "strength",
+"equipment": "pullup_bar",
+"level": "advanced",
+"size": "big",
+"pattern": "pull",
+"is_core_lift": true,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 23,
+"slug": "inverted_row",
+"name_tj": "Кашидан дар турники паст",
+"name_alt": "Inverted row / Австралийские подтягивания",
+"muscle_group": "back",
+"category": "strength",
+"equipment": "pullup_bar",
+"level": "beginner",
+"size": "big",
+"pattern": "pull",
+"is_core_lift": true,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 24,
+"slug": "lat_pulldown",
+"name_tj": "Кашидани блоки боло",
+"name_alt": "Lat pulldown / Тяга верхнего блока",
+"muscle_group": "back",
+"category": "strength",
+"equipment": "gym",
+"level": "beginner",
+"size": "big",
+"pattern": "pull",
+"is_core_lift": true,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 25,
+"slug": "cable_row",
+"name_tj": "Кашидани блоки поён",
+"name_alt": "Seated cable row / Тяга нижнего блока",
+"muscle_group": "back",
+"category": "strength",
+"equipment": "gym",
+"level": "beginner",
+"size": "big",
+"pattern": "pull",
+"is_core_lift": false,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 26,
+"slug": "band_row",
+"name_tj": "Кашидани резинка",
+"name_alt": "Band row / Тяга резинки",
+"muscle_group": "back",
+"category": "strength",
+"equipment": "band",
+"level": "beginner",
+"size": "big",
+"pattern": "pull",
+"is_core_lift": true,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 27,
+"slug": "superman",
+"name_tj": "Супермен",
+"name_alt": "Superman / Супермен",
+"muscle_group": "back",
+"category": "strength",
+"equipment": "none",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"back"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 28,
+"slug": "db_shoulder_press",
+"name_tj": "Тела додани гантел ба боло",
+"name_alt": "Dumbbell shoulder press / Жим гантелей сидя",
+"muscle_group": "shoulders",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "beginner",
+"size": "small",
+"pattern": "push",
+"is_core_lift": false,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 29,
+"slug": "lateral_raise",
+"name_tj": "Бардоштани гантел ба паҳлӯ",
+"name_alt": "Lateral raise / Махи гантелями в стороны",
+"muscle_group": "shoulders",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 30,
+"slug": "band_pull_apart",
+"name_tj": "Кашидани резинка ба паҳлӯ",
+"name_alt": "Band pull-apart / Разведение резинки",
+"muscle_group": "shoulders",
+"category": "strength",
+"equipment": "band",
+"level": "beginner",
+"size": "small",
+"pattern": "pull",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 31,
+"slug": "pike_pushup",
+"name_tj": "Отжимание «пайк»",
+"name_alt": "Pike push-up / Отжимания в складке",
+"muscle_group": "shoulders",
+"category": "strength",
+"equipment": "none",
+"level": "intermediate",
+"size": "small",
+"pattern": "push",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 32,
+"slug": "db_curl",
+"name_tj": "Бицепс бо гантел",
+"name_alt": "Dumbbell curl / Сгибание рук с гантелями",
+"muscle_group": "arms",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "beginner",
+"size": "small",
+"pattern": "pull",
+"is_core_lift": false,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 33,
+"slug": "hammer_curl",
+"name_tj": "Болғача",
+"name_alt": "Hammer curl / Молотки",
+"muscle_group": "arms",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "beginner",
+"size": "small",
+"pattern": "pull",
+"is_core_lift": false,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 34,
+"slug": "overhead_triceps",
+"name_tj": "Трицепс аз паси сар",
+"name_alt": "Overhead triceps extension / Французский жим",
+"muscle_group": "arms",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "beginner",
+"size": "small",
+"pattern": "push",
+"is_core_lift": false,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 35,
+"slug": "triceps_kickback",
+"name_tj": "Трицепс дар хамшавӣ",
+"name_alt": "Triceps kickback / Разгибание руки в наклоне",
+"muscle_group": "arms",
+"category": "strength",
+"equipment": "dumbbell",
+"level": "beginner",
+"size": "small",
+"pattern": "push",
+"is_core_lift": false,
+"uses_weight": true,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 36,
+"slug": "bench_dips",
+"name_tj": "Отжимание аз курсӣ",
+"name_alt": "Bench dips / Обратные отжимания",
+"muscle_group": "arms",
+"category": "strength",
+"equipment": "none",
+"level": "beginner",
+"size": "small",
+"pattern": "push",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 37,
+"slug": "band_curl",
+"name_tj": "Бицепс бо резинка",
+"name_alt": "Band curl / Сгибание рук с резинкой",
+"muscle_group": "arms",
+"category": "strength",
+"equipment": "band",
+"level": "beginner",
+"size": "small",
+"pattern": "pull",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 38,
+"slug": "plank",
+"name_tj": "Планка",
+"name_alt": "Plank / Планка",
+"muscle_group": "core",
+"category": "core",
+"equipment": "none",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 39,
+"slug": "side_plank",
+"name_tj": "Планкаи паҳлӯ",
+"name_alt": "Side plank / Боковая планка",
+"muscle_group": "core",
+"category": "core",
+"equipment": "none",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"shoulder"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 40,
+"slug": "bicycle_crunch",
+"name_tj": "Велосипед",
+"name_alt": "Bicycle crunch / Велосипед",
+"muscle_group": "core",
+"category": "core",
+"equipment": "none",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"back"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 41,
+"slug": "leg_raise",
+"name_tj": "Бардоштани пой дар хобида",
+"name_alt": "Lying leg raise / Подъём ног лёжа",
+"muscle_group": "core",
+"category": "core",
+"equipment": "none",
+"level": "intermediate",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [
+"back"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 42,
+"slug": "dead_bug",
+"name_tj": "Ҳашароти мурда",
+"name_alt": "Dead bug / Мёртвый жук",
+"muscle_group": "core",
+"category": "core",
+"equipment": "none",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 43,
+"slug": "bird_dog",
+"name_tj": "Саг-парранда",
+"name_alt": "Bird dog / Птица-собака",
+"muscle_group": "core",
+"category": "core",
+"equipment": "none",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 44,
+"slug": "mountain_climber",
+"name_tj": "Кӯҳнавард",
+"name_alt": "Mountain climber / Скалолаз",
+"muscle_group": "core",
+"category": "hiit",
+"equipment": "none",
+"level": "intermediate",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": true,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 45,
+"slug": "burpee",
+"name_tj": "Бёрпи",
+"name_alt": "Burpee / Бёрпи",
+"muscle_group": "full_body",
+"category": "hiit",
+"equipment": "none",
+"level": "intermediate",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": true,
+"stresses": [
+"knee",
+"back"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 46,
+"slug": "jumping_jack",
+"name_tj": "Ҷаҳиш бо кушодани даст ва по",
+"name_alt": "Jumping jacks / Джампинг джек",
+"muscle_group": "full_body",
+"category": "cardio",
+"equipment": "none",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": true,
+"stresses": [
+"knee"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 47,
+"slug": "jump_squat",
+"name_tj": "Нишасту хез бо ҷаҳиш",
+"name_alt": "Jump squat / Приседания с выпрыгиванием",
+"muscle_group": "legs",
+"category": "hiit",
+"equipment": "none",
+"level": "advanced",
+"size": "big",
+"pattern": "squat",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": true,
+"stresses": [
+"knee"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 48,
+"slug": "high_knees",
+"name_tj": "Давидан дар ҷой бо зонуи баланд",
+"name_alt": "High knees / Бег с высоким подниманием колен",
+"muscle_group": "full_body",
+"category": "hiit",
+"equipment": "none",
+"level": "intermediate",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": true,
+"stresses": [
+"knee"
+],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 49,
+"slug": "brisk_walk",
+"name_tj": "Пиёдагардии тез",
+"name_alt": "Brisk walking / Быстрая ходьба",
+"muscle_group": "full_body",
+"category": "cardio",
+"equipment": "none",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 50,
+"slug": "stationary_bike",
+"name_tj": "Велотренажёр",
+"name_alt": "Stationary bike / Велотренажёр",
+"muscle_group": "full_body",
+"category": "cardio",
+"equipment": "gym",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+},
+{
+"id": 51,
+"slug": "treadmill_incline",
+"name_tj": "Роҳгардӣ дар тренажёр бо нишеб",
+"name_alt": "Incline treadmill walk / Ходьба на дорожке под наклоном",
+"muscle_group": "full_body",
+"category": "cardio",
+"equipment": "gym",
+"level": "beginner",
+"size": "small",
+"pattern": "other",
+"is_core_lift": false,
+"uses_weight": false,
+"high_impact": false,
+"stresses": [],
+"video_url": null,
+"image_url": null
+}
+],
+"substitutes": [
+{
+"exercise_id": 47,
+"substitute_id": 1,
+"pain": null
+},
+{
+"exercise_id": 8,
+"substitute_id": 2,
+"pain": null
+},
+{
+"exercise_id": 1,
+"substitute_id": 2,
+"pain": null
+},
+{
+"exercise_id": 6,
+"substitute_id": 5,
+"pain": null
+},
+{
+"exercise_id": 4,
+"substitute_id": 5,
+"pain": "knee"
+},
+{
+"exercise_id": 2,
+"substitute_id": 5,
+"pain": "knee"
+},
+{
+"exercise_id": 47,
+"substitute_id": 6,
+"pain": "knee"
+},
+{
+"exercise_id": 12,
+"substitute_id": 6,
+"pain": "knee"
+},
+{
+"exercise_id": 11,
+"substitute_id": 6,
+"pain": "knee"
+},
+{
+"exercise_id": 9,
+"substitute_id": 6,
+"pain": "knee"
+},
+{
+"exercise_id": 8,
+"substitute_id": 6,
+"pain": "knee"
+},
+{
+"exercise_id": 7,
+"substitute_id": 6,
+"pain": "knee"
+},
+{
+"exercise_id": 5,
+"substitute_id": 6,
+"pain": "back"
+},
+{
+"exercise_id": 4,
+"substitute_id": 6,
+"pain": "knee"
+},
+{
+"exercise_id": 3,
+"substitute_id": 6,
+"pain": "knee"
+},
+{
+"exercise_id": 2,
+"substitute_id": 6,
+"pain": "knee"
+},
+{
+"exercise_id": 1,
+"substitute_id": 6,
+"pain": "knee"
+},
+{
+"exercise_id": 10,
+"substitute_id": 7,
+"pain": null
+},
+{
+"exercise_id": 3,
+"substitute_id": 7,
+"pain": null
+},
+{
+"exercise_id": 9,
+"substitute_id": 8,
+"pain": "back"
+},
+{
+"exercise_id": 13,
+"substitute_id": 14,
+"pain": null
+},
+{
+"exercise_id": 19,
+"substitute_id": 15,
+"pain": null
+},
+{
+"exercise_id": 18,
+"substitute_id": 15,
+"pain": "shoulder"
+},
+{
+"exercise_id": 17,
+"substitute_id": 15,
+"pain": "shoulder"
+},
+{
+"exercise_id": 16,
+"substitute_id": 15,
+"pain": "shoulder"
+},
+{
+"exercise_id": 14,
+"substitute_id": 15,
+"pain": "shoulder"
+},
+{
+"exercise_id": 13,
+"substitute_id": 15,
+"pain": "shoulder"
+},
+{
+"exercise_id": 17,
+"substitute_id": 16,
+"pain": null
+},
+{
+"exercise_id": 17,
+"substitute_id": 19,
+"pain": "shoulder"
+},
+{
+"exercise_id": 16,
+"substitute_id": 19,
+"pain": "shoulder"
+},
+{
+"exercise_id": 15,
+"substitute_id": 19,
+"pain": null
+},
+{
+"exercise_id": 13,
+"substitute_id": 19,
+"pain": "shoulder"
+},
+{
+"exercise_id": 26,
+"substitute_id": 20,
+"pain": null
+},
+{
+"exercise_id": 25,
+"substitute_id": 20,
+"pain": null
+},
+{
+"exercise_id": 21,
+"substitute_id": 20,
+"pain": "back"
+},
+{
+"exercise_id": 24,
+"substitute_id": 23,
+"pain": null
+},
+{
+"exercise_id": 22,
+"substitute_id": 23,
+"pain": "shoulder"
+},
+{
+"exercise_id": 22,
+"substitute_id": 24,
+"pain": null
+},
+{
+"exercise_id": 23,
+"substitute_id": 26,
+"pain": null
+},
+{
+"exercise_id": 22,
+"substitute_id": 26,
+"pain": "shoulder"
+},
+{
+"exercise_id": 21,
+"substitute_id": 26,
+"pain": "back"
+},
+{
+"exercise_id": 20,
+"substitute_id": 26,
+"pain": null
+},
+{
+"exercise_id": 31,
+"substitute_id": 28,
+"pain": null
+},
+{
+"exercise_id": 30,
+"substitute_id": 29,
+"pain": null
+},
+{
+"exercise_id": 31,
+"substitute_id": 30,
+"pain": "shoulder"
+},
+{
+"exercise_id": 29,
+"substitute_id": 30,
+"pain": "shoulder"
+},
+{
+"exercise_id": 28,
+"substitute_id": 30,
+"pain": "shoulder"
+},
+{
+"exercise_id": 37,
+"substitute_id": 32,
+"pain": null
+},
+{
+"exercise_id": 33,
+"substitute_id": 32,
+"pain": null
+},
+{
+"exercise_id": 32,
+"substitute_id": 33,
+"pain": null
+},
+{
+"exercise_id": 35,
+"substitute_id": 34,
+"pain": null
+},
+{
+"exercise_id": 36,
+"substitute_id": 35,
+"pain": "shoulder"
+},
+{
+"exercise_id": 34,
+"substitute_id": 35,
+"pain": "shoulder"
+},
+{
+"exercise_id": 44,
+"substitute_id": 38,
+"pain": null
+},
+{
+"exercise_id": 42,
+"substitute_id": 38,
+"pain": null
+},
+{
+"exercise_id": 43,
+"substitute_id": 42,
+"pain": null
+},
+{
+"exercise_id": 41,
+"substitute_id": 42,
+"pain": "back"
+},
+{
+"exercise_id": 40,
+"substitute_id": 42,
+"pain": "back"
+},
+{
+"exercise_id": 39,
+"substitute_id": 42,
+"pain": "shoulder"
+},
+{
+"exercise_id": 38,
+"substitute_id": 42,
+"pain": null
+},
+{
+"exercise_id": 27,
+"substitute_id": 43,
+"pain": "back"
+},
+{
+"exercise_id": 45,
+"substitute_id": 44,
+"pain": null
+},
+{
+"exercise_id": 51,
+"substitute_id": 49,
+"pain": null
+},
+{
+"exercise_id": 50,
+"substitute_id": 49,
+"pain": null
+},
+{
+"exercise_id": 48,
+"substitute_id": 49,
+"pain": "knee"
+},
+{
+"exercise_id": 46,
+"substitute_id": 49,
+"pain": "knee"
+},
+{
+"exercise_id": 45,
+"substitute_id": 49,
+"pain": "knee"
+},
+{
+"exercise_id": 45,
+"substitute_id": 49,
+"pain": "back"
+},
+{
+"exercise_id": 49,
+"substitute_id": 50,
+"pain": null
+}
+]
+}

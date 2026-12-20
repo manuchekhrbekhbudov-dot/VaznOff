@@ -13,7 +13,7 @@
     "accounts:admin": "tsx --env-file=.env.local scripts/create-admin.ts",
     "test": "vitest run",
     "test:db": "vitest run tests/db",
-    "test:e2e": "node --env-file=.env.local --import tsx tests/e2e/stage1.e2e.ts"
+    "test:e2e": "node --env-file=.env.local --import tsx tests/e2e/stage1.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/stage2.e2e.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

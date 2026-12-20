@@ -79,14 +79,14 @@ isOneToOne: false
                   ]
                 },"client_profiles": {
                   Row: {
-                    "birth_year": number,"city_id": number,"created_at": string,"goal_weight": number,"gym_id": number | null,"health_bp": boolean,"health_diabetes": boolean,"health_heart": boolean,"health_joint": boolean,"health_notes": string | null,"height_cm": number,"home_equipment": (Database["public"]['Enums']["equipment"])[],"leaderboard_public": boolean,"level": Database["public"]['Enums']["fitness_level"],"mode": Database["public"]['Enums']["goal_mode"],"notify_prefs": NonNullable<Json>,"pain_areas": (Database["public"]['Enums']["pain_area"])[],"remind_breakfast": string,"remind_dinner": string,"remind_lunch": string,"stage": number,"stage_started_on": string,"start_weight": number,"train_location": Database["public"]['Enums']["train_location"],"training_days": (number)[],"training_time": string,"updated_at": string,"user_id": string,"weekly_goal_pct": number | null,"weigh_day": number
+                    "birth_year": number,"city_id": number,"created_at": string,"deload_offered_on": string | null,"deload_until": string | null,"goal_weight": number,"gym_id": number | null,"health_bp": boolean,"health_diabetes": boolean,"health_heart": boolean,"health_joint": boolean,"health_notes": string | null,"height_cm": number,"home_equipment": (Database["public"]['Enums']["equipment"])[],"leaderboard_public": boolean,"level": Database["public"]['Enums']["fitness_level"],"level_offer": Database["public"]['Enums']["fitness_level"] | null,"mode": Database["public"]['Enums']["goal_mode"],"notify_prefs": NonNullable<Json>,"pain_areas": (Database["public"]['Enums']["pain_area"])[],"remind_breakfast": string,"remind_dinner": string,"remind_lunch": string,"stage": number,"stage_started_on": string,"start_weight": number,"train_location": Database["public"]['Enums']["train_location"],"training_days": (number)[],"training_time": string,"updated_at": string,"user_id": string,"weekly_goal_pct": number | null,"weigh_day": number,"weight_test_started_on": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_year": number,"city_id": number,"created_at"?: string,"goal_weight": number,"gym_id"?: number | null,"health_bp"?: boolean,"health_diabetes"?: boolean,"health_heart"?: boolean,"health_joint"?: boolean,"health_notes"?: string | null,"height_cm": number,"home_equipment"?: (Database["public"]['Enums']["equipment"])[],"leaderboard_public"?: boolean,"level": Database["public"]['Enums']["fitness_level"],"mode"?: Database["public"]['Enums']["goal_mode"],"notify_prefs"?: NonNullable<Json>,"pain_areas"?: (Database["public"]['Enums']["pain_area"])[],"remind_breakfast"?: string,"remind_dinner"?: string,"remind_lunch"?: string,"stage"?: number,"stage_started_on"?: string,"start_weight": number,"train_location": Database["public"]['Enums']["train_location"],"training_days": (number)[],"training_time": string,"updated_at"?: string,"user_id": string,"weekly_goal_pct"?: number | null,"weigh_day"?: number
+                    "birth_year": number,"city_id": number,"created_at"?: string,"deload_offered_on"?: string | null,"deload_until"?: string | null,"goal_weight": number,"gym_id"?: number | null,"health_bp"?: boolean,"health_diabetes"?: boolean,"health_heart"?: boolean,"health_joint"?: boolean,"health_notes"?: string | null,"height_cm": number,"home_equipment"?: (Database["public"]['Enums']["equipment"])[],"leaderboard_public"?: boolean,"level": Database["public"]['Enums']["fitness_level"],"level_offer"?: Database["public"]['Enums']["fitness_level"] | null,"mode"?: Database["public"]['Enums']["goal_mode"],"notify_prefs"?: NonNullable<Json>,"pain_areas"?: (Database["public"]['Enums']["pain_area"])[],"remind_breakfast"?: string,"remind_dinner"?: string,"remind_lunch"?: string,"stage"?: number,"stage_started_on"?: string,"start_weight": number,"train_location": Database["public"]['Enums']["train_location"],"training_days": (number)[],"training_time": string,"updated_at"?: string,"user_id": string,"weekly_goal_pct"?: number | null,"weigh_day"?: number,"weight_test_started_on"?: string | null
                   }
                   Update: {
-                    "birth_year"?: number,"city_id"?: number,"created_at"?: string,"goal_weight"?: number,"gym_id"?: number | null,"health_bp"?: boolean,"health_diabetes"?: boolean,"health_heart"?: boolean,"health_joint"?: boolean,"health_notes"?: string | null,"height_cm"?: number,"home_equipment"?: (Database["public"]['Enums']["equipment"])[],"leaderboard_public"?: boolean,"level"?: Database["public"]['Enums']["fitness_level"],"mode"?: Database["public"]['Enums']["goal_mode"],"notify_prefs"?: NonNullable<Json>,"pain_areas"?: (Database["public"]['Enums']["pain_area"])[],"remind_breakfast"?: string,"remind_dinner"?: string,"remind_lunch"?: string,"stage"?: number,"stage_started_on"?: string,"start_weight"?: number,"train_location"?: Database["public"]['Enums']["train_location"],"training_days"?: (number)[],"training_time"?: string,"updated_at"?: string,"user_id"?: string,"weekly_goal_pct"?: number | null,"weigh_day"?: number
+                    "birth_year"?: number,"city_id"?: number,"created_at"?: string,"deload_offered_on"?: string | null,"deload_until"?: string | null,"goal_weight"?: number,"gym_id"?: number | null,"health_bp"?: boolean,"health_diabetes"?: boolean,"health_heart"?: boolean,"health_joint"?: boolean,"health_notes"?: string | null,"height_cm"?: number,"home_equipment"?: (Database["public"]['Enums']["equipment"])[],"leaderboard_public"?: boolean,"level"?: Database["public"]['Enums']["fitness_level"],"level_offer"?: Database["public"]['Enums']["fitness_level"] | null,"mode"?: Database["public"]['Enums']["goal_mode"],"notify_prefs"?: NonNullable<Json>,"pain_areas"?: (Database["public"]['Enums']["pain_area"])[],"remind_breakfast"?: string,"remind_dinner"?: string,"remind_lunch"?: string,"stage"?: number,"stage_started_on"?: string,"start_weight"?: number,"train_location"?: Database["public"]['Enums']["train_location"],"training_days"?: (number)[],"training_time"?: string,"updated_at"?: string,"user_id"?: string,"weekly_goal_pct"?: number | null,"weigh_day"?: number,"weight_test_started_on"?: string | null
                   }
                   Relationships: [
                     {
@@ -129,6 +129,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"exercise_logs": {
+                  Row: {
+                    "client_id": string,"created_at": string,"exercise_id": number,"failed_test": boolean,"id": number,"log_date": string,"rating": Database["public"]['Enums']["exercise_rating"] | null,"reps": string | null,"sets": number | null,"weight_kg": number | null,"workout_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"created_at"?: string,"exercise_id": number,"failed_test"?: boolean,"id"?: number,"log_date": string,"rating"?: Database["public"]['Enums']["exercise_rating"] | null,"reps"?: string | null,"sets"?: number | null,"weight_kg"?: number | null,"workout_id": number
+                  }
+                  Update: {
+                    "client_id"?: string,"created_at"?: string,"exercise_id"?: number,"failed_test"?: boolean,"id"?: number,"log_date"?: string,"rating"?: Database["public"]['Enums']["exercise_rating"] | null,"reps"?: string | null,"sets"?: number | null,"weight_kg"?: number | null,"workout_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "exercise_logs_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "exercise_logs_exercise_id_fkey"
+      columns: ["exercise_id"]
+isOneToOne: false
+      referencedRelation: "exercises"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "exercise_logs_workout_id_fkey"
+      columns: ["workout_id"]
+isOneToOne: false
+      referencedRelation: "workouts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"exercise_substitutes": {
                   Row: {
                     "exercise_id": number,"id": number,"pain": Database["public"]['Enums']["pain_area"] | null,"substitute_id": number
@@ -150,6 +182,32 @@ isOneToOne: false
     },{
       foreignKeyName: "exercise_substitutes_substitute_id_fkey"
       columns: ["substitute_id"]
+isOneToOne: false
+      referencedRelation: "exercises"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"exercise_weights": {
+                  Row: {
+                    "client_id": string,"exercise_id": number,"reps_bonus": number,"set_by": Database["public"]['Enums']["weight_source"],"updated_at": string,"weight_kg": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"exercise_id": number,"reps_bonus"?: number,"set_by"?: Database["public"]['Enums']["weight_source"],"updated_at"?: string,"weight_kg"?: number | null
+                  }
+                  Update: {
+                    "client_id"?: string,"exercise_id"?: number,"reps_bonus"?: number,"set_by"?: Database["public"]['Enums']["weight_source"],"updated_at"?: string,"weight_kg"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "exercise_weights_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "exercise_weights_exercise_id_fkey"
+      columns: ["exercise_id"]
 isOneToOne: false
       referencedRelation: "exercises"
       referencedColumns: ["id"]
@@ -471,6 +529,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"workouts": {
+                  Row: {
+                    "client_id": string,"created_at": string,"fatigue": Database["public"]['Enums']["fatigue_level"] | null,"finished_at": string | null,"id": number,"minutes_planned": number | null,"plan": NonNullable<Json>,"started_at": string | null,"status": Database["public"]['Enums']["workout_status"],"updated_at": string,"workout_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"created_at"?: string,"fatigue"?: Database["public"]['Enums']["fatigue_level"] | null,"finished_at"?: string | null,"id"?: number,"minutes_planned"?: number | null,"plan"?: NonNullable<Json>,"started_at"?: string | null,"status"?: Database["public"]['Enums']["workout_status"],"updated_at"?: string,"workout_date": string
+                  }
+                  Update: {
+                    "client_id"?: string,"created_at"?: string,"fatigue"?: Database["public"]['Enums']["fatigue_level"] | null,"finished_at"?: string | null,"id"?: number,"minutes_planned"?: number | null,"plan"?: NonNullable<Json>,"started_at"?: string | null,"status"?: Database["public"]['Enums']["workout_status"],"updated_at"?: string,"workout_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workouts_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -516,6 +594,9 @@ isOneToOne: false
               "bio": string,"city": string,"experience_years": number,"full_name": string,"gym": string,"id": string
             }[]
                            },
+"mark_missed_workouts":
+{ Args: { "p_day": string }; Returns: number
+                           },
 "pending_requests_for_me":
 { Args: Record<PropertyKey, never>; Returns: {
               "city": string,"client_id": string,"created_at": string,"full_name": string,"link_id": number
@@ -526,7 +607,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "active"|"blocked","equipment": "gym"|"dumbbell"|"band"|"pullup_bar"|"none","exercise_category": "strength"|"core"|"cardio"|"hiit","exercise_size": "big"|"small","fitness_level": "beginner"|"intermediate"|"advanced","food_category": "grain"|"bread"|"meat"|"fish"|"egg"|"dairy"|"legume"|"vegetable"|"fruit"|"nuts"|"fat"|"sweet"|"drink"|"dish"|"other","goal_mode": "loss"|"maintenance","link_status": "pending"|"active"|"ended"|"rejected","meal_type": "breakfast"|"lunch"|"dinner"|"snack","movement_pattern": "squat"|"hinge"|"lunge"|"push"|"pull"|"other","muscle_group": "legs"|"chest"|"back"|"shoulders"|"arms"|"core"|"full_body","pain_area": "knee"|"back"|"shoulder","train_location": "gym"|"home","user_role": "client"|"trainer"|"admin"
+            "account_status": "active"|"blocked","equipment": "gym"|"dumbbell"|"band"|"pullup_bar"|"none","exercise_category": "strength"|"core"|"cardio"|"hiit","exercise_rating": "easy"|"ok"|"hard","exercise_size": "big"|"small","fatigue_level": "low"|"medium"|"high","fitness_level": "beginner"|"intermediate"|"advanced","food_category": "grain"|"bread"|"meat"|"fish"|"egg"|"dairy"|"legume"|"vegetable"|"fruit"|"nuts"|"fat"|"sweet"|"drink"|"dish"|"other","goal_mode": "loss"|"maintenance","link_status": "pending"|"active"|"ended"|"rejected","meal_type": "breakfast"|"lunch"|"dinner"|"snack","movement_pattern": "squat"|"hinge"|"lunge"|"push"|"pull"|"other","muscle_group": "legs"|"chest"|"back"|"shoulders"|"arms"|"core"|"full_body","pain_area": "knee"|"back"|"shoulder","train_location": "gym"|"home","user_role": "client"|"trainer"|"admin","weight_source": "auto"|"client"|"trainer","workout_status": "planned"|"done"|"missed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -646,7 +727,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "blocked"],"equipment": ["gym", "dumbbell", "band", "pullup_bar", "none"],"exercise_category": ["strength", "core", "cardio", "hiit"],"exercise_size": ["big", "small"],"fitness_level": ["beginner", "intermediate", "advanced"],"food_category": ["grain", "bread", "meat", "fish", "egg", "dairy", "legume", "vegetable", "fruit", "nuts", "fat", "sweet", "drink", "dish", "other"],"goal_mode": ["loss", "maintenance"],"link_status": ["pending", "active", "ended", "rejected"],"meal_type": ["breakfast", "lunch", "dinner", "snack"],"movement_pattern": ["squat", "hinge", "lunge", "push", "pull", "other"],"muscle_group": ["legs", "chest", "back", "shoulders", "arms", "core", "full_body"],"pain_area": ["knee", "back", "shoulder"],"train_location": ["gym", "home"],"user_role": ["client", "trainer", "admin"]
+            "account_status": ["active", "blocked"],"equipment": ["gym", "dumbbell", "band", "pullup_bar", "none"],"exercise_category": ["strength", "core", "cardio", "hiit"],"exercise_rating": ["easy", "ok", "hard"],"exercise_size": ["big", "small"],"fatigue_level": ["low", "medium", "high"],"fitness_level": ["beginner", "intermediate", "advanced"],"food_category": ["grain", "bread", "meat", "fish", "egg", "dairy", "legume", "vegetable", "fruit", "nuts", "fat", "sweet", "drink", "dish", "other"],"goal_mode": ["loss", "maintenance"],"link_status": ["pending", "active", "ended", "rejected"],"meal_type": ["breakfast", "lunch", "dinner", "snack"],"movement_pattern": ["squat", "hinge", "lunge", "push", "pull", "other"],"muscle_group": ["legs", "chest", "back", "shoulders", "arms", "core", "full_body"],"pain_area": ["knee", "back", "shoulder"],"train_location": ["gym", "home"],"user_role": ["client", "trainer", "admin"],"weight_source": ["auto", "client", "trainer"],"workout_status": ["planned", "done", "missed"]
           }
         }
 } as const

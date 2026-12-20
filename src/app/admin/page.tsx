@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Alert, Card } from "@/components/ui";
@@ -45,7 +46,11 @@ export default async function AdminHome() {
         <ResetPasswordForm />
       </Card>
 
-      <Alert tone="info">Панели пурра (рӯйхатҳо, филтрҳо, залҳо, машқҳо, хӯрокҳо, омор) дар марҳилаи 7 илова мешавад.</Alert>
+      <Link href="/admin/exercises" className="flex min-h-12 items-center justify-between rounded-2xl bg-white px-4 font-semibold ring-1 ring-slate-200">
+        <span>🏋️ Китобхонаи машқҳо: видео, акс, ивазкунандаҳо</span><span aria-hidden="true">›</span>
+      </Link>
+
+      <Alert tone="info">Панели пурра (рӯйхатҳо, филтрҳо, залҳо, хӯрокҳо, омор) дар марҳилаи 7 илова мешавад.</Alert>
     </div>
   );
 }

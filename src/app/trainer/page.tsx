@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Alert, Card } from "@/components/ui";
 import { givenName } from "@/lib/labels";
+import { NotificationItem } from "../home/HomeActions";
 
 export const metadata = { title: "Тренер" };
 
@@ -11,9 +12,12 @@ export default async function TrainerHome() {
   const { data: tp } = await supabase.from("trainer_profiles")
     .select("approved, invite_code, experience_years, city:cities(name), gym:gyms(name)")
     .eq("user_id", user.id).single();
+  const { data: notes } = await supabase.from("notifications")
+    .select("id, title, body").is("read_at", null).order("created_at", { ascending: false }).limit(10);
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold">Салом, {givenName(user.full_name)}! 👋</h1>
+      {(notes ?? []).map((n) => <NotificationItem key={n.id} id={n.id} title={n.title} body={n.body} />)}
       {tp?.approved ? (
         <Alert tone="success" title="Профили шумо тасдиқ шудааст">Мизоҷон метавонанд шуморо дар рӯйхати тренерҳо ёбанд.</Alert>
       ) : (
