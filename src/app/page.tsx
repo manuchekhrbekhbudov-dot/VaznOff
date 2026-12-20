@@ -1,4 +1,8 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { LogoMark } from "@/components/Logo";
+import { Alert } from "@/components/ui";
+import { getCurrentUser, homePathFor } from "@/lib/auth";
 
 const features = [
   { icon: "🏋️", title: "Тренировкаи шахсӣ", text: "Дар зал ё дар хона — аз рӯи сатҳ, синну сол ва асбобҳои шумо." },
@@ -7,9 +11,13 @@ const features = [
   { icon: "🔔", title: "Ёдраскунӣ дар Telegram", text: "Вақти тренировка, хӯрок ва вазнкашӣ фаромӯш намешавад." },
 ];
 
-export default function Home() {
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const user = await getCurrentUser();
+  if (user) redirect(homePathFor(user.role));
+  const sp = await searchParams;
   return (
     <div className="space-y-6">
+      {sp.deleted && <Alert tone="success">Аккаунт ва ҳамаи маълумоти шумо нест карда шуд.</Alert>}
       <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
         <LogoMark size={56} />
         <h1 className="mt-4 text-2xl font-extrabold leading-tight">
@@ -18,6 +26,10 @@ export default function Home() {
         <p className="mt-2 text-slate-600">
           Платформа барои ҳамаи мардони Тоҷикистон. Ба ягон зал вобаста нест — ҳар кас худаш сабти ном мекунад.
         </p>
+        <div className="mt-5 grid gap-2">
+          <Link href="/signup" className="flex min-h-12 items-center justify-center rounded-2xl bg-green-600 font-bold text-white hover:bg-green-700">Сабти ном — ройгон</Link>
+          <Link href="/login" className="flex min-h-12 items-center justify-center rounded-2xl bg-white font-semibold text-slate-800 ring-1 ring-slate-300">Ман аккаунт дорам — ворид шудан</Link>
+        </div>
       </section>
 
       <section className="grid gap-3">
@@ -32,9 +44,6 @@ export default function Home() {
         ))}
       </section>
 
-      <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
-        Платформа дар ҳоли сохтан аст. Сабти ном ва вуруд дар марҳилаи навбатӣ илова мешаванд.
-      </p>
     </div>
   );
 }

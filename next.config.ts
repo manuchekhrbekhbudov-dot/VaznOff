@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  poweredByHeader: false,
+  // Ҳамаи саҳифаҳо шахсӣ ва динамикӣ мебошанд — Cache Components ҳоло лозим нест (ниг. docs/DECISIONS.md)
+  cacheComponents: false,
   turbopack: {
     rules: {
       "*.css": {
