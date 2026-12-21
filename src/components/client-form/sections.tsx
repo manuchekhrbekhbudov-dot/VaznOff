@@ -94,7 +94,7 @@ export function PlaceSection({ value, onChange, errors, cities, gyms, prefix = "
     <div className="space-y-5">
       <Field label="Шаҳр" htmlFor="city" error={err("city_id")}>
         <Select id="city" value={value.city_id ?? ""} invalid={!!err("city_id")}
-          onChange={(e) => onChange({ ...value, city_id: e.target.value ? Number(e.target.value) : null, gym_id: null })}>
+          onChange={(e) => onChange({ ...value, city_id: e.target.value ? Number(e.target.value) : null, gym_id: null, gym_mode: "list", new_gym_name: "" })}>
           <option value="">— Интихоб кунед —</option>
           {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
