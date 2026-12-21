@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { buttonClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { EQUIPMENT_LABEL } from "@/lib/labels";
@@ -21,7 +22,7 @@ export default async function AdminExercises() {
           <h1 className="text-2xl font-extrabold">Машқҳо</h1>
           <p className="text-sm text-fg-muted">{list.length} машқ · {noMedia} бе видео ё акс</p>
         </div>
-        <Link href="/admin/exercises/new" className="flex min-h-12 items-center rounded-2xl bg-brand px-4 font-semibold text-white">+ Машқи нав</Link>
+        <Link href="/admin/exercises/new" className={buttonClass("primary", "w-auto shrink-0")}>+ Машқи нав</Link>
       </div>
       <ul className="grid gap-2">
         {list.map((e) => (

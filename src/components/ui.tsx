@@ -5,23 +5,27 @@ function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
+export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost" | "white" | "glass";
+
+/** Синфҳои тугма — барои <Link>-ҳое, ки мисли тугма менамоянд */
+export function buttonClass(variant: ButtonVariant = "primary", className?: string, opts: { full?: boolean; small?: boolean; shine?: boolean } = {}) {
+  const full = opts.full ?? !/(^|\s)w-/.test(className ?? "");
+  return cx("btn", `btn-${variant}`, full && "w-full", opts.small && "btn-sm", opts.shine && "btn-shine", className);
+}
+
 export function Button({
-  variant = "primary", className, ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "ghost" }) {
+  variant = "primary", className, loading, children, disabled, ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; loading?: boolean }) {
   return (
     <button
       {...props}
-      className={cx(
-        "inline-flex min-h-12 items-center justify-center rounded-2xl px-5 text-base font-semibold transition",
-        !/(^|\s)w-/.test(className ?? "") && "w-full",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50",
-        variant === "primary" && "bg-brand text-white active:bg-brand-strong",
-        variant === "secondary" && "bg-surface text-fg ring-1 ring-line-strong active:bg-muted",
-        variant === "danger" && "bg-danger text-white active:bg-danger-strong",
-        variant === "ghost" && "text-brand-ink underline-offset-4 hover:underline",
-        className,
-      )}
-    />
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={buttonClass(variant, className)}
+    >
+      {loading && <span className="spinner" aria-hidden="true" />}
+      {children}
+    </button>
   );
 }
 
@@ -39,8 +43,8 @@ export function Field({ label, hint, error, children, htmlFor }: {
 }
 
 const inputCls =
-  "block min-h-12 w-full rounded-xl border border-line-strong bg-surface px-4 text-base text-fg " +
-  "placeholder:text-fg-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
+  "block min-h-12 w-full rounded-2xl border border-line-strong bg-surface px-4 text-base text-fg shadow-1 transition duration-200 ease-premium " +
+  "placeholder:text-fg-subtle hover:border-brand-line focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15";
 
 export function Input({ invalid, className, ...props }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   return <input {...props} aria-invalid={invalid || undefined} className={cx(inputCls, invalid && "border-danger", className)} />;
@@ -57,9 +61,9 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 /** Телефон: +992 собит, 9 рақам */
 export function PhoneInput({ invalid, ...props }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   return (
-    <div className={cx("flex min-h-12 items-center rounded-xl border bg-surface focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/30",
+    <div className={cx("flex min-h-12 items-center rounded-2xl border bg-surface shadow-1 transition duration-200 ease-premium hover:border-brand-line focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15",
       invalid ? "border-danger" : "border-line-strong")}>
-      <span className="pl-4 pr-2 text-base font-medium text-fg-subtle">+992</span>
+      <span className="ml-2 mr-2 rounded-xl bg-muted px-2.5 py-1 text-sm font-bold text-fg-muted">+992</span>
       <input
         {...props}
         type="tel"
@@ -68,14 +72,14 @@ export function PhoneInput({ invalid, ...props }: InputHTMLAttributes<HTMLInputE
         placeholder="50 444 01 01"
         maxLength={14}
         aria-invalid={invalid || undefined}
-        className="min-h-12 w-full rounded-r-xl bg-transparent pr-4 text-base outline-none"
+        className="min-h-12 w-full rounded-r-2xl bg-transparent pr-4 text-base outline-none"
       />
     </div>
   );
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cx("rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line", className)}>{children}</section>;
+  return <section className={cx("card p-5", className)}>{children}</section>;
 }
 
 export function Alert({ tone = "info", title, children }: {
@@ -87,10 +91,19 @@ export function Alert({ tone = "info", title, children }: {
     error: "bg-danger-soft text-danger-ink ring-danger-line",
     success: "bg-brand-soft text-brand-ink ring-brand-line",
   }[tone];
+  const icon = {
+    info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5h.01" /></>,
+    warn: <><path d="M12 3.5 21.5 20h-19z" /><path d="M12 10v4.5M12 17.2h.01" /></>,
+    error: <><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></>,
+    success: <><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.8 2.8L16.5 9.5" /></>,
+  }[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-2xl p-4 text-sm ring-1", cls)}>
-      {title && <p className="font-bold">{title}</p>}
-      {children && <div className={title ? "mt-1" : ""}>{children}</div>}
+    <div role={tone === "error" ? "alert" : "status"} className={cx("rise-in flex gap-3 rounded-2xl p-4 text-sm ring-1", cls)}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-px shrink-0">{icon}</svg>
+      <div className="min-w-0 flex-1">
+        {title && <p className="font-bold">{title}</p>}
+        {children && <div className={title ? "mt-1" : ""}>{children}</div>}
+      </div>
     </div>
   );
 }
@@ -117,14 +130,19 @@ export function Choice<T extends string | number>({ options, value, onChange, mu
           aria-checked={selected(o.value)}
           onClick={() => onChange(o.value)}
           className={cx(
-            "min-h-12 rounded-xl border py-2 text-center text-sm font-semibold transition",
+            "relative min-h-12 rounded-2xl border py-2 text-center text-sm font-semibold transition duration-200 ease-premium active:scale-[0.97]",
             columns === 7 ? "px-0 whitespace-nowrap" : "px-2",
-            "focus-visible:outline-2 focus-visible:outline-brand",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
             selected(o.value)
-              ? "border-brand bg-brand-soft text-brand-ink ring-1 ring-brand"
-              : "border-line-strong bg-surface text-fg",
+              ? "border-brand bg-brand-soft text-brand-ink shadow-[0_0_0_1px_var(--brand),0_8px_20px_-12px_rgb(22_163_74/0.8)]"
+              : "border-line-strong bg-surface text-fg shadow-1 hover:border-brand-line",
           )}
         >
+          {selected(o.value) && columns !== 7 && (
+            <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-brand text-white shadow-1 rise-in">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17.5 19 7" /></svg>
+            </span>
+          )}
           {o.label}
           {o.sub && <span className="mt-0.5 block text-xs font-normal text-fg-subtle">{o.sub}</span>}
         </button>

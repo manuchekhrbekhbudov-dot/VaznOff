@@ -4,7 +4,7 @@ import { getPlaces } from "@/lib/data/places";
 import { ageFromBirthYear } from "@/lib/health";
 import { formatPhone } from "@/lib/phone";
 import { ROLE_LABEL } from "@/lib/labels";
-import { Card } from "@/components/ui";
+import { buttonClass, Card } from "@/components/ui";
 import { TelegramConnect } from "@/components/TelegramConnect";
 import { logout } from "@/app/actions/account";
 import {
@@ -100,7 +100,7 @@ export default async function ProfilePage() {
       </Section>
 
       <form action={logout}>
-        <button type="submit" className="min-h-12 w-full rounded-2xl bg-surface font-semibold text-fg-muted ring-1 ring-line-strong">Баромадан</button>
+        <button type="submit" className={buttonClass("secondary")}>Баромадан</button>
       </form>
 
       {user.role !== "admin" && (

@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { Alert, Button } from "@/components/ui";
 import { startWorkout } from "@/app/actions/training";
 
-export function StartButton({ label = "Оғоз кардан", href }: { label?: string; href?: string }) {
+export function StartButton({ label = "Оғоз кардан", href, variant = "primary" }: { label?: string; href?: string; variant?: "primary" | "white" }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <div className="space-y-2">
-      <Button disabled={pending} onClick={() => start(async () => {
+      <Button variant={variant} loading={pending} className={variant === "white" ? "btn-shine" : undefined} onClick={() => start(async () => {
         const r = await startWorkout();
         if (!r.ok) { setError(r.error); return; }
         if (href) router.push(href);

@@ -263,3 +263,202 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nav-progress { animation: none; width: 100%; opacity: 0.7; }
 }
+
+@layer components {
+/* ===============================================================
+   Premium: тугмаҳо, картаҳо, заминаи саҳифа
+   Танҳо рангҳои бренд (#16A34A, #15803D) ва сафед/шаффоф.
+   =============================================================== */
+:root {
+  --brand-grad: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  --brand-glow: 0 10px 24px -10px rgb(22 163 74 / 0.7), 0 2px 6px -2px rgb(21 128 61 / 0.35);
+  --brand-glow-strong: 0 18px 34px -12px rgb(22 163 74 / 0.75), 0 4px 10px -4px rgb(21 128 61 / 0.4);
+  --page-glow: rgb(22 163 74 / 0.10);
+}
+[data-theme="dark"] {
+  --brand-glow: 0 10px 26px -10px rgb(22 163 74 / 0.8), 0 0 0 1px rgb(22 163 74 / 0.25);
+  --brand-glow-strong: 0 18px 38px -12px rgb(22 163 74 / 0.9), 0 0 0 1px rgb(22 163 74 / 0.35);
+  --page-glow: rgb(22 163 74 / 0.16);
+}
+
+/* Нури нарми сабз дар болои саҳифа */
+body {
+  background:
+    radial-gradient(80rem 28rem at 50% -12rem, var(--page-glow), transparent 70%) no-repeat,
+    var(--canvas);
+}
+
+/* ---------- Тугмаҳо ---------- */
+.btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.25;
+  text-align: center;
+  letter-spacing: -0.005em;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 180ms var(--ease), box-shadow 240ms var(--ease), background-color 180ms var(--ease), color 180ms var(--ease);
+}
+.btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.btn:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.97); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+.btn-primary, .btn-danger {
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.12);
+}
+.btn-primary {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 55%), var(--brand-grad);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.08), var(--brand-glow);
+}
+.btn-danger {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 55%), linear-gradient(135deg, #dc2626, #b91c1c);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 10px 22px -10px rgb(220 38 38 / 0.7);
+}
+/* Дурахши шишагӣ, ки ҳангоми hover аз рӯи тугма мегузарад */
+.btn-primary::after, .btn-danger::after, .btn-white::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.38) 48%, transparent 66%);
+  transform: translateX(-120%);
+  transition: transform 750ms var(--ease);
+}
+.btn-white::after { background: linear-gradient(110deg, transparent 30%, rgb(22 163 74 / 0.14) 48%, transparent 66%); }
+.btn-shine::after { animation: btn-shine 4.5s var(--ease) 1.2s infinite; }
+@keyframes btn-shine {
+  0% { transform: translateX(-120%); }
+  22%, 100% { transform: translateX(120%); }
+}
+
+.btn-secondary {
+  color: var(--fg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-1);
+}
+.btn-white {
+  color: #15803d;
+  background: #fff;
+  box-shadow: 0 10px 26px -10px rgb(0 0 0 / 0.35), inset 0 -2px 0 rgb(21 128 61 / 0.08);
+}
+.btn-glass {
+  color: #fff;
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+}
+.btn-ghost {
+  min-height: 2.75rem;
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled), .btn-danger:hover:not(:disabled), .btn-white:hover, .btn-secondary:hover:not(:disabled), .btn-glass:hover {
+    transform: translateY(-1px);
+  }
+  .btn-primary:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.08), var(--brand-glow-strong); }
+  .btn-primary:hover::after, .btn-danger:hover::after, .btn-white:hover::after { transform: translateX(120%); }
+  .btn-secondary:hover:not(:disabled) { color: var(--brand-ink); box-shadow: inset 0 0 0 1px var(--brand-line), var(--shadow-2); }
+  .btn-glass:hover { background: rgb(255 255 255 / 0.2); }
+  .btn-ghost:hover { background: var(--brand-soft); }
+}
+.btn-sm { min-height: 2.5rem; padding: 0.375rem 1rem; border-radius: 9999px; font-size: 0.875rem; }
+
+/* Чархаки бор шудан */
+.spinner { width: 1.1em; height: 1.1em; border-radius: 9999px; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin 700ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Картаҳо ---------- */
+.card {
+  background: var(--surface);
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-2);
+}
+[data-theme="dark"] .card {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.025), rgb(255 255 255 / 0) 40%), var(--surface);
+}
+
+/* Картаи «қаҳрамон»: заминаи сабзи бренд бо доираҳои ороишӣ */
+.hero-brand {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  border-radius: 28px;
+  background: var(--brand-grad);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 24px 48px -20px rgb(21 128 61 / 0.6);
+}
+.hero-brand::before, .hero-brand::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.hero-brand::before {
+  width: 22rem; height: 22rem; right: -9rem; top: -11rem;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0));
+}
+.hero-brand::after {
+  width: 16rem; height: 16rem; left: -7rem; bottom: -9rem;
+  border: 2px solid rgb(255 255 255 / 0.14);
+  box-shadow: 0 0 0 28px rgb(255 255 255 / 0.04), 0 0 0 56px rgb(255 255 255 / 0.03);
+}
+.hero-brand .muted-on-brand { color: rgb(255 255 255 / 0.82); }
+.chip-on-brand {
+  display: inline-flex; align-items: center; gap: 0.375rem;
+  border-radius: 9999px; padding: 0.25rem 0.75rem;
+  font-size: 0.75rem; font-weight: 700;
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+}
+
+/* Плитаи иконка бо градиенти бренд */
+.icon-tile {
+  display: grid; place-items: center;
+  width: 2.75rem; height: 2.75rem; flex-shrink: 0;
+  border-radius: 14px;
+  color: #fff;
+  background: var(--brand-grad);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), var(--brand-glow);
+}
+
+/* Хати пешрафт */
+.progress-track { height: 0.625rem; border-radius: 9999px; background: var(--muted-strong); overflow: hidden; }
+.progress-fill {
+  height: 100%; border-radius: 9999px;
+  background: linear-gradient(90deg, #16a34a, #15803d);
+  box-shadow: 0 0 12px rgb(22 163 74 / 0.55);
+  transition: width 600ms var(--ease);
+}
+
+/* Пайдо шудани қисмҳо паи ҳам */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.rise-in { animation: rise-in 520ms var(--ease) both; }
+.stagger > * { animation: rise-in 520ms var(--ease) both; }
+.stagger > *:nth-child(2) { animation-delay: 60ms; }
+.stagger > *:nth-child(3) { animation-delay: 120ms; }
+.stagger > *:nth-child(4) { animation-delay: 180ms; }
+.stagger > *:nth-child(5) { animation-delay: 240ms; }
+.stagger > *:nth-child(n + 6) { animation-delay: 300ms; }
+
+/* Матни градиентӣ */
+.text-brand-grad {
+  background: var(--brand-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+}

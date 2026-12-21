@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Card, Choice } from "@/components/ui";
+import { Alert, Button, buttonClass, Card, Choice } from "@/components/ui";
 import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 import type { PlanItem, PlanSection } from "@/lib/training/plan";
 import { weightWarning, WARNING_TEXT } from "@/lib/training/dumbbell";
@@ -36,7 +36,7 @@ function Timer({ seconds, label, compact }: { seconds: number; label: string; co
         {done ? "✓ Тамом" : mmss(left)}
       </span>
       <button type="button" onClick={() => (done ? (setLeft(seconds), setRunning(true)) : setRunning(!running))}
-        className="min-h-11 rounded-xl bg-surface px-3 text-sm font-semibold ring-1 ring-line-strong">
+        className={buttonClass("secondary", "min-h-11 w-auto px-3 text-sm tabular-nums")}>
         {running ? "Ист" : done ? "Аз нав" : label}
       </button>
       {!running && left !== seconds && !done && (
@@ -94,7 +94,7 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
   });
 
   return (
-    <div className={`space-y-3 rounded-2xl p-3 ring-1 ${done ? "bg-brand-soft ring-brand-line" : "bg-surface ring-line"}`} data-exercise={item.slug}>
+    <div className={`space-y-3 rounded-[20px] p-3 ring-1 transition duration-300 ease-premium ${done ? "bg-brand-soft ring-brand-line" : "bg-surface shadow-1 ring-line"}`} data-exercise={item.slug}>
       <div className="flex gap-3">
         <Link href={`/exercises/${item.slug}`} aria-label={`Чӣ тавр иҷро кардан: ${item.name}`}
           className="flex h-18 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-center text-[11px] leading-tight text-fg-subtle ring-brand focus-visible:ring-2">
@@ -119,15 +119,15 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
           <div className="flex items-center gap-2">
             <button type="button" aria-label="Вазнро кам кардан" disabled={pending}
               onClick={() => changeWeight((weight ?? item.range?.min ?? 10) - 1)}
-              className="min-h-11 min-w-11 rounded-xl bg-surface text-xl font-bold ring-1 ring-line-strong">−</button>
+              className={buttonClass("secondary", "min-h-11 w-11 min-w-11 px-0 text-xl")}>−</button>
             <input type="number" inputMode="decimal" step="0.5" min={1} max={150} aria-label={`Вазн барои ${item.name}`}
               value={weight ?? ""} placeholder="кг"
               onChange={(e) => setWeight(e.target.value === "" ? null : Number(e.target.value))}
               onBlur={(e) => e.target.value !== "" && changeWeight(Number(e.target.value))}
-              className="min-h-11 w-20 rounded-xl border border-line-strong text-center text-base font-bold" />
+              className="min-h-11 w-20 rounded-2xl border border-line-strong bg-surface text-center text-base font-black tabular-nums shadow-1 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15" />
             <button type="button" aria-label="Вазнро зиёд кардан" disabled={pending}
               onClick={() => changeWeight((weight ?? item.range?.min ?? 10) + 1)}
-              className="min-h-11 min-w-11 rounded-xl bg-surface text-xl font-bold ring-1 ring-line-strong">+</button>
+              className={buttonClass("secondary", "min-h-11 w-11 min-w-11 px-0 text-xl")}>+</button>
             <span className="text-sm text-fg-muted">кг{item.dumbbell ? " (ҳар даст)" : ""}</span>
           </div>
           {item.range && <p className="text-xs text-fg-subtle">Тавсия барои шумо: {item.range.min}–{item.range.max} кг</p>}
@@ -157,7 +157,7 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
           <div className="grid grid-cols-3 gap-2">
             {([["easy", "Осон"], ["ok", "Мӯътадил"], ["hard", "Душвор"]] as const).map(([v, l]) => (
               <button key={v} type="button" disabled={pending} onClick={() => complete(v)}
-                className="min-h-12 rounded-xl bg-surface font-semibold ring-1 ring-line-strong active:bg-brand-soft">{l}</button>
+                className={buttonClass("secondary", "px-2", { full: true })}><span aria-hidden="true">{{ easy: "😌", ok: "🙂", hard: "🥵" }[v]}</span> {l}</button>
             ))}
           </div>
         </div>
@@ -182,7 +182,7 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
                     onMessage(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
                     setShowSubs(false);
                                 })}
-                  className="min-h-11 rounded-xl bg-canvas px-3 text-left text-sm ring-1 ring-line">
+                  className="min-h-11 rounded-2xl bg-canvas px-3 text-left text-sm ring-1 ring-line transition hover:ring-brand-line active:scale-[0.99]">
                   {s.name}{s.pain && <span className="text-fg-subtle"> · ҳангоми дарди {s.pain}</span>}
                 </button>
               ))}
@@ -207,13 +207,13 @@ export function WorkoutView({ workoutId, sections, logged, subs, testWeek }: {
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-14 z-10 -mx-4 bg-canvas/95 px-4 py-2 backdrop-blur">
+      <div className="glass sticky top-14 z-10 -mx-4 border-b border-line px-4 py-2.5">
         <div className="flex items-center justify-between text-sm font-semibold">
           <span>Иҷро шуд: {doneCount} аз {total}</span>
-          <span className="text-fg-subtle">{Math.round((doneCount / Math.max(1, total)) * 100)}%</span>
+          <span className="text-brand-ink tabular-nums">{Math.round((doneCount / Math.max(1, total)) * 100)}%</span>
         </div>
-        <div className="mt-1 h-2 rounded-full bg-muted-strong">
-          <div className="h-2 rounded-full bg-brand transition-all" style={{ width: `${(doneCount / Math.max(1, total)) * 100}%` }} />
+        <div className="progress-track mt-1.5" role="progressbar" aria-label="Пешрафти тренировка" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
+          <div className="progress-fill" style={{ width: `${(doneCount / Math.max(1, total)) * 100}%` }} />
         </div>
       </div>
       {msg && <Alert tone={msg.ok ? "success" : "error"}>{msg.text}</Alert>}
