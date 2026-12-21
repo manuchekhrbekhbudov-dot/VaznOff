@@ -48,14 +48,14 @@ export function NotificationItem({ id, title, body }: { id: number; title: strin
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
-    <div className="flex items-start gap-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+    <div className="flex items-start gap-3 rounded-2xl bg-surface p-3 ring-1 ring-line">
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{title}</p>
-        {body && <p className="text-sm text-slate-600">{body}</p>}
+        {body && <p className="text-sm text-fg-muted">{body}</p>}
       </div>
       <button type="button" disabled={pending} aria-label="Хондам"
         onClick={() => start(async () => { await markNotificationRead(id); router.refresh(); })}
-        className="min-h-11 min-w-11 rounded-xl text-slate-500 ring-1 ring-slate-200">✓</button>
+        className="min-h-11 min-w-11 rounded-xl text-fg-subtle ring-1 ring-line">✓</button>
     </div>
   );
 }

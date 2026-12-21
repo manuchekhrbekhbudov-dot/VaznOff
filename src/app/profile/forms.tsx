@@ -115,11 +115,11 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
         <h3 className="font-bold">Бадан ва мақсад</h3>
         <BodySection value={body} onChange={setBody} errors={a.errors} trainerPct={initial.trainerPct} />
       </section>
-      <section className="space-y-4 border-t border-slate-100 pt-4">
+      <section className="space-y-4 border-t border-line pt-4">
         <h3 className="font-bold">Ҷои тренировка</h3>
         <PlaceSection value={place} onChange={setPlace} errors={a.errors} cities={cities} gyms={gyms} />
       </section>
-      <section className="space-y-4 border-t border-slate-100 pt-4">
+      <section className="space-y-4 border-t border-line pt-4">
         <h3 className="font-bold">Ҷадвал</h3>
         <ScheduleSection value={schedule} onChange={setSchedule} errors={a.errors} />
         {levelChanged && <Alert tone="warn">Агар сатҳро иваз кунед, барнома аз марҳилаи аввали сатҳи нав оғоз мешавад.</Alert>}
@@ -129,7 +129,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
           </Select>
         </Field>
       </section>
-      <section className="space-y-4 border-t border-slate-100 pt-4">
+      <section className="space-y-4 border-t border-line pt-4">
         <h3 className="font-bold">Саломатӣ</h3>
         <HealthSection value={health} onChange={setHealth} errors={a.errors} age={age} currentBmi={currentBmi} />
       </section>

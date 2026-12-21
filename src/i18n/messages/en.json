@@ -1,0 +1,29 @@
+{
+  "common": {
+    "home": "Home",
+    "profile": "Profile",
+    "login": "Log in",
+    "signup": "Sign up",
+    "exercises": "Exercises",
+    "workout": "Workout",
+    "trainer": "Dashboard",
+    "admin": "Admin",
+    "back": "Back",
+    "close": "Close",
+    "loading": "Loading…",
+    "skipToContent": "Skip to content",
+    "mainNav": "Main menu"
+  },
+  "theme": {
+    "toggle": "Toggle theme",
+    "toLight": "Light mode",
+    "toDark": "Dark mode"
+  },
+  "lang": {
+    "label": "Language",
+    "choose": "Choose language"
+  },
+  "meta": {
+    "description": "Lose weight with exercise and healthy eating — for the men of Tajikistan"
+  }
+}

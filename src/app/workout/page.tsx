@@ -26,7 +26,7 @@ export default async function WorkoutPage() {
           <p className="text-4xl" aria-hidden="true">🚶</p>
           <p className="text-lg font-bold">{plan.message}</p>
         </Card>
-        <Link href="/home" className="block text-center font-semibold text-green-700 underline">Ба саҳифаи асосӣ</Link>
+        <Link href="/home" className="block text-center font-semibold text-brand-ink underline">Ба саҳифаи асосӣ</Link>
       </div>
     );
   }
@@ -34,7 +34,7 @@ export default async function WorkoutPage() {
   const row = state.todayRow;
   const header = (
     <div className="space-y-1">
-      <p className="text-sm font-semibold text-green-700">
+      <p className="text-sm font-semibold text-brand-ink">
         Марҳилаи {plan.stage} «{STAGE_NAMES[plan.stage]}» · {LEVEL_LABEL[plan.level]} · {plan.minutes} дақиқа
       </p>
       <h1 className="text-2xl font-extrabold">{plan.title}</h1>
@@ -49,7 +49,7 @@ export default async function WorkoutPage() {
       <div className="space-y-4">
         {header}
         <Alert tone="success" title="Тренировкаи имрӯз тамом шуд ✅">Офарин! Фардо ё рӯзи тренировкаи навбатӣ бармегардем.</Alert>
-        <Link href="/home" className="block text-center font-semibold text-green-700 underline">Ба саҳифаи асосӣ</Link>
+        <Link href="/home" className="block text-center font-semibold text-brand-ink underline">Ба саҳифаи асосӣ</Link>
       </div>
     );
   }
@@ -60,9 +60,9 @@ export default async function WorkoutPage() {
         {header}
         <Card className="space-y-3">
           {plan.sections.map((s) => (
-            <div key={s.key} className="border-b border-slate-100 pb-2 last:border-0">
+            <div key={s.key} className="border-b border-line pb-2 last:border-0">
               <p className="font-bold">{s.title} · {s.minutes} дақиқа</p>
-              {s.items.length > 0 && <p className="text-sm text-slate-600">{s.items.map((i) => i.name).join(", ")}</p>}
+              {s.items.length > 0 && <p className="text-sm text-fg-muted">{s.items.map((i) => i.name).join(", ")}</p>}
             </div>
           ))}
         </Card>

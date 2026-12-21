@@ -15,11 +15,11 @@ import { DeloadOffer, LevelOffer, NotificationItem } from "./HomeActions";
 export const metadata = { title: "Асосӣ" };
 
 const MARK_STYLE = {
-  done: "bg-green-600 text-white",
-  missed: "bg-red-100 text-red-700 ring-1 ring-red-300",
-  today: "bg-white text-green-800 ring-2 ring-green-600",
-  planned: "bg-white text-slate-800 ring-1 ring-slate-300",
-  rest: "bg-slate-100 text-slate-400",
+  done: "bg-brand text-white",
+  missed: "bg-danger-soft text-danger-ink ring-1 ring-danger-line",
+  today: "bg-surface text-brand-ink ring-2 ring-brand",
+  planned: "bg-surface text-fg ring-1 ring-line-strong",
+  rest: "bg-muted text-fg-subtle",
 } as const;
 const MARK_LABEL = { done: "иҷро шуд", missed: "гузаронида шуд", today: "имрӯз", planned: "тренировка", rest: "истироҳат" } as const;
 
@@ -54,25 +54,25 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
 
       {/* Тренировкаи имрӯз */}
       <Card className="space-y-3">
-        <p className="text-sm font-semibold text-green-700">Имрӯз · {formatISODateTj(state.today)}</p>
+        <p className="text-sm font-semibold text-brand-ink">Имрӯз · {formatISODateTj(state.today)}</p>
         {plan.kind === "rest" ? (
           <p className="text-lg font-bold">🚶 {plan.message}</p>
         ) : (
           <>
             <div>
               <h2 className="text-xl font-extrabold">{plan.title}</h2>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-fg-muted">
                 {plan.minutes} дақиқа · соати {state.cp.training_time.slice(0, 5)} · {plan.sections.find((s) => s.key === "main")?.items.length} машқ
               </p>
             </div>
             {row?.status === "done" ? (
               <Alert tone="success">Тренировкаи имрӯз иҷро шуд ✅</Alert>
             ) : row?.started_at ? (
-              <Link href="/workout" className="flex min-h-12 items-center justify-center rounded-2xl bg-green-600 font-semibold text-white">Давом додан</Link>
+              <Link href="/workout" className="flex min-h-12 items-center justify-center rounded-2xl bg-brand font-semibold text-white">Давом додан</Link>
             ) : (
               <>
                 <StartButton label="Оғоз кардани тренировка" href="/workout" />
-                <Link href="/workout" className="block text-center text-sm font-semibold text-slate-600 underline">Аввал нақшаро дидан</Link>
+                <Link href="/workout" className="block text-center text-sm font-semibold text-fg-muted underline">Аввал нақшаро дидан</Link>
               </>
             )}
           </>
@@ -92,7 +92,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
           ))}
         </ol>
         {state.week.some((d) => d.mark === "missed") && (
-          <p className="text-sm text-slate-600">Тренировкаи гузаронидашуда ҷамъ намешавад — барнома аз рӯзи навбатӣ муқаррарӣ идома меёбад.</p>
+          <p className="text-sm text-fg-muted">Тренировкаи гузаронидашуда ҷамъ намешавад — барнома аз рӯзи навбатӣ муқаррарӣ идома меёбад.</p>
         )}
       </Card>
 
@@ -107,17 +107,17 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
             {check.daysLeft ? ` · то санҷиш ${check.daysLeft} рӯз` : ""}
           </p>
         ) : <p>Марҳилаи охирин — пешрафтро бо вазни гантел пайгирӣ кунед.</p>}
-        {weeks && <p className="text-slate-600">Барои гузаштан ба марҳилаи навбатӣ {PASS_PERCENT}% тренировкаҳоро иҷро кунед.</p>}
-        <Link href="/exercises" className="inline-block font-semibold text-green-700 underline">Китобхонаи машқҳо</Link>
+        {weeks && <p className="text-fg-muted">Барои гузаштан ба марҳилаи навбатӣ {PASS_PERCENT}% тренировкаҳоро иҷро кунед.</p>}
+        <Link href="/exercises" className="inline-block font-semibold text-brand-ink underline">Китобхонаи машқҳо</Link>
       </Card>
 
       <Card>
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div><p className="text-xs text-slate-500">Ҳозира</p><p className="text-2xl font-extrabold">{round1(p.currentWeight)}</p><p className="text-xs text-slate-500">кг</p></div>
-          <div><p className="text-xs text-slate-500">Мақсад</p><p className="text-2xl font-extrabold text-green-600">{Number(p.goal_weight)}</p><p className="text-xs text-slate-500">кг</p></div>
-          <div><p className="text-xs text-slate-500">Монд</p><p className="text-2xl font-extrabold">{toGo > 0 ? toGo : 0}</p><p className="text-xs text-slate-500">кг</p></div>
+          <div><p className="text-xs text-fg-subtle">Ҳозира</p><p className="text-2xl font-extrabold">{round1(p.currentWeight)}</p><p className="text-xs text-fg-subtle">кг</p></div>
+          <div><p className="text-xs text-fg-subtle">Мақсад</p><p className="text-2xl font-extrabold text-brand-ink">{Number(p.goal_weight)}</p><p className="text-xs text-fg-subtle">кг</p></div>
+          <div><p className="text-xs text-fg-subtle">Монд</p><p className="text-2xl font-extrabold">{toGo > 0 ? toGo : 0}</p><p className="text-xs text-fg-subtle">кг</p></div>
         </div>
-        <div className="mt-4 space-y-1 border-t border-slate-100 pt-3 text-sm text-slate-700">
+        <div className="mt-4 space-y-1 border-t border-line pt-3 text-sm text-fg-muted">
           <p>BMI: <b>{round1(p.currentBmi)}</b> · Мақсади ҳафтаина: <b>{p.weeklyPct}%</b> (~{round1(p.currentWeight * p.weeklyPct / 100)} кг)</p>
           {p.eta && <p>Тахминан ба мақсад мерасед: <b>{formatDateTj(p.eta.date)}</b> ({p.eta.weeks} ҳафта)</p>}
         </div>
@@ -132,7 +132,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
       {!user.telegram_linked && (
         <Card className="space-y-2">
           <p className="font-semibold">✈️ Telegram-ро пайваст кунед, то ёдраскуниҳоро гиред</p>
-          <Link href="/onboarding/telegram" className="font-semibold text-green-700 underline">Пайваст кардан</Link>
+          <Link href="/onboarding/telegram" className="font-semibold text-brand-ink underline">Пайваст кардан</Link>
         </Card>
       )}
     </div>

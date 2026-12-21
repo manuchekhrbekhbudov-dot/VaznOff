@@ -26,10 +26,10 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
 
   return (
     <div className="space-y-4">
-      <Link href="/exercises" className="text-sm font-semibold text-green-700 underline">← Ҳамаи машқҳо</Link>
+      <Link href="/exercises" className="text-sm font-semibold text-brand-ink underline">← Ҳамаи машқҳо</Link>
       <div>
         <h1 className="text-2xl font-extrabold">{e.name_tj}</h1>
-        {e.name_alt && <p className="text-slate-500">{e.name_alt}</p>}
+        {e.name_alt && <p className="text-fg-subtle">{e.name_alt}</p>}
       </div>
       {e.video_url ? (
         <video src={e.video_url} controls playsInline preload="metadata" className="w-full rounded-2xl bg-black" />
@@ -37,7 +37,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
         // eslint-disable-next-line @next/next/no-img-element
         <img src={e.image_url} alt={e.name_tj} className="w-full rounded-2xl" />
       ) : (
-        <div className="rounded-2xl bg-slate-100 p-6 text-center text-sm text-slate-500">Видео ва акс ҳоло нест — админ илова мекунад</div>
+        <div className="rounded-2xl bg-muted p-6 text-center text-sm text-fg-subtle">Видео ва акс ҳоло нест — админ илова мекунад</div>
       )}
       <Card className="space-y-2 text-sm">
         <p><b>Гурӯҳи мушакҳо:</b> {MUSCLE_LABEL[e.muscle_group]}</p>
@@ -48,7 +48,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
       </Card>
       <Card className="space-y-2">
         <h2 className="text-lg font-bold">Техникаи дуруст</h2>
-        <p className="leading-relaxed text-slate-800">{e.technique}</p>
+        <p className="leading-relaxed text-fg">{e.technique}</p>
       </Card>
       {subs.length > 0 && (
         <Card className="space-y-2">
@@ -56,8 +56,8 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
           <ul className="space-y-1">
             {subs.map((s) => (
               <li key={s.substitute_id + String(s.pain)}>
-                <Link href={`/exercises/${s.ex!.slug}`} className="font-semibold text-green-700 underline">{s.ex!.name_tj}</Link>
-                <span className="text-sm text-slate-600"> — {s.pain ? `ҳангоми дарди ${PAIN_LABEL[s.pain].toLowerCase()}` : "ивази умумӣ"}</span>
+                <Link href={`/exercises/${s.ex!.slug}`} className="font-semibold text-brand-ink underline">{s.ex!.name_tj}</Link>
+                <span className="text-sm text-fg-muted"> — {s.pain ? `ҳангоми дарди ${PAIN_LABEL[s.pain].toLowerCase()}` : "ивази умумӣ"}</span>
               </li>
             ))}
           </ul>
@@ -71,7 +71,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
               <li key={h.log_date} className="flex justify-between py-1.5">
                 <span>{h.log_date.split("-").reverse().join(".")}</span>
                 <span className="font-semibold">{h.weight_kg ?? "—"} кг</span>
-                <span className="text-slate-500">{h.rating === "easy" ? "Осон" : h.rating === "hard" ? "Душвор" : h.rating === "ok" ? "Мӯътадил" : ""}</span>
+                <span className="text-fg-subtle">{h.rating === "easy" ? "Осон" : h.rating === "hard" ? "Душвор" : h.rating === "ok" ? "Мӯътадил" : ""}</span>
               </li>
             ))}
           </ul>
