@@ -1,0 +1,157 @@
+import "server-only";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizePhone } from "@/lib/phone";
+import { escapeHtml, sendTelegramMessage, siteUrl } from "@/lib/telegram";
+
+/** Қисмҳои лозимии Update аз Telegram */
+export type TgUpdate = {
+  update_id: number;
+  message?: {
+    message_id: number;
+    from?: { id: number; is_bot?: boolean; first_name?: string };
+    chat: { id: number; type: string };
+    text?: string;
+    contact?: { phone_number: string; user_id?: number };
+  };
+};
+
+const REMOVE_KEYBOARD = { reply_markup: { remove_keyboard: true } };
+const CONTACT_KEYBOARD = {
+  reply_markup: {
+    keyboard: [[{ text: "📱 Фиристодани рақам", request_contact: true }]],
+    resize_keyboard: true,
+    one_time_keyboard: true,
+  },
+};
+
+function helpText(): string {
+  return [
+    "💚 <b>VaznOff</b> — платформаи кам кардани вазн.",
+    "",
+    "Барои пайваст кардани аккаунт:",
+    `1. Ба сайт ворид шавед: ${siteUrl()}`,
+    "2. Дар «Профил» тугмаи «✈️ Пайваст кардан ба Telegram»-ро пахш кунед.",
+    "",
+    "Фармонҳо:",
+    "/start — оғоз",
+    "/stop — қатъ кардани пайванд",
+  ].join("\n");
+}
+
+/** Як Update-ро коркард мекунад. Ҳамеша бе exception тамом мешавад. */
+export async function handleUpdate(update: TgUpdate): Promise<void> {
+  const msg = update.message;
+  if (!msg || msg.chat.type !== "private" || msg.from?.is_bot) return;
+  const chatId = msg.chat.id;
+  const admin = createAdminClient();
+
+  // 1) Рақами телефон (тугмаи «Фиристодани рақам»)
+  if (msg.contact) {
+    if (!msg.from || msg.contact.user_id !== msg.from.id) {
+      await sendTelegramMessage(chatId, "Лутфан рақами <b>худатонро</b> бо тугмаи «📱 Фиристодани рақам» фиристед.", CONTACT_KEYBOARD);
+      return;
+    }
+    const { data: link } = await admin.from("telegram_link_codes")
+      .select("code, user_id").eq("chat_id", chatId).is("used_at", null)
+      .gt("expires_at", new Date().toISOString()).limit(1).maybeSingle();
+    if (!link) {
+      await sendTelegramMessage(chatId,
+        "Пайванд кӯҳна шудааст ё ёфт нашуд. Дар сайт боз «✈️ Пайваст кардан ба Telegram»-ро пахш кунед.", REMOVE_KEYBOARD);
+      return;
+    }
+    const phone = normalizePhone(msg.contact.phone_number);
+    const { data: profile } = await admin.from("profiles")
+      .select("id, phone, full_name, status").eq("id", link.user_id).maybeSingle();
+    if (!profile || profile.status !== "active") {
+      await sendTelegramMessage(chatId, "Аккаунт фаъол нест. Ба админ муроҷиат кунед.", REMOVE_KEYBOARD);
+      return;
+    }
+    if (!phone || phone !== profile.phone) {
+      await sendTelegramMessage(chatId,
+        "❌ Рақами Telegram бо рақами аккаунти VaznOff мувофиқ нест.\n" +
+        "Аз Telegram-е пайваст шавед, ки бо ҳамон рақам сабт шудааст.", REMOVE_KEYBOARD);
+      return;
+    }
+    // Ин чат дар як вақт танҳо ба як аккаунт пайваст аст
+    await admin.from("profiles").update({ telegram_chat_id: null, telegram_verified: false })
+      .eq("telegram_chat_id", chatId).neq("id", profile.id);
+    const { error } = await admin.from("profiles")
+      .update({ telegram_chat_id: chatId, telegram_verified: true }).eq("id", profile.id);
+    if (error) {
+      await sendTelegramMessage(chatId, "Хатогӣ рух дод. Каме баъд боз кӯшиш кунед.", REMOVE_KEYBOARD);
+      return;
+    }
+    await admin.from("telegram_link_codes").update({ used_at: new Date().toISOString() }).eq("user_id", profile.id);
+    await sendTelegramMessage(chatId,
+      `✅ Тайёр, ${escapeHtml(profile.full_name)}! Telegram ба аккаунти VaznOff пайваст шуд.\n` +
+      "Акнун ёдраскуниҳо ва хабарҳо ба ин ҷо меоянд.", REMOVE_KEYBOARD);
+    return;
+  }
+
+  const text = (msg.text ?? "").trim();
+
+  // 2) /start <рамз>
+  if (text.startsWith("/start")) {
+    const code = text.split(/\s+/)[1];
+    if (code) {
+      const { data: link } = await admin.from("telegram_link_codes")
+        .select("code").eq("code", code).is("used_at", null)
+        .gt("expires_at", new Date().toISOString()).maybeSingle();
+      if (!link) {
+        await sendTelegramMessage(chatId,
+          "Ин пайванд кӯҳна шудааст (15 дақиқа эътибор дорад). Дар сайт боз «✈️ Пайваст кардан ба Telegram»-ро пахш кунед.");
+        return;
+      }
+      await admin.from("telegram_link_codes").update({ chat_id: chatId }).eq("code", code);
+      await sendTelegramMessage(chatId,
+        "👋 Хуш омадед ба <b>VaznOff</b>!\n\nБарои тасдиқ тугмаи поёнро пахш кунед — рақами телефони шумо фиристода мешавад. " +
+        "Он бояд бо рақами аккаунт якхела бошад.", CONTACT_KEYBOARD);
+      return;
+    }
+    const { data: me } = await admin.from("profiles").select("full_name").eq("telegram_chat_id", chatId).maybeSingle();
+    if (me) {
+      await sendTelegramMessage(chatId, `✅ ${escapeHtml(me.full_name)}, Telegram-и шумо пайваст аст. Ёдраскуниҳо ба ин ҷо меоянд.`);
+      return;
+    }
+    await sendTelegramMessage(chatId, helpText());
+    return;
+  }
+
+  // 3) /stop — қатъ кардани пайванд
+  if (text === "/stop") {
+    const { data: me } = await admin.from("profiles").select("id").eq("telegram_chat_id", chatId).maybeSingle();
+    if (me) {
+      await admin.from("profiles").update({ telegram_chat_id: null, telegram_verified: false }).eq("id", me.id);
+      await sendTelegramMessage(chatId, "Пайванд қатъ шуд. Хабарҳо акнун танҳо дар сайт (зангӯлача 🔔) нишон дода мешаванд.", REMOVE_KEYBOARD);
+    } else {
+      await sendTelegramMessage(chatId, "Ин Telegram ба ягон аккаунт пайваст нест.", REMOVE_KEYBOARD);
+    }
+    return;
+  }
+
+  await sendTelegramMessage(chatId, helpText());
+}
+
+const SEND_LIMIT = 60;
+
+/** Хабарҳои навро (24 соати охир) ба Telegram мефиристад. */
+export async function deliverPendingNotifications(): Promise<{ sent: number; failed: number }> {
+  const admin = createAdminClient();
+  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const { data: rows } = await admin.from("notifications")
+    .select("id, title, body, profiles!inner(telegram_chat_id)")
+    .is("telegram_sent_at", null).gte("created_at", since)
+    .not("profiles.telegram_chat_id", "is", null)
+    .order("created_at").limit(SEND_LIMIT);
+  let sent = 0, failed = 0;
+  for (const n of rows ?? []) {
+    const chat = (n.profiles as unknown as { telegram_chat_id: number | null }).telegram_chat_id;
+    if (!chat) continue;
+    const text = `🔔 <b>${escapeHtml(n.title)}</b>${n.body ? `\n${escapeHtml(n.body)}` : ""}\n\n${siteUrl()}`;
+    const ok = await sendTelegramMessage(chat, text);
+    if (ok) sent++; else failed++;
+    // Агар фиристода нашуд (масалан, бот баста шуд), такрор намекунем — хабар дар сайт ҳаст.
+    await admin.from("notifications").update({ telegram_sent_at: new Date().toISOString() }).eq("id", n.id);
+  }
+  return { sent, failed };
+}
