@@ -183,6 +183,8 @@ async function main() {
     const tid = await userIdByPhone(`+992${tPhone9}`);
     if (tid) created.push(tid);
     await p.goto(`${BASE}/trainer`);
+    // loading.tsx аввал skeleton нишон медиҳад — то пайдо шудани матн интизор мешавем
+    await p.getByText("Интизори тасдиқи админ").waitFor({ timeout: 10000 }).catch(() => {});
     check(await p.getByText("Интизори тасдиқи админ").isVisible(), "Тренери нав: интизори тасдиқ");
     await shot(p, "stage1-07-trainer-pending");
     await logout(p);
