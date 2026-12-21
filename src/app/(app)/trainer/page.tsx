@@ -64,7 +64,7 @@ export default async function TrainerHome() {
         <div className="mt-3 flex flex-wrap gap-2">
           <span className="chip-on-brand">👥 {active.length} гурӯҳ</span>
           <span className="chip-on-brand">🏃 {Math.max(totalMembers, clients.length)} мизоҷ</span>
-          {tp?.city?.name && <span className="chip-on-brand">📍 {tp.city.name}</span>}
+          {tp?.city?.name && <span className="chip-on-brand">📍 <span data-xl="city">{tp.city.name}</span></span>}
         </div>
       </section>
 
@@ -76,7 +76,7 @@ export default async function TrainerHome() {
           <ul className="divide-y divide-line">
             {requests!.map((r) => (
               <li key={r.link_id} className="flex items-center justify-between gap-3 py-2">
-                <div className="min-w-0"><p className="font-semibold">{r.full_name}</p>{r.city && <p className="text-sm text-fg-muted">📍 {r.city}</p>}</div>
+                <div className="min-w-0"><p className="font-semibold">{r.full_name}</p>{r.city && <p className="text-sm text-fg-muted">📍 <span data-xl="city">{r.city}</span></p>}</div>
                 <RespondButtons linkId={r.link_id} />
               </li>
             ))}
@@ -175,7 +175,7 @@ export default async function TrainerHome() {
       </section>
 
       <Card className="space-y-1 text-sm text-fg-muted">
-        <p>{tp?.city?.name ?? "Шаҳр нишон дода нашудааст"}{tp?.gym?.name ? ` · ${tp.gym.name}` : ""} · таҷриба {tp?.experience_years} сол</p>
+        <p><span data-xl="city">{tp?.city?.name ?? "Шаҳр нишон дода нашудааст"}</span>{tp?.gym?.name ? ` · ${tp.gym.name}` : ""} · таҷриба {tp?.experience_years} сол</p>
         <p>Рамзи шахсии тренер: <span className="font-mono font-bold tracking-widest text-fg">{tp?.invite_code}</span></p>
         <p>Мизоҷ дар «Профил» → «Тренер дорам» ин рамзро ворид мекунад ва шумо дархостро қабул мекунед.</p>
       </Card>

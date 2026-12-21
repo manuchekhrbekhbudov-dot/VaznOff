@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { SkipLink } from "@/components/SkipLink";
+import { DomTranslator } from "@/components/DomTranslator";
 import { I18nProvider } from "@/i18n/client";
 import { getLocale, getMessages, getT } from "@/i18n/server";
 import { mergeMessages } from "@/i18n/merge";
 import { TG_MESSAGES } from "@/i18n/load";
 import { getCurrentUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 
 /** Саҳифаҳои корбари воридшуда: забон аз cookie, корбар аз сессия (динамикӣ) */
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,10 +16,22 @@ export async function generateMetadata(): Promise<Metadata> {
   return { description: t("meta.description") };
 }
 
+/** Барои русӣ/англисӣ: номи машқу хӯрок аз name_alt («English / Русский») */
+async function libraryNames(): Promise<[string, string | null][]> {
+  const supabase = await createClient();
+  const [ex, fo] = await Promise.all([
+    supabase.from("exercises").select("name_tj, name_alt"),
+    supabase.from("foods").select("name_tj, name_alt"),
+  ]);
+  return [...(ex.data ?? []), ...(fo.data ?? [])].map((r) => [r.name_tj, r.name_alt]);
+}
+
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const [locale, messages, user] = await Promise.all([getLocale(), getMessages(), getCurrentUser()]);
+  const names = locale !== "tg" && user ? await libraryNames() : [];
   return (
     <I18nProvider locale={locale} messages={mergeMessages(TG_MESSAGES, messages)}>
+      <DomTranslator names={names} />
       <SkipLink />
       <AppHeader />
       <main id="main" className={`mx-auto w-full max-w-xl flex-1 px-4 pt-6 ${user ? "pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10" : "pb-10"}`}>

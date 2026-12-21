@@ -56,7 +56,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
           <Select id="city" value={cityId ?? ""} invalid={!!errors.city_id}
             onChange={(e) => { setCityId(e.target.value ? Number(e.target.value) : null); setGymId(null); }}>
             <option value="">— Интихоб кунед —</option>
-            {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {cities.map((c) => <option key={c.id} value={c.id} data-xl="city">{c.name}</option>)}
           </Select>
         </Field>
         {cityId && cityGyms.length > 0 && (

@@ -96,7 +96,7 @@ export function PlaceSection({ value, onChange, errors, cities, gyms, prefix = "
         <Select id="city" value={value.city_id ?? ""} invalid={!!err("city_id")}
           onChange={(e) => onChange({ ...value, city_id: e.target.value ? Number(e.target.value) : null, gym_id: null, gym_mode: "list", new_gym_name: "" })}>
           <option value="">— Интихоб кунед —</option>
-          {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {cities.map((c) => <option key={c.id} value={c.id} data-xl="city">{c.name}</option>)}
         </Select>
       </Field>
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PublicHeader } from "./AppHeader";
 import { SkipLink } from "./SkipLink";
+import { DomTranslator } from "./DomTranslator";
 import { StaticI18nProvider } from "@/i18n/client";
 import { mergeMessages } from "@/i18n/merge";
 import { TG_MESSAGES } from "@/i18n/load";
@@ -15,6 +16,7 @@ const ALL = { tg: TG_MESSAGES, ru: mergeMessages(TG_MESSAGES, ru as Messages), e
 export function PublicShell({ children }: { children: ReactNode }) {
   return (
     <StaticI18nProvider all={ALL}>
+      <DomTranslator />
       <SkipLink />
       <PublicHeader />
       <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-10 pt-6">

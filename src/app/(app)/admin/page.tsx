@@ -32,7 +32,7 @@ export default async function AdminHome() {
           <div key={t.user_id} className="space-y-2 rounded-2xl bg-canvas p-3">
             <p className="font-semibold">{t.profile.full_name}</p>
             <p className="text-sm text-fg-muted">
-              {formatPhone(t.profile.phone)} · {t.city?.name ?? "—"}{t.gym?.name ? ` · ${t.gym.name}` : ""} · таҷриба {t.experience_years} сол
+              {formatPhone(t.profile.phone)} · <span data-xl="city">{t.city?.name ?? "—"}</span>{t.gym?.name ? ` · ${t.gym.name}` : ""} · таҷриба {t.experience_years} сол
             </p>
             {t.bio && <p className="text-sm text-fg-muted">{t.bio}</p>}
             <TrainerApproval id={t.user_id} />

@@ -26,6 +26,8 @@ export function I18nProvider({ locale, messages, children }: {
   const setLocale = useCallback((l: Locale) => {
     if (l === locale) return;
     document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
+    // Матни аллакай тарҷумашуда бо refresh барнамегардад — саҳифа аз нав бор мешавад
+    if (locale !== "tg") { window.location.reload(); return; }
     startTransition(() => router.refresh());
   }, [locale, router]);
 
@@ -59,7 +61,9 @@ export function StaticI18nProvider({ all, children }: { all: Record<Locale, Mess
   }, [locale]);
 
   const setLocale = useCallback((l: Locale) => {
+    const prev = readLocaleCookie();
     document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
+    if (prev !== "tg" && prev !== l) { window.location.reload(); return; }
     listeners.forEach((cb) => cb());
   }, []);
 
