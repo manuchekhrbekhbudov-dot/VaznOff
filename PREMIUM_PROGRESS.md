@@ -79,12 +79,15 @@ Next.js 16.5 (App Router, React 19), Tailwind CSS 4, Supabase (база, auth, �
 ## 2. Тартиби кор (checklist)
 
 ### Марҳилаи А — Пояи дизайн
-- ⬜ Design tokens (CSS variables): ранг, фосила, радиус, соя, шрифт
-- ⬜ Dark / Light (бе дурахш, View Transitions, localStorage + prefers-color-scheme)
-- ⬜ Системаи 3 забон (tg / ru / en), switcher, `<html lang>`, скрипти санҷиши калидҳо
+- ✅ Design tokens (CSS variables): ранг, радиус (10/16/24), соя (3 сатҳ), easing; ҳамаи рангҳои «хом»-и Tailwind дар компонентҳо ба tokens иваз шуданд
+- ✅ Dark / Light: скрипт дар `<head>` (бе дурахш), `color-scheme`, тугмаи офтоб/моҳ, доираи View Transitions / fade 250ms, localStorage + prefers-color-scheme
+- ✅ Системаи 3 забон: `src/i18n` (tg.json / ru.json / en.json), cookie + localStorage, иваз бе reload (санҷида шуд: форма ва ҳолати саҳифа мемонанд), `<html lang>`, `npm run i18n:check`
+- ✅ Navbar (шишагӣ, sticky, ҳангоми scroll хурд мешавад), Bottom Nav дар телефон, Language Switcher (SVG байрақҳо, ✓, клавиатура), Theme Toggle
+- ✅ Логотип: рангҳо айнан; дар режими торик зераш заминаи сафед
 
 ### Марҳилаи Б — Компонентҳои умумӣ
-- ⬜ Button · Input · Card · Navbar · Bottom Nav · Sidebar · Modal · Dropdown · Toast · Skeleton · Progress · Empty State · Language Switcher · Theme Toggle
+- ✅ Navbar · ✅ Bottom Nav · ✅ Language Switcher · ✅ Theme Toggle · ✅ Dropdown (дар switcher)
+- ⬜ Button · Input · Card (tokens ✅, ҳолатҳои loading/success ⬜) · Sidebar · Modal · Toast · Skeleton · Progress · Empty State
 
 ### Марҳилаи В — Саҳифаҳо (3 забон · 2 режим · responsive)
 | Саҳифа | tg/ru/en | light/dark | responsive | Ҳолат |
@@ -114,4 +117,8 @@ Next.js 16.5 (App Router, React 19), Tailwind CSS 4, Supabase (база, auth, �
 1. **Тарҷумаи машқҳо дар база** (51 машқ): барои ru/en ба ҷадвали `exercises` майдонҳои нав илова кардан лозим аст (migration-и танҳо иловагӣ; маълумоти ҳозира тоҷикӣ мемонад). Иҷозат ҳаст? То ҷавоб номи машқҳо дар ҳар 3 забон тоҷикӣ нишон дода мешаванд.
 
 ## 4. Қарорҳо
+- i18n бе китобхонаи нав: луғатҳои JSON + `t()` бо `Intl.PluralRules` (ru: 1 тренировка / 2 тренировки / 5 тренировок). Забон дар cookie (барои сервер, то дурахш набошад) ва localStorage.
+- Агар калид дар ru/en набошад — матни тоҷикӣ нишон дода мешавад, ҳеҷ гоҳ калиди хом.
+- Тугмаи «Сабти ном» дар сарлавҳа аз 420px, «Ворид» аз 640px нишон дода мешаванд (дар телефонҳои хурд ҷо намерасад; дар саҳифаҳо тугмаҳои калон ҳастанд).
+- Баландии navbar бо transform (scale-и логотип) хурд мешавад, на бо height — қоидаи «танҳо transform/opacity».
 - Шохаи `premium-redesign` сохта нашуд: ин сессия танҳо ба шохаи `claude/eloquent-darwin-v5q2lx` push карда метавонад (tag ҳам рад шуд). Нуқтаи баргашт — коммити `8828982`.
