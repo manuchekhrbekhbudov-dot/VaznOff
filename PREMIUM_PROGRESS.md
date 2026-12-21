@@ -87,7 +87,10 @@ Next.js 16.5 (App Router, React 19), Tailwind CSS 4, Supabase (база, auth, �
 
 ### Марҳилаи Б — Компонентҳои умумӣ
 - ✅ Navbar · ✅ Bottom Nav · ✅ Language Switcher · ✅ Theme Toggle · ✅ Dropdown (дар switcher)
-- ⬜ Button · Input · Card (tokens ✅, ҳолатҳои loading/success ⬜) · Sidebar · Modal · Toast · Skeleton · Progress · Empty State
+- ✅ Button: градиенти бренд, сояи сабз, hover — баланд шудан ва дурахш, пахш — хурд шудан, `loading` бо чархак; вариантҳо primary / secondary / danger / ghost / white / glass; `buttonClass()` барои Link-ҳо
+- ✅ Input / PhoneInput: гӯшаҳои 16px, нури сабз ҳангоми focus · ✅ Card (соя + сарҳади нозук) · ✅ Alert бо иконка · ✅ Choice бо нишони ✓ · ✅ Progress (градиент) · ✅ Skeleton
+- ✅ Саҳифаи асосӣ: картаи «қаҳрамон» бо одамчаи ҳаракаткунанда, «Чӣ тавр кор мекунад» · ✅ /home: картаи тренировкаи имрӯз · ✅ Китобхона: расми ҳар машқ · ✅ Менюи поён: ҷузъи фаъол бо градиент
+- ⬜ Sidebar · Modal · Toast · Empty State
 
 ### Марҳилаи В — Саҳифаҳо (3 забон · 2 режим · responsive)
 | Саҳифа | tg/ru/en | light/dark | responsive | Ҳолат |

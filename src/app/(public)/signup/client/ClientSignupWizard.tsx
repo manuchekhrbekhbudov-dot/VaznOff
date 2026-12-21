@@ -128,7 +128,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
         <h1 className="text-2xl font-extrabold">{STEPS[step]}</h1>
         <div className="mt-3 flex gap-1" aria-hidden="true">
           {STEPS.map((s, i) => (
-            <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-brand" : "bg-muted-strong"}`} />
+            <span key={s} className={`h-1.5 flex-1 rounded-full transition-all duration-500 ease-premium ${i <= step ? "[background:var(--brand-grad)] shadow-[0_0_8px_rgb(22_163_74/0.5)]" : "bg-muted-strong"}`} />
           ))}
         </div>
       </div>

@@ -27,16 +27,36 @@ const colors = {
   "--fig-bg": "var(--color-surface)",
 } as CSSProperties;
 
+/** Дар болои заминаи сабзи бренд: одамчаи сафед */
+const onBrand = {
+  "--fig-body": "#ffffff",
+  "--fig-far": "rgb(255 255 255 / 0.55)",
+  "--fig-eq": "rgb(255 255 255 / 0.4)",
+  "--fig-acc": "#ffffff",
+  "--fig-floor": "rgb(255 255 255 / 0.3)",
+  "--fig-bg": "#15803d",
+} as CSSProperties;
+
 /**
  * Расми ҳаракаткунандаи машқ (худи барнома мекашад). Агар корбар «ҳаракати кам»-ро
  * дар телефонаш фаъол карда бошад, расми беҳаракат нишон дода мешавад: ҳолати аввал хира, охир равшан.
  */
-export function ExerciseFigure({ slug, label, className = "" }: { slug: string; label: string; className?: string }) {
+export function ExerciseFigure({ slug, label, className = "", tone = "default", still = false }: {
+  slug: string; label: string; className?: string; tone?: "default" | "onBrand";
+  /** Танҳо расми беҳаракат (барои рӯйхатҳои дароз — саҳифа сабук мемонад) */
+  still?: boolean;
+}) {
   const svg = svgFor(slug);
   if (!svg) return null;
   const fill = "h-full w-full [&>svg]:h-full [&>svg]:w-full";
+  const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
+  if (still) return (
+    <div {...a11y} className={className} style={tone === "onBrand" ? onBrand : colors}>
+      <div className={fill} dangerouslySetInnerHTML={{ __html: svg.still }} />
+    </div>
+  );
   return (
-    <div role="img" aria-label={label} className={className} style={colors}>
+    <div {...a11y} className={className} style={tone === "onBrand" ? onBrand : colors}>
       {/* SVG-ро худи код месозад (аз маълумоти корбар нест) */}
       <div className={`${fill} motion-reduce:hidden`} dangerouslySetInnerHTML={{ __html: svg.moving }} />
       <div className={`${fill} hidden motion-reduce:block`} dangerouslySetInnerHTML={{ __html: svg.still }} />

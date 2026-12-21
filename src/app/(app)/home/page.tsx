@@ -4,7 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getClientProfile } from "@/lib/data/client";
 import { loadTrainingState, syncStage, todayPlan } from "@/lib/data/training";
-import { Alert, Card } from "@/components/ui";
+import { Alert, buttonClass, Card } from "@/components/ui";
+import { ExerciseFigure } from "@/components/ExerciseFigure";
 import { LEVEL_LABEL, LOCATION_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, formatISODateTj, givenName } from "@/lib/labels";
 import { round1 } from "@/lib/health";
 import { STAGE_NAMES, STAGE_WEEKS } from "@/lib/training/plan";
@@ -15,9 +16,9 @@ import { DeloadOffer, LevelOffer, NotificationItem } from "./HomeActions";
 export const metadata = { title: "Асосӣ" };
 
 const MARK_STYLE = {
-  done: "bg-brand text-white",
+  done: "text-white [background:var(--brand-grad)] shadow-[var(--brand-glow)]",
   missed: "bg-danger-soft text-danger-ink ring-1 ring-danger-line",
-  today: "bg-surface text-brand-ink ring-2 ring-brand",
+  today: "bg-brand-soft text-brand-ink ring-2 ring-brand",
   planned: "bg-surface text-fg ring-1 ring-line-strong",
   rest: "bg-muted text-fg-subtle",
 } as const;
@@ -39,10 +40,11 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   const row = state.todayRow;
   const weeks = STAGE_WEEKS[state.cp.stage];
   const check = state.stageCheck;
+  const firstSlug = plan.kind === "rest" ? null : plan.sections.find((s) => s.key === "main")?.items[0]?.slug ?? null;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold">Салом, {givenName(user.full_name)}! 👋</h1>
+      <h1 className="rise-in text-[1.7rem] font-black tracking-tight">Салом, {givenName(user.full_name)}! 👋</h1>
       {sp.finished && <Alert tone="success">Офарин! Тренировка тамом шуд 💪{state.lastFatigueHigh ? " Тренировкаи навбатӣ 20% кӯтоҳтар мешавад." : ""}</Alert>}
 
       {state.cp.level_offer && <LevelOffer label={LEVEL_LABEL[state.cp.level_offer]} />}
@@ -53,38 +55,48 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
       {(notes ?? []).map((n) => <NotificationItem key={n.id} id={n.id} title={n.title} body={n.body} />)}
 
       {/* Тренировкаи имрӯз */}
-      <Card className="space-y-3">
-        <p className="text-sm font-semibold text-brand-ink">Имрӯз · {formatISODateTj(state.today)}</p>
+      <section className="hero-brand rise-in space-y-4 p-5">
+        <p className="chip-on-brand">Имрӯз · {formatISODateTj(state.today)}</p>
         {plan.kind === "rest" ? (
-          <p className="text-lg font-bold">🚶 {plan.message}</p>
+          <div className="flex items-center gap-3">
+            <p className="flex-1 text-lg font-bold">🚶 {plan.message}</p>
+            <ExerciseFigure slug="brisk_walk" tone="onBrand" label="" className="h-24 w-28 shrink-0" />
+          </div>
         ) : (
           <>
-            <div>
-              <h2 className="text-xl font-extrabold">{plan.title}</h2>
-              <p className="text-sm text-fg-muted">
-                {plan.minutes} дақиқа · соати {state.cp.training_time.slice(0, 5)} · {plan.sections.find((s) => s.key === "main")?.items.length} машқ
-              </p>
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-2xl font-black leading-tight tracking-tight">{plan.title}</h2>
+                <div className="mt-3 flex flex-wrap gap-1.5 text-sm font-semibold">
+                  <span className="chip-on-brand">⏱ {plan.minutes} дақиқа</span>
+                  <span className="chip-on-brand">🕐 {state.cp.training_time.slice(0, 5)}</span>
+                  <span className="chip-on-brand">💪 {plan.sections.find((s) => s.key === "main")?.items.length} машқ</span>
+                </div>
+              </div>
+              {firstSlug && <ExerciseFigure slug={firstSlug} tone="onBrand" label="" className="hidden h-28 w-32 shrink-0 min-[380px]:block" />}
             </div>
             {row?.status === "done" ? (
-              <Alert tone="success">Тренировкаи имрӯз иҷро шуд ✅</Alert>
+              <div className="flex items-center gap-2 rounded-2xl bg-white/15 p-3 font-bold ring-1 ring-white/30" role="status">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-white text-brand-ink">✓</span>Тренировкаи имрӯз иҷро шуд ✅
+              </div>
             ) : row?.started_at ? (
-              <Link href="/workout" prefetch className="flex min-h-12 items-center justify-center rounded-2xl px-4 py-2 text-center bg-brand font-semibold text-white">Давом додан</Link>
+              <Link href="/workout" prefetch className={buttonClass("white", undefined, { shine: true })}>Давом додан</Link>
             ) : (
               <>
-                <StartButton label="Оғоз кардани тренировка" href="/workout" />
-                <Link href="/workout" prefetch className="block text-center text-sm font-semibold text-fg-muted underline">Аввал нақшаро дидан</Link>
+                <StartButton label="Оғоз кардани тренировка" href="/workout" variant="white" />
+                <Link href="/workout" prefetch className="block text-center text-sm font-semibold text-white/85 underline underline-offset-4 hover:text-white">Аввал нақшаро дидан</Link>
               </>
             )}
           </>
         )}
-      </Card>
+      </section>
 
       {/* Ҳафта */}
       <Card className="space-y-2">
         <h2 className="font-bold">Ин ҳафта</h2>
         <ol className="grid grid-cols-7 gap-1.5">
           {state.week.map((d) => (
-            <li key={d.date} className={`flex flex-col items-center rounded-xl py-2 text-xs font-bold ${MARK_STYLE[d.mark]}`}
+            <li key={d.date} className={`flex flex-col items-center gap-0.5 rounded-2xl py-2.5 text-xs font-bold transition ${MARK_STYLE[d.mark]}`}
               aria-label={`${WEEKDAYS[d.dow - 1].long}: ${MARK_LABEL[d.mark]}`}>
               <span>{WEEKDAYS[d.dow - 1].short}</span>
               <span aria-hidden="true">{d.mark === "done" ? "✓" : d.mark === "missed" ? "✕" : d.mark === "rest" ? "–" : "•"}</span>
@@ -108,14 +120,17 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
           </p>
         ) : <p>Марҳилаи охирин — пешрафтро бо вазни гантел пайгирӣ кунед.</p>}
         {weeks && <p className="text-fg-muted">Барои гузаштан ба марҳилаи навбатӣ {PASS_PERCENT}% тренировкаҳоро иҷро кунед.</p>}
+        {weeks && check.percent !== null && (
+          <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{ width: `${Math.min(100, check.percent)}%` }} /></div>
+        )}
         <Link href="/exercises" className="inline-block font-semibold text-brand-ink underline">Китобхонаи машқҳо</Link>
       </Card>
 
       <Card>
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div><p className="text-xs text-fg-subtle">Ҳозира</p><p className="text-2xl font-extrabold">{round1(p.currentWeight)}</p><p className="text-xs text-fg-subtle">кг</p></div>
-          <div><p className="text-xs text-fg-subtle">Мақсад</p><p className="text-2xl font-extrabold text-brand-ink">{Number(p.goal_weight)}</p><p className="text-xs text-fg-subtle">кг</p></div>
-          <div><p className="text-xs text-fg-subtle">Монд</p><p className="text-2xl font-extrabold">{toGo > 0 ? toGo : 0}</p><p className="text-xs text-fg-subtle">кг</p></div>
+          <div className="rounded-2xl bg-muted py-3"><p className="text-xs font-semibold text-fg-subtle">Ҳозира</p><p className="text-2xl font-black tracking-tight">{round1(p.currentWeight)}</p><p className="text-xs text-fg-subtle">кг</p></div>
+          <div className="rounded-2xl bg-brand-soft py-3 ring-1 ring-brand-line"><p className="text-xs font-semibold text-brand-ink">Мақсад</p><p className="text-brand-grad text-2xl font-black tracking-tight">{Number(p.goal_weight)}</p><p className="text-xs text-fg-subtle">кг</p></div>
+          <div className="rounded-2xl bg-muted py-3"><p className="text-xs font-semibold text-fg-subtle">Монд</p><p className="text-2xl font-black tracking-tight">{toGo > 0 ? toGo : 0}</p><p className="text-xs text-fg-subtle">кг</p></div>
         </div>
         <div className="mt-4 space-y-1 border-t border-line pt-3 text-sm text-fg-muted">
           <p>BMI: <b>{round1(p.currentBmi)}</b> · Мақсади ҳафтаина: <b>{p.weeklyPct}%</b> (~{round1(p.currentWeight * p.weeklyPct / 100)} кг)</p>
@@ -130,9 +145,12 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
       )}
 
       {!user.telegram_linked && (
-        <Card className="space-y-2">
-          <p className="font-semibold">✈️ Telegram-ро пайваст кунед, то ёдраскуниҳоро гиред</p>
-          <Link href="/onboarding/telegram" className="font-semibold text-brand-ink underline">Пайваст кардан</Link>
+        <Card className="flex items-center gap-4">
+          <span className="icon-tile" aria-hidden="true">✈️</span>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="font-semibold">Telegram-ро пайваст кунед, то ёдраскуниҳоро гиред</p>
+            <Link href="/onboarding/telegram" className="font-bold text-brand-ink underline underline-offset-4">Пайваст кардан →</Link>
+          </div>
         </Card>
       )}
     </div>
