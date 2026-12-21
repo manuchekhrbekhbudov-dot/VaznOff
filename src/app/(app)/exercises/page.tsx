@@ -39,7 +39,7 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
           <li key={e.id}>
             <Link href={`/exercises/${e.slug}`} className="card group flex items-center gap-3 p-2.5 pr-4 transition duration-200 ease-premium hover:-translate-y-0.5 active:scale-[0.99]">
               {hasExerciseFigure(e.slug) && (
-                <ExerciseFigure still slug={e.slug} label="" className="h-16 w-20 shrink-0 rounded-xl bg-muted p-0.5" />
+                <ExerciseFigure still slug={e.slug} label="" className="fig-stage h-16 w-20 shrink-0 rounded-xl p-0.5 ring-1 ring-line" />
               )}
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{e.name_tj}</span>

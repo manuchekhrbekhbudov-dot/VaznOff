@@ -307,6 +307,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"group_members": {
+                  Row: {
+                    "client_id": string,"group_id": number,"joined_at": string,"show_in_rating": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"group_id": number,"joined_at"?: string,"show_in_rating"?: boolean
+                  }
+                  Update: {
+                    "client_id"?: string,"group_id"?: number,"joined_at"?: string,"show_in_rating"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "group_members_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_members_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "trainer_groups"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"gyms": {
                   Row: {
                     "approved": boolean,"city_id": number,"created_at": string,"created_by": string | null,"id": number,"merged_into_id": number | null,"name": string
@@ -485,6 +511,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"trainer_groups": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"description": string | null,"id": number,"join_code": string,"name": string,"trainer_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: number,"join_code"?: string,"name": string,"trainer_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: number,"join_code"?: string,"name"?: string,"trainer_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trainer_groups_trainer_id_fkey"
+      columns: ["trainer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trainer_profiles": {
                   Row: {
                     "approved": boolean,"approved_at": string | null,"bio": string | null,"city_id": number | null,"created_at": string,"experience_years": number,"gym_id": number | null,"invite_code": string,"updated_at": string,"user_id": string
@@ -592,9 +638,19 @@ isOneToOne: false
 "current_role_name":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
                            },
+"find_group_by_code":
+{ Args: { "p_code": string }; Returns: {
+              "description": string,"id": number,"members": number,"name": string,"trainer_name": string
+            }[]
+                           },
 "find_trainer_by_code":
 { Args: { "p_code": string }; Returns: {
               "city": string,"full_name": string,"id": string
+            }[]
+                           },
+"group_leaderboard":
+{ Args: { "p_group": number }; Returns: {
+              "client_id": string,"full_name": string,"is_me": boolean,"month_done": number,"show_in_rating": boolean,"week_done": number
             }[]
                            },
 "is_admin":
@@ -603,11 +659,20 @@ isOneToOne: false
 "is_client_of":
 { Args: { "p_trainer": string }; Returns: boolean
                            },
+"is_group_member":
+{ Args: { "p_group": number }; Returns: boolean
+                           },
+"is_group_trainer":
+{ Args: { "p_group": number }; Returns: boolean
+                           },
 "is_trainer_of":
 { Args: { "p_client": string }; Returns: boolean
                            },
 "is_trainer_of_folder":
 { Args: { "p_folder": string }; Returns: boolean
+                           },
+"join_group":
+{ Args: { "p_code": string,"p_show_in_rating"?: boolean }; Returns: number
                            },
 "list_trainers":
 { Args: { "p_city"?: number }; Returns: {
@@ -627,6 +692,9 @@ isOneToOne: false
                            },
 "recompute_recipe":
 { Args: { "p_recipe": number }; Returns: undefined
+                           },
+"set_rating_visibility":
+{ Args: { "p_show": boolean }; Returns: undefined
                            }
           }
           Enums: {

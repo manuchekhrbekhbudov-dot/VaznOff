@@ -168,7 +168,7 @@ async function main() {
     const { count } = await admin.from("client_profiles").select("user_id", { count: "exact", head: true }).eq("user_id", uid!);
     check(!gone?.user && count === 0, "Дар база ҳеҷ чиз намонд");
 
-    // 9. Сабти номи тренер → интизори тасдиқ
+    // 9. Сабти номи тренер → бе интизори админ фавран тасдиқ мешавад
     const tPhone9 = rand9();
     await p.goto(`${BASE}/signup/trainer`);
     await p.locator("#full_name").fill("Каримов Фаррух");
@@ -182,25 +182,26 @@ async function main() {
     await p.waitForURL(`${BASE}/onboarding/telegram`, { timeout: 20000 });
     const tid = await userIdByPhone(`+992${tPhone9}`);
     if (tid) created.push(tid);
+    const { data: tp } = await admin.from("trainer_profiles").select("approved").eq("user_id", tid!).single();
+    check(tp?.approved === true, "Тренери нав худкор тасдиқ шуд (бе админ)");
     await p.goto(`${BASE}/trainer`);
     // loading.tsx аввал skeleton нишон медиҳад — то пайдо шудани матн интизор мешавем
-    await p.getByText("Интизори тасдиқи админ").waitFor({ timeout: 10000 }).catch(() => {});
-    check(await p.getByText("Интизори тасдиқи админ").isVisible(), "Тренери нав: интизори тасдиқ");
-    await shot(p, "stage1-07-trainer-pending");
+    await p.getByRole("heading", { name: "Гурӯҳҳои ман" }).waitFor({ timeout: 10000 }).catch(() => {});
+    check(await p.getByRole("heading", { name: "Гурӯҳҳои ман" }).isVisible(), "Тренери нав: «Гурӯҳҳои ман» фавран");
+    check(!(await p.getByText("Интизори тасдиқи админ").isVisible()), "Тренери нав: огоҳии «интизори тасдиқ» нест");
+    check(await p.getByText("Профил ҳоло тасдиқ нашудааст").count() === 0, "Тренери нав: огоҳии тасдиқ нест");
+    await shot(p, "stage1-07-trainer-approved");
     await logout(p);
 
-    // 10. Админ: тасдиқи тренер ва пароли нав барои мизоҷ
+    // 10. Админ: пароли нав барои мизоҷ
     await login(p, "900000003", TEST_PW);
     await p.waitForURL(`${BASE}/admin`);
     // Бе reload: layout бояд менюи корбари воридшударо нишон диҳад
     await p.locator("nav a[href='/admin/exercises']").first().waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
     check(await p.locator("nav a[href='/admin/exercises']").count() > 0, "Пас аз вуруд меню фавран пайдо мешавад");
-    const row = p.locator("div.rounded-2xl").filter({ hasText: "Каримов Фаррух" });
+    check(await p.locator("div.rounded-2xl").filter({ hasText: "Каримов Фаррух" }).getByRole("button", { name: "Тасдиқ" }).count() === 0,
+      "Тренери нав дар навбати тасдиқи админ нест");
     await shot(p, "stage1-08-admin");
-    await row.getByRole("button", { name: "Тасдиқ" }).click();
-    await row.getByText(/тасдиқ шуд/i).waitFor();
-    const { data: tp } = await admin.from("trainer_profiles").select("approved").eq("user_id", tid!).single();
-    check(tp?.approved === true, "Админ тренерро тасдиқ кард");
 
     await p.locator("#rp-phone").fill("900000001");
     await p.getByRole("button", { name: "Пароли нав додан" }).click();

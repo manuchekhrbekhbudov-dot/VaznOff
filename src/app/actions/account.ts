@@ -104,7 +104,7 @@ export async function signupClient(input: ClientSignupInput): Promise<ActionResu
   return { ok: true, data: { email: phoneToLoginEmail(account.phone) } };
 }
 
-/** Сабти номи тренер (то тасдиқи админ дар рӯйхат намоён нест) */
+/** Сабти номи тренер — бе интизори админ фавран тасдиқ мешавад (қарори соҳиби лоиҳа, 2026-12-21) */
 export async function signupTrainer(input: TrainerSignupInput): Promise<ActionResult> {
   const parsed = trainerSignupSchema.safeParse(input);
   if (!parsed.success) {
@@ -127,6 +127,7 @@ export async function signupTrainer(input: TrainerSignupInput): Promise<ActionRe
     const gymId = await resolveGym(admin, d.city_id, d.gym_id, d.new_gym_name, uid);
     const { error: tpErr } = await admin.from("trainer_profiles").update({
       city_id: d.city_id, gym_id: gymId, experience_years: d.experience_years, bio: d.bio || null,
+      approved: true, approved_at: new Date().toISOString(),
     }).eq("user_id", uid);
     if (tpErr) throw tpErr;
   } catch {

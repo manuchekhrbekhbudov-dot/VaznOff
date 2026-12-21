@@ -275,6 +275,19 @@ body {
   --brand-glow-strong: 0 18px 34px -12px rgb(22 163 74 / 0.75), 0 4px 10px -4px rgb(21 128 61 / 0.4);
   --page-glow: rgb(22 163 74 / 0.10);
 }
+/* Одамчаи расми машқ (на рангҳои бренд — танҳо барои расм: пӯст, либос, пойафзол) */
+:root {
+  --fig-skin: #e3a87c; --fig-skin-2: #c58a5f;
+  --fig-shirt: #16a34a; --fig-shirt-2: #15803d;
+  --fig-pants: #1f2937; --fig-pants-2: #0f172a;
+  --fig-shoe: #ffffff; --fig-shoe-2: #dbe3ea; --fig-sole: #475569;
+  --fig-hair: #2a1d14; --fig-iron: #334155; --fig-shadow: rgb(15 23 42 / 0.09);
+}
+[data-theme="dark"] {
+  --fig-pants: #3b4a5f; --fig-pants-2: #2a3547;
+  --fig-shoe: #f1f5f9; --fig-shoe-2: #c3ccd6; --fig-sole: #64748b;
+  --fig-iron: #a3b1c2; --fig-shadow: rgb(0 0 0 / 0.35);
+}
 [data-theme="dark"] {
   --brand-glow: 0 10px 26px -10px rgb(22 163 74 / 0.8), 0 0 0 1px rgb(22 163 74 / 0.25);
   --brand-glow-strong: 0 18px 38px -12px rgb(22 163 74 / 0.9), 0 0 0 1px rgb(22 163 74 / 0.35);
@@ -460,5 +473,96 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* ===============================================================
+   «Вау»: ҳаракатҳои нарм. Ҳама бо prefers-reduced-motion хомӯш мешаванд.
+   =============================================================== */
+
+/* Ҳиро: доираҳои нур оҳиста шино мекунанд ва дурахш ҳар чанд сония мегузарад */
+.hero-brand::before { animation: hero-float 9s ease-in-out infinite alternate; }
+.hero-brand::after { animation: hero-float-2 12s ease-in-out infinite alternate; }
+@keyframes hero-float {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-2.5rem, 1.75rem) scale(1.12); }
+}
+@keyframes hero-float-2 {
+  from { transform: translate(0, 0) rotate(0deg); }
+  to { transform: translate(1.5rem, -1rem) rotate(18deg); }
+}
+.hero-brand {
+  background:
+    linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.15) 50%, transparent 62%) no-repeat,
+    var(--brand-grad);
+  background-size: 260% 100%, auto;
+  background-position: 160% 0, 0 0;
+  animation: hero-sheen 8s var(--ease) 1.2s infinite;
+}
+@keyframes hero-sheen {
+  0% { background-position: 160% 0, 0 0; }
+  22%, 100% { background-position: -60% 0, 0 0; }
+}
+
+/* Саҳнаи расми машқ: нури сабзи нарм дар пас ва фарши хира */
+.fig-stage {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(60% 70% at 50% 42%, rgb(22 163 74 / 0.13), transparent 72%),
+    linear-gradient(180deg, var(--surface) 60%, var(--muted) 100%);
+}
+[data-theme="dark"] .fig-stage {
+  background:
+    radial-gradient(60% 70% at 50% 42%, rgb(22 163 74 / 0.22), transparent 72%),
+    linear-gradient(180deg, var(--surface) 55%, rgb(255 255 255 / 0.03) 100%);
+}
+
+/* Хати пешрафт: дурахши ҳаракаткунанда */
+.progress-fill { position: relative; overflow: hidden; }
+.progress-fill::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+  transform: translateX(-100%);
+  animation: progress-shimmer 2.4s ease-in-out infinite;
+}
+@keyframes progress-shimmer { to { transform: translateX(100%); } }
+
+/* Тугмаи асосии саҳифа: «нафас»-и нарми нур */
+.btn-pulse { animation: btn-pulse 2.8s ease-in-out infinite; }
+.btn-white.btn-pulse { animation-name: btn-pulse-white; }
+@keyframes btn-pulse-white {
+  0%, 100% { box-shadow: 0 10px 26px -10px rgb(0 0 0 / 0.35), 0 0 0 0 rgb(255 255 255 / 0.55); }
+  50% { box-shadow: 0 14px 30px -10px rgb(0 0 0 / 0.4), 0 0 0 12px rgb(255 255 255 / 0); }
+}
+@keyframes btn-pulse {
+  0%, 100% { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), var(--brand-glow), 0 0 0 0 rgb(22 163 74 / 0.45); }
+  50% { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), var(--brand-glow-strong), 0 0 0 10px rgb(22 163 74 / 0); }
+}
+
+/* Плитаи иконка: ҳангоми hover каме меҷунбад */
+@media (hover: hover) {
+  .group:hover .icon-tile, .icon-tile:hover { animation: tile-wiggle 600ms var(--ease); }
+  .card.group:hover { box-shadow: inset 0 0 0 1px var(--brand-line), var(--shadow-3, var(--shadow-2)), 0 18px 40px -24px rgb(22 163 74 / 0.45); }
+}
+@keyframes tile-wiggle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  30% { transform: rotate(-8deg) scale(1.08); }
+  60% { transform: rotate(6deg) scale(1.04); }
+}
+
+/* Менюи поён: иконкаи фаъол «мепарад» */
+[aria-current="page"] > .nav-pill { animation: nav-pop 420ms var(--ease); }
+@keyframes nav-pop {
+  0% { transform: scale(0.7); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* Медалҳои рейтинг */
+.medal-pop { animation: medal-pop 700ms var(--ease) both; }
+@keyframes medal-pop {
+  0% { transform: scale(0) rotate(-30deg); }
+  70% { transform: scale(1.2) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
 }
 }

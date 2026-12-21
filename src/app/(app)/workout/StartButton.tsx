@@ -11,7 +11,7 @@ export function StartButton({ label = "Оғоз кардан", href, variant = "
   const [pending, start] = useTransition();
   return (
     <div className="space-y-2">
-      <Button variant={variant} loading={pending} className={variant === "white" ? "btn-shine" : undefined} onClick={() => start(async () => {
+      <Button variant={variant} loading={pending} className={variant === "white" ? "btn-shine btn-pulse" : "btn-pulse"} onClick={() => start(async () => {
         const r = await startWorkout();
         if (!r.ok) { setError(r.error); return; }
         if (href) router.push(href);

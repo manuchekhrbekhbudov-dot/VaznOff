@@ -50,7 +50,7 @@ export function BottomNav({ role }: { role: Role }) {
             <li key={it.href} className="flex-1">
               <Link href={it.href} prefetch aria-current={active ? "page" : undefined}
                 className={`group flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold leading-tight transition-colors duration-150 ${active ? "text-brand-ink" : "text-fg-subtle hover:text-fg"}`}>
-                <span className={`grid h-8 w-14 place-items-center rounded-full transition duration-300 ease-premium group-active:scale-90 ${active ? "text-white shadow-[var(--brand-glow)] [background:var(--brand-grad)]" : "group-hover:bg-muted"}`}>
+                <span className={`nav-pill grid h-8 w-14 place-items-center rounded-full transition duration-300 ease-premium group-active:scale-90 ${active ? "text-white shadow-[var(--brand-glow)] [background:var(--brand-grad)]" : "group-hover:bg-muted"}`}>
                   <Icon size={22} />
                 </span>
                 <span className="max-w-full truncate">{t(it.key)}</span>

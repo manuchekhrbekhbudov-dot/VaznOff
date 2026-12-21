@@ -46,7 +46,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <h1 className="text-2xl font-extrabold">Сабти номи тренер</h1>
-      <Alert tone="info">Пас аз сабти ном админ профили шуморо месанҷад. То тасдиқ шумо дар рӯйхати тренерҳо намоён нестед.</Alert>
+      <Alert tone="info">Пас аз сабти ном шумо фавран кор оғоз мекунед: гурӯҳ кушоед ва рамзи онро ба мизоҷон диҳед.</Alert>
       <Card><AccountSection value={account} onChange={setAccount} errors={errors} /></Card>
       <Card className="space-y-4">
         <Field label="Шаҳр" htmlFor="city" error={errors.city_id}>

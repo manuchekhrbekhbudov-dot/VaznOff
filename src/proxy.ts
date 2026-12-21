@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = ["/app", "/home", "/profile", "/trainer", "/admin", "/onboarding", "/workout", "/exercises"];
+const PROTECTED = ["/app", "/home", "/profile", "/trainer", "/admin", "/onboarding", "/workout", "/exercises", "/group"];
 /** Саҳифаҳои статикии меҳмон: корбари воридшуда ба /app фиристода мешавад */
 const GUEST_ONLY = ["/", "/login", "/signup", "/signup/client", "/signup/trainer"];
 

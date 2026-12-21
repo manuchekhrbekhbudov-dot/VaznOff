@@ -101,7 +101,7 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
           {/* аксҳо аз захираи худи мо, ҳангоми бор кардан фишурда мешаванд */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {item.image_url ? <img src={item.image_url} alt="" className="h-full w-full object-cover" />
-            : hasExerciseFigure(item.slug) ? <ExerciseFigure slug={item.slug} label={`Намунаи машқ: ${item.name}`} className="h-full w-full bg-surface p-0.5" />
+            : hasExerciseFigure(item.slug) ? <ExerciseFigure slug={item.slug} label={`Намунаи машқ: ${item.name}`} className="fig-stage h-full w-full p-0.5" />
             : "Акс ҳоло нест"}
         </Link>
         <div className="min-w-0 flex-1">

@@ -27,7 +27,7 @@ const colors = {
   "--fig-bg": "var(--color-surface)",
 } as CSSProperties;
 
-/** Дар болои заминаи сабзи бренд: одамчаи сафед */
+/** Дар болои заминаи сабзи бренд: футболкаи сафед, то аз замина ҷудо намояд */
 const onBrand = {
   "--fig-body": "#ffffff",
   "--fig-far": "rgb(255 255 255 / 0.55)",
@@ -35,6 +35,14 @@ const onBrand = {
   "--fig-acc": "#ffffff",
   "--fig-floor": "rgb(255 255 255 / 0.3)",
   "--fig-bg": "#15803d",
+  "--fig-shirt": "#ffffff",
+  "--fig-shirt-2": "#dcfce7",
+  "--fig-pants": "#14532d",
+  "--fig-pants-2": "#0f3d22",
+  "--fig-shoe": "#ffffff",
+  "--fig-shoe-2": "#dcfce7",
+  "--fig-iron": "#0f3d22",
+  "--fig-shadow": "rgb(0 0 0 / 0.18)",
 } as CSSProperties;
 
 /**
