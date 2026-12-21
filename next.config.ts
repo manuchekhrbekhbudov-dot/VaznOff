@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 /** Суроғаи Supabase (барои CSP): маҳаллӣ http://127.0.0.1:54321, дар сайти зинда https://<ref>.supabase.co */
+function supabaseOrigin(): string {
+  try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").origin; } catch { return ""; }
+}
 function supabaseOrigins(): string {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!raw) return "";
@@ -24,8 +27,9 @@ const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "media-src 'self' blob: https:",
+  // Аксҳои пешрафт ва хӯрок аз Supabase Storage (маҳаллӣ http://127.0.0.1:54321) меоянд
+  `img-src 'self' data: blob: https: ${supabaseOrigin()}`.trim(),
+  `media-src 'self' blob: https: ${supabaseOrigin()}`.trim(),
   "font-src 'self' data:",
   `connect-src 'self' ${supabaseOrigins()}`.trim(),
   "worker-src 'self'",
