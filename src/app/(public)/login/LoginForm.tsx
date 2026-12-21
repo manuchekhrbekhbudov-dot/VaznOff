@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useTransition } from "react";
+import { Suspense, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { QueryNotice } from "@/components/QueryNotice";
@@ -16,15 +16,19 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const sending = useRef(false);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (sending.current) return;
     setError(null);
     const n = normalizePhone(phone);
     if (!n) return setError(t("login.errPhone"));
     if (!password) return setError(t("login.errPassword"));
+    sending.current = true;
     startTransition(async () => {
       const { error } = await createClient().auth.signInWithPassword({ email: phoneToLoginEmail(n), password });
+      sending.current = false;
       if (error) {
         setError(error.status === 429 ? t("login.errMany") : t("login.errWrong"));
         return;

@@ -2,15 +2,18 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/phone";
 import { escapeHtml, sendTelegramMessage, siteUrl } from "@/lib/telegram";
+import { adminChatId, buildReportText, isAdminChat, notifyAdmin } from "@/lib/admin-telegram";
+import { periodDay } from "@/lib/admin-report";
 
 /** Қисмҳои лозимии Update аз Telegram */
 export type TgUpdate = {
   update_id: number;
   message?: {
     message_id: number;
-    from?: { id: number; is_bot?: boolean; first_name?: string };
+    from?: { id: number; is_bot?: boolean; first_name?: string; last_name?: string; username?: string };
     chat: { id: number; type: string };
     text?: string;
+    reply_to_message?: { text?: string };
     contact?: { phone_number: string; user_id?: number };
   };
 };
@@ -34,6 +37,7 @@ function helpText(): string {
     "",
     "Фармонҳо:",
     "/start — оғоз",
+    "/admin — навиштан ба админ",
     "/stop — қатъ кардани пайванд",
   ].join("\n");
 }
@@ -90,6 +94,34 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
 
   const text = (msg.text ?? "").trim();
 
+  // 1б) Чати админ: ҷавоб ба паёми корбар (Reply) ва /report
+  if (isAdminChat(chatId)) {
+    if (text === "/report") {
+      await sendTelegramMessage(chatId, await buildReportText(periodDay(new Date())));
+      return;
+    }
+    const target = msg.reply_to_message?.text?.match(/🆔\s*(-?\d{3,20})/)?.[1];
+    if (target && text && !text.startsWith("/")) {
+      const ok = await sendTelegramMessage(target, `💬 <b>Ҷавоби админи VaznOff:</b>\n${escapeHtml(text.slice(0, 3500))}`);
+      await sendTelegramMessage(chatId, ok ? "✅ Ҷавоб фиристода шуд." : "❌ Фиристода нашуд (шояд корбар ботро баст).");
+      return;
+    }
+    if (text && !text.startsWith("/")) {
+      await sendTelegramMessage(chatId,
+        "Шумо админ ҳастед. Барои ҷавоб додан ба корбар паёми ӯро <b>Reply</b> кунед.\n/report — ҳисоботи имрӯз ҳоло.");
+      return;
+    }
+  }
+
+  // 1в) Навиштан ба админ: /admin, /start admin (аз саҳифаи «Паролро фаромӯш кардед?»)
+  if (text === "/admin" || text === "/start admin") {
+    await sendTelegramMessage(chatId, adminChatId()
+      ? "✍️ Паёми худро ҳамин ҷо нависед — он ба админ мерасад ва ҷавоб ҳам ҳамин ҷо меояд.\n" +
+        "Агар паролро фаромӯш карда бошед, рақами телефони аккаунтро ҳам нависед."
+      : helpText());
+    return;
+  }
+
   // 2) /start <рамз>
   if (text.startsWith("/start")) {
     const code = text.split(/\s+/)[1];
@@ -126,6 +158,25 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
     } else {
       await sendTelegramMessage(chatId, "Ин Telegram ба ягон аккаунт пайваст нест.", REMOVE_KEYBOARD);
     }
+    return;
+  }
+
+  // 4) Ҳар паёми дигар ба админ меравад
+  const body = text.startsWith("/admin ") ? text.slice(7).trim() : text;
+  if (body && !body.startsWith("/") && adminChatId()) {
+    const { data: me } = await admin.from("profiles").select("full_name, phone, role")
+      .eq("telegram_chat_id", chatId).maybeSingle();
+    const tg = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(" ") +
+      (msg.from?.username ? ` @${msg.from.username}` : "");
+    const who = me
+      ? `${escapeHtml(me.full_name)} (${me.role === "trainer" ? "тренер" : me.role === "admin" ? "админ" : "мизоҷ"}) — ${escapeHtml(me.phone)}`
+      : "аккаунт пайваст нест";
+    const ok = await notifyAdmin(
+      `📩 <b>Паём ба админ</b>\nАз: ${who}\nTelegram: ${escapeHtml(tg || "—")}\n🆔 ${chatId}\n\n${escapeHtml(body.slice(0, 3000))}`,
+    );
+    await sendTelegramMessage(chatId, ok
+      ? "✅ Паёми шумо ба админ фиристода шуд. Ҷавоб ҳамин ҷо меояд."
+      : "Хатогӣ рух дод. Каме баъд боз кӯшиш кунед.");
     return;
   }
 

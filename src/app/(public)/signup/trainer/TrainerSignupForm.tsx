@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Alert, Button, Card, Field, Input, Select, Textarea } from "@/components/ui";
@@ -10,6 +10,10 @@ import type { City, Errors, Gym } from "@/components/client-form/sections";
 import { createClient } from "@/lib/supabase/client";
 import { signupTrainer } from "@/app/actions/account";
 import { useSignupMeta } from "@/components/Honeypot";
+import { clearDraft, readDraft, writeDraft } from "@/components/client-form/draft";
+
+const DRAFT_KEY = "vz-signup-trainer";
+type Draft = { full_name: string; phone: string; phone2: string; cityId: number | null; gymId: number | null; newGym: string; experience: string; bio: string };
 
 export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[] }) {
   const router = useRouter();
@@ -25,23 +29,52 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
   const [pending, startTransition] = useTransition();
   const cityGyms = gyms.filter((g) => g.city_id === cityId);
   const spam = useSignupMeta();
+  const loaded = useRef(false);
+  const sending = useRef(false);
+  const [restored, setRestored] = useState(false);
+
+  // Пас аз refresh навиштаҳо (ғайр аз парол) барқарор мешаванд
+  useEffect(() => {
+    const d = readDraft<Draft>(DRAFT_KEY);
+    if (d) {
+      /* eslint-disable react-hooks/set-state-in-effect -- sessionStorage танҳо дар браузер аст */
+      setAccount({ ...emptyAccount, full_name: d.full_name, phone: d.phone, phone2: d.phone2 });
+      setCityId(d.cityId); setGymId(d.gymId); setNewGym(d.newGym); setExperience(d.experience); setBio(d.bio);
+      setRestored(true);
+      /* eslint-enable react-hooks/set-state-in-effect */
+    }
+    loaded.current = true;
+  }, []);
+  useEffect(() => {
+    if (!loaded.current) return;
+    const { full_name, phone, phone2 } = account;
+    writeDraft(DRAFT_KEY, { full_name, phone, phone2, cityId, gymId, newGym, experience, bio } satisfies Draft);
+  }, [account, cityId, gymId, newGym, experience, bio]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
+    // Ду бор пахш кардан ду аккаунт намесозад
+    if (sending.current) return;
+    sending.current = true;
     startTransition(async () => {
-      const res = await signupTrainer({
-        account, city_id: cityId ?? "", gym_id: gymId, new_gym_name: gymId ? undefined : newGym || undefined,
-        experience_years: experience, bio, consent: consent as true,
-      }, spam.meta());
-      if (!res.ok) {
-        setFormError(res.error);
-        setErrors(res.fields ?? {});
-        return;
+      try {
+        const res = await signupTrainer({
+          account, city_id: cityId ?? "", gym_id: gymId, new_gym_name: gymId ? undefined : newGym || undefined,
+          experience_years: experience, bio, consent: consent as true,
+        }, spam.meta());
+        if (!res.ok) {
+          setFormError(res.error);
+          setErrors(res.fields ?? {});
+          return;
+        }
+        clearDraft(DRAFT_KEY);
+        const { error } = await createClient().auth.signInWithPassword({ email: res.data!.email, password: account.password });
+        router.replace(error ? "/login?registered=1" : "/onboarding/telegram");
+        router.refresh();
+      } finally {
+        sending.current = false;
       }
-      const { error } = await createClient().auth.signInWithPassword({ email: res.data!.email, password: account.password });
-      router.replace(error ? "/login?registered=1" : "/onboarding/telegram");
-      router.refresh();
     });
   }
 
@@ -50,6 +83,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
       {spam.field}
       <h1 className="text-2xl font-extrabold">Сабти номи тренер</h1>
       <Alert tone="info">Пас аз сабти ном шумо фавран кор оғоз мекунед: гурӯҳ кушоед ва рамзи онро ба мизоҷон диҳед.</Alert>
+      {restored && !account.password && <Alert tone="info">Навиштаҳои шумо барқарор шуданд. Барои бехатарӣ паролро боз нависед.</Alert>}
       <Card><AccountSection value={account} onChange={setAccount} errors={errors} /></Card>
       <Card className="space-y-4">
         <Field label="Шаҳр" htmlFor="city" error={errors.city_id}>

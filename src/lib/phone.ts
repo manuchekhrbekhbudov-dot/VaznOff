@@ -28,3 +28,14 @@ export function formatPhone(phone: string): string {
   const d = n.slice(4);
   return `+992 ${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 7)} ${d.slice(7)}`;
 }
+
+/**
+ * Ҳангоми навиштан: танҳо рақамҳо, на зиёда аз 9, бо фосила «90 123 45 67».
+ * Агар корбар «+992 …» ё «992…» гузорад (paste), 992 бурида мешавад.
+ */
+export function formatPhoneInput(raw: string): string {
+  let d = raw.replace(/\D/g, "");
+  if (d.length > 9 && d.startsWith("992")) d = d.slice(3);
+  d = d.slice(0, 9);
+  return [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(" ");
+}

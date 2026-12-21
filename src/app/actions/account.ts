@@ -3,6 +3,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -11,6 +12,7 @@ import { currentYear } from "@/lib/health";
 import { normalizePhone, phoneToLoginEmail } from "@/lib/phone";
 import { checkSignup, type SignupMeta } from "@/lib/antispam";
 import { botUsername, sendTelegramMessage, telegramConfigured } from "@/lib/telegram";
+import { notifyAccountDeleted, notifySignup } from "@/lib/admin-telegram";
 import {
   clientSignupSchema, fieldErrors, passwordSchema, trainerSignupSchema,
   type ClientSignupInput, type TrainerSignupInput,
@@ -104,6 +106,8 @@ export async function signupClient(input: ClientSignupInput, meta?: SignupMeta):
     await admin.auth.admin.deleteUser(uid);
     return { ok: false, error: GENERIC_ERROR };
   }
+  // Хабар ба Telegram-и админ — пас аз ҷавоб, то сабти ном суст нашавад
+  after(() => notifySignup("client", account.full_name, account.phone));
   return { ok: true, data: { email: phoneToLoginEmail(account.phone) } };
 }
 
@@ -139,6 +143,7 @@ export async function signupTrainer(input: TrainerSignupInput, meta?: SignupMeta
     await admin.auth.admin.deleteUser(uid);
     return { ok: false, error: GENERIC_ERROR };
   }
+  after(() => notifySignup("trainer", d.account.full_name, d.account.phone));
   return { ok: true, data: { email: phoneToLoginEmail(d.account.phone) } };
 }
 
@@ -279,6 +284,8 @@ export async function deleteAccount(password: string): Promise<ActionResult> {
   if (nErr) return { ok: false, error: GENERIC_ERROR };
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) return { ok: false, error: GENERIC_ERROR };
+  const gone = { role: user.role, name: user.full_name, phone: user.phone };
+  after(() => notifyAccountDeleted(gone.role as "client" | "trainer", gone.name, gone.phone));
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/?deleted=1");

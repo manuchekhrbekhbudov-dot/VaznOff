@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Card, Field, Input, PhoneInput } from "@/components/ui";
+import { Alert, Button, buttonClass, Card, Field, Input, PhoneInput } from "@/components/ui";
 import { requestPasswordReset, resetPasswordWithCode } from "@/app/actions/account";
 
-export function ForgotForm() {
+export function ForgotForm({ adminUrl }: { adminUrl: string }) {
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -50,6 +50,12 @@ export function ForgotForm() {
           </>
         )}
         {error && <Alert tone="error">{error}</Alert>}
+      </Card>
+      <Card className="space-y-3">
+        <p className="text-sm text-fg-muted">Telegram пайваст нест ё рамз намеояд? Ба админ нависед — ӯ ёрӣ медиҳад.</p>
+        <a href={adminUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", undefined, { full: true })}>
+          ✈️ Навиштан ба админ дар Telegram
+        </a>
       </Card>
     </div>
   );

@@ -37,7 +37,9 @@ export async function tgApi<T = unknown>(method: string, body: Record<string, un
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   if (!token) return { ok: false, description: "no token" };
   try {
-    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    // TELEGRAM_API_BASE — танҳо барои санҷиши локалӣ (сервери қалбакӣ); дар Vercel гузошта намешавад
+    const base = (process.env.TELEGRAM_API_BASE || "https://api.telegram.org").replace(/\/+$/, "");
+    const res = await fetch(`${base}/bot${token}/${method}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
