@@ -190,6 +190,9 @@ async function main() {
     // 10. Админ: тасдиқи тренер ва пароли нав барои мизоҷ
     await login(p, "900000003", TEST_PW);
     await p.waitForURL(`${BASE}/admin`);
+    // Бе reload: layout бояд менюи корбари воридшударо нишон диҳад
+    await p.locator("nav a[href='/admin/exercises']").first().waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
+    check(await p.locator("nav a[href='/admin/exercises']").count() > 0, "Пас аз вуруд меню фавран пайдо мешавад");
     const row = p.locator("div.rounded-2xl").filter({ hasText: "Каримов Фаррух" });
     await shot(p, "stage1-08-admin");
     await row.getByRole("button", { name: "Тасдиқ" }).click();

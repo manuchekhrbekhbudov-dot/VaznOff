@@ -48,7 +48,7 @@ export function BottomNav({ role }: { role: Role }) {
           const active = isActive(pathname, it.href);
           return (
             <li key={it.href} className="flex-1">
-              <Link href={it.href} aria-current={active ? "page" : undefined}
+              <Link href={it.href} prefetch aria-current={active ? "page" : undefined}
                 className={`group flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold leading-tight transition-colors duration-150 ${active ? "text-brand-ink" : "text-fg-subtle hover:text-fg"}`}>
                 <span className={`grid h-8 w-14 place-items-center rounded-full transition duration-200 ease-premium group-active:scale-90 ${active ? "bg-brand-soft" : ""}`}>
                   <Icon size={22} />

@@ -27,6 +27,8 @@ export function LoginForm({ notice }: { notice?: string }) {
         return;
       }
       router.replace("/app");
+      // Layout (сарлавҳа, менюи поён) бояд корбари воридшударо бубинад
+      router.refresh();
     });
   }
 
@@ -47,7 +49,7 @@ export function LoginForm({ notice }: { notice?: string }) {
       </Card>
       <div className="flex flex-col items-center gap-2 text-sm">
         <Link href="/forgot-password" className="font-semibold text-brand-ink underline">Паролро фаромӯш кардед?</Link>
-        <span className="text-fg-muted">Аккаунт надоред? <Link href="/signup" className="font-semibold text-brand-ink underline">Сабти ном</Link></span>
+        <span className="text-fg-muted">Аккаунт надоред? <Link href="/signup" prefetch className="font-semibold text-brand-ink underline">Сабти ном</Link></span>
       </div>
     </form>
   );

@@ -248,3 +248,18 @@ body {
   to { opacity: 1; transform: none; }
 }
 .animate-page { animation: page-in 240ms var(--ease) both; }
+
+/* Хати пешрафти гузариш байни саҳифаҳо (NavProgress) */
+.nav-progress {
+  width: 0;
+  box-shadow: 0 0 8px var(--brand);
+  animation: nav-progress 8s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+}
+@keyframes nav-progress {
+  0% { width: 0; }
+  10% { width: 35%; }
+  100% { width: 90%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress { animation: none; width: 100%; opacity: 0.7; }
+}

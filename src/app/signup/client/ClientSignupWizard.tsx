@@ -112,6 +112,8 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
         return;
       }
       router.replace("/onboarding/telegram");
+      // Layout (сарлавҳа, менюи поён) бояд корбари воридшударо бубинад
+      router.refresh();
     });
   }
 
@@ -156,7 +158,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       </div>
 
       <p className="text-center text-sm text-fg-muted">
-        Аккаунт доред? <Link href="/login" className="font-semibold text-brand-ink underline">Ворид шавед</Link>
+        Аккаунт доред? <Link href="/login" prefetch className="font-semibold text-brand-ink underline">Ворид шавед</Link>
       </p>
     </div>
   );

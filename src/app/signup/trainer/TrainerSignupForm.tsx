@@ -82,7 +82,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
       {formError && <Alert tone="error">{formError}</Alert>}
       <Button type="submit" disabled={pending}>{pending ? "Сабт шуда истодааст…" : "Сабти ном"}</Button>
       <p className="text-center text-sm text-fg-muted">
-        Аккаунт доред? <Link href="/login" className="font-semibold text-brand-ink underline">Ворид шавед</Link>
+        Аккаунт доред? <Link href="/login" prefetch className="font-semibold text-brand-ink underline">Ворид шавед</Link>
       </p>
     </form>
   );

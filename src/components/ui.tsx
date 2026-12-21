@@ -107,7 +107,7 @@ export function Choice<T extends string | number>({ options, value, onChange, mu
   const selected = (v: T) => (Array.isArray(value) ? value.includes(v) : value === v);
   return (
     <div role={multiple ? "group" : "radiogroup"} aria-label={name}
-      className={cx("grid gap-2", columns === 2 && "grid-cols-2", columns === 3 && "grid-cols-3",
+      className={cx("grid", columns === 7 ? "gap-1.5" : "gap-2", columns === 2 && "grid-cols-2", columns === 3 && "grid-cols-3",
         columns === 4 && "grid-cols-4", columns === 7 && "grid-cols-7", columns === 1 && "grid-cols-1")}>
       {options.map((o) => (
         <button
@@ -117,7 +117,8 @@ export function Choice<T extends string | number>({ options, value, onChange, mu
           aria-checked={selected(o.value)}
           onClick={() => onChange(o.value)}
           className={cx(
-            "min-h-12 rounded-xl border px-2 py-2 text-center text-sm font-semibold transition",
+            "min-h-12 rounded-xl border py-2 text-center text-sm font-semibold transition",
+            columns === 7 ? "px-0 whitespace-nowrap" : "px-2",
             "focus-visible:outline-2 focus-visible:outline-brand",
             selected(o.value)
               ? "border-brand bg-brand-soft text-brand-ink ring-1 ring-brand"

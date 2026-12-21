@@ -1,0 +1,41 @@
+"use client";
+
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * Хати сабзи тунук дар болои экран: ҳамон лаҳзае, ки корбар ба пайванд (link) зер мекунад, пайдо мешавад
+ * ва то кушода шудани саҳифаи нав мемонад. Дар интернети суст корбар мебинад, ки сайт ҷавоб дод.
+ */
+export function NavProgress() {
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const here = `${pathname}?${search}`;
+  // Суроғае, ки аз он гузариш сар шуд. Вақте саҳифа иваз мешавад, суроға дигар мешавад ва хат худ аз худ пинҳон мешавад.
+  const [startedAt, setStartedAt] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const active = startedAt === here;
+
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]");
+      if (!(a instanceof HTMLAnchorElement) || a.target === "_blank" || a.hasAttribute("download")) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin) return;
+      if (url.pathname === location.pathname && url.search === location.search) return; // ҳамон саҳифа ё #
+      setStartedAt(`${location.pathname}?${new URLSearchParams(location.search).toString()}`);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setStartedAt(null), 15000); // эҳтиёт: ҳеҷ гоҳ абадӣ намемонад
+    };
+    // capture: Link-и Next.js худаш preventDefault мекунад, бинобар ин клик пеш аз он гирифта мешавад
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3px]">
+      {active && <div className="nav-progress h-full bg-brand" />}
+    </div>
+  );
+}

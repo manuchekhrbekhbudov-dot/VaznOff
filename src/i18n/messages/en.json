@@ -25,5 +25,16 @@
   },
   "meta": {
     "description": "Lose weight with exercise and healthy eating — for the men of Tajikistan"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The address may be mistyped, or the page no longer exists.",
+    "home": "Go to home page"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "text": "Please try again. If it happens again, tell the admin.",
+    "retry": "Try again",
+    "home": "Go to home page"
   }
 }
