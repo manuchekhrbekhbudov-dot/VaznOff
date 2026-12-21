@@ -58,7 +58,7 @@ export default function Home() {
             className="mx-auto h-32 w-48 sm:h-44 sm:w-60" />
         </div>
         <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
-          <Link href="/signup" prefetch className={buttonClass("white", undefined, { shine: true })}>
+          <Link href="/signup" prefetch className={buttonClass("white", "btn-pulse", { shine: true })}>
             Сабти ном — ройгон <IconArrowRight size={20} />
           </Link>
           <Link href="/login" prefetch className={buttonClass("glass")}>Ман аккаунт дорам — ворид шудан</Link>

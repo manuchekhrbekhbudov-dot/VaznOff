@@ -25,7 +25,7 @@ export function Leaderboard({ rows, viewer }: { rows: LeaderRow[]; viewer: "clie
         return (
           <li key={r.client_id}
             className={`flex items-center gap-3 rounded-2xl p-3 ring-1 transition ${r.is_me ? "bg-brand-soft ring-brand-line" : "bg-surface ring-line"}`}>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-lg font-extrabold" aria-label={`Ҷойи ${i + 1}`}>
+            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-lg font-extrabold ${i < 3 ? "medal-pop" : ""}`} aria-label={`Ҷойи ${i + 1}`}>
               {MEDALS[i] ?? i + 1}
             </span>
             <div className="min-w-0 flex-1">

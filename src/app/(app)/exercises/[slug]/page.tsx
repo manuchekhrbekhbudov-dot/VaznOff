@@ -40,7 +40,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
       ) : hasExerciseFigure(e.slug) ? (
         <figure className="space-y-1">
           <ExerciseFigure slug={e.slug} label={`Намунаи машқ: ${e.name_tj} — аз ҳолати аввал то охир`}
-            className="aspect-[4/3] w-full rounded-2xl bg-surface p-2 ring-1 ring-line" />
+            className="fig-stage aspect-[4/3] w-full rounded-3xl p-2 ring-1 ring-line" />
           <figcaption className="text-center text-xs text-fg-subtle">Намунаи ҳаракат (расми нақшавӣ). Видео ҳоло нест — админ илова мекунад.</figcaption>
         </figure>
       ) : (

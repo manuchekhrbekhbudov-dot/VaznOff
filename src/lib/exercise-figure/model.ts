@@ -275,11 +275,60 @@ function build(fig: Figure): Ctx {
 // ---------------------------------------------------------------
 // Кашидан
 // ---------------------------------------------------------------
-const C = { body: "var(--fig-body)", far: "var(--fig-far)", eq: "var(--fig-eq)", acc: "var(--fig-acc)", floor: "var(--fig-floor)", bg: "var(--fig-bg)" };
+const C = { body: "var(--fig-body)", far: "var(--fig-far)", eq: "var(--fig-eq)", acc: "var(--fig-acc)", floor: "var(--fig-floor)", bg: "var(--fig-bg)", iron: "var(--fig-iron)", shadow: "var(--fig-shadow)" };
+
+/** Рангҳои одам: тарафи наздик ва дур (дур — каме торик, то чуқурӣ намояд) */
+type Look = { skin: string; skin2: string; shirt: string; pants: string; shoe: string; sole: string; hair: string };
+const NEAR: Look = { skin: "var(--fig-skin)", skin2: "var(--fig-skin-2)", shirt: "var(--fig-shirt)", pants: "var(--fig-pants)", shoe: "var(--fig-shoe)", sole: "var(--fig-sole)", hair: "var(--fig-hair)" };
+const FAR: Look = { skin: "var(--fig-skin-2)", skin2: "var(--fig-skin-2)", shirt: "var(--fig-shirt-2)", pants: "var(--fig-pants-2)", shoe: "var(--fig-shoe-2)", sole: "var(--fig-sole)", hair: "var(--fig-hair)" };
 const fmt = (v: number) => String(Math.round(v * 10) / 10);
 const sk = (color: string, w: number) => `style="stroke:${color};stroke-width:${w}" stroke-linecap="round"`;
 const fl = (color: string) => `style="fill:${color}"`;
-const seg = (len: number, w: number, color: string) => `<line x1="0" y1="0" x2="0" y2="${fmt(len)}" ${sk(color, w)}/>`;
+
+/**
+ * Шакли узв (дар фазои маҳаллӣ: аз 0 то len бо самти +y). r0/r1 — ғафсии ибтидо ва охир,
+ * front/back — барҷастагии мушак (+x = пеш, вақте узв ба поён овезон аст), at — ҷойи барҷастагӣ.
+ * flat — охири ҳамвор (барои остин ва шортик).
+ */
+function limb(len: number, r0: number, r1: number, fill: string, o: { front?: number; back?: number; at?: number; flat?: boolean } = {}) {
+  const at = o.at ?? 0.45, mid = (r0 + r1) / 2, yc = fmt(len * at * 1.1);
+  const cR = fmt(mid + 2 * (o.front ?? 0)), cL = fmt(-(mid + 2 * (o.back ?? 0)));
+  const end = o.flat ? `L ${fmt(-r1)} ${fmt(len)}` : `A ${fmt(r1)} ${fmt(r1)} 0 0 1 ${fmt(-r1)} ${fmt(len)}`;
+  return `<path d="M ${fmt(r0)} 0 Q ${cR} ${yc} ${fmt(r1)} ${fmt(len)} ${end} Q ${cL} ${yc} ${fmt(-r0)} 0 A ${fmt(r0)} ${fmt(r0)} 0 0 1 ${fmt(r0)} 0 Z" ${fl(fill)}/>`;
+}
+
+/** Ғафсии узв дар нуқтаи k (0..1) — барои остин ва шортик */
+const rAt = (r0: number, r1: number, k: number) => r0 + (r1 - r0) * k;
+
+// Тана (y: 0 = кос, 46 = китф). Дар намои паҳлу пеш = −x.
+const TORSO_SIDE = "M 7 6 C 5 14 5 22 7.5 32 C 8.8 38 9 44 6 47.5 C 3.5 50 -3.5 50.5 -6.5 48 C -10 45.5 -11 38 -10 31 C -9 25 -7.8 18 -7.6 8 Z";
+const SHORTS_SIDE = "M -8 11 L 7.4 11 C 7.8 6 8.6 2 7.6 -2 C 5 -7.5 -5 -7.5 -8.2 -2 C -8.8 2 -8.4 6 -8 11 Z";
+const TORSO_FRONT = "M -10.5 6 C -9.5 14 -9.8 22 -12 33 C -13.5 39 -16 41.5 -16 45 C -16 48.5 -12 49.5 -8 48.5 L 8 48.5 C 12 49.5 16 48.5 16 45 C 16 41.5 13.5 39 12 33 C 9.8 22 9.5 14 10.5 6 Z";
+const SHORTS_FRONT = "M -11.5 11 L 11.5 11 C 12 6 12.6 1.5 11.6 -3 C 6 -6.5 -6 -6.5 -11.6 -3 C -12.6 1.5 -12 6 -11.5 11 Z";
+
+/** Сар (y: 0 = гардан, рӯй ба −x дар намои паҳлу) */
+function headSvg(front: boolean, k: Look) {
+  const neck = limb(8, 3.4, 3.2, k.skin);
+  if (front) {
+    return neck +
+      `<ellipse cx="-8" cy="14" rx="1.8" ry="2.6" ${fl(k.skin2)}/><ellipse cx="8" cy="14" rx="1.8" ry="2.6" ${fl(k.skin2)}/>` +
+      `<ellipse cx="0" cy="14" rx="8" ry="9.4" ${fl(k.skin)}/>` +
+      `<path d="M -8.4 15 C -9.2 22 -4.5 24.8 0 24.8 C 4.5 24.8 9.2 22 8.4 15 C 6 19.5 -6 19.5 -8.4 15 Z" ${fl(k.hair)}/>` +
+      `<circle cx="-3" cy="15" r="1" ${fl(k.hair)}/><circle cx="3" cy="15" r="1" ${fl(k.hair)}/>`;
+  }
+  return neck +
+    `<ellipse cx="0.6" cy="14" rx="8.2" ry="9.4" ${fl(k.skin)}/>` +
+    `<path d="M -7.6 12.2 L -10.2 14.6 L -7.4 15.8 Z" ${fl(k.skin)}/>` +
+    `<path d="M 8.6 10.5 C 9.8 19 6.5 24.8 -0.5 24.4 C -5.6 24 -9 20.8 -8.6 17.6 C -5 19.6 -1.2 19.4 2 17.4 C 3.6 16.4 4.4 13.6 5.4 11.4 Z" ${fl(k.hair)}/>` +
+    `<ellipse cx="2.4" cy="13.6" rx="1.9" ry="2.7" ${fl(k.skin2)}/>` +
+    `<circle cx="-4.6" cy="15.6" r="1.05" ${fl(k.hair)}/>`;
+}
+
+/** Кроссовка (y аз тағоям ба пеш, таги пой = −x) */
+function shoeSvg(k: Look) {
+  return `<path d="M -3.4 -3.6 L -3.4 12 C -3.4 14.2 -1 14.6 1 13.7 C 2.9 12.9 3.4 11 3.2 9 C 3.8 5 4.9 2 4.9 -1 C 4.9 -3.6 2.2 -5 -1 -4.8 C -2.6 -4.7 -3.4 -4.3 -3.4 -3.6 Z" style="fill:${k.shoe};stroke:${k.sole};stroke-width:0.7"/>` +
+    `<path d="M -3.9 -4.4 L -3.9 12.6 C -3.9 14 -2.6 14.4 -2 14 L -2 -4.6 Z" ${fl(k.sole)}/>`;
+}
 
 type Mode = { animate: true } | { animate: false; frame: number };
 
@@ -298,7 +347,7 @@ export function renderStatic(fig: Figure): string {
   if (ctx.n < 2 || fig.hold) return renderBody(ctx, { animate: false, frame: 0 });
   const ghost = renderBody(ctx, { animate: false, frame: 0 }, true);
   const last = fig.frames.length > 2 ? Math.floor(fig.frames.length / 2) : 1;
-  return renderBody(ctx, { animate: false, frame: last }, false, `<g opacity="0.3">${ghost}</g>`);
+  return renderBody(ctx, { animate: false, frame: last }, false, `<g opacity="0.22">${ghost}</g>`);
 }
 
 function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
@@ -337,69 +386,81 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
   };
 
   const props = fig.props ?? [];
-  const ring = `<circle cx="0" cy="0" r="16" style="fill:none;stroke:${C.acc};stroke-width:6"/><circle cx="0" cy="0" r="3" ${fl(C.acc)}/>`;
+  const ring = `<circle cx="0" cy="0" r="16" style="fill:none;stroke:${C.iron};stroke-width:6"/><circle cx="0" cy="0" r="3" ${fl(C.iron)}/>`;
   const hand = (side: "N" | "F") => {
     let s = "";
     for (const pr of props) {
       if (pr.t === "db" && (pr.at === side || pr.at === "both")) {
         const look = pr.look ?? (front ? "front" : "plate");
-        if (look === "plate") s += `<circle cx="0" cy="1" r="7" ${fl(C.acc)}/><circle cx="0" cy="1" r="2.4" ${fl(C.bg)}/>`;
-        else if (look === "rod") s += `<rect x="-2.5" y="-9" width="5" height="20" rx="2.5" ${fl(C.acc)}/><rect x="-7" y="-12" width="14" height="6" rx="2" ${fl(C.acc)}/><rect x="-7" y="7" width="14" height="6" rx="2" ${fl(C.acc)}/>`;
-        else s += `<rect x="-11" y="-1.5" width="22" height="4" rx="2" ${fl(C.acc)}/><rect x="-13" y="-5" width="6" height="11" rx="2" ${fl(C.acc)}/><rect x="7" y="-5" width="6" height="11" rx="2" ${fl(C.acc)}/>`;
+        if (look === "plate") s += `<circle cx="0" cy="1" r="7.5" ${fl(C.iron)}/><circle cx="0" cy="1" r="4.6" style="fill:none;stroke:${C.acc};stroke-width:1.4"/><circle cx="0" cy="1" r="1.8" ${fl(C.bg)}/>`;
+        else if (look === "rod") s += `<rect x="-2" y="-9" width="4" height="20" rx="2" ${fl(C.eq)}/><rect x="-7.5" y="-13" width="15" height="6.5" rx="2.4" ${fl(C.iron)}/><rect x="-7.5" y="7.5" width="15" height="6.5" rx="2.4" ${fl(C.iron)}/>`;
+        else s += `<rect x="-11" y="-1.5" width="22" height="4" rx="2" ${fl(C.eq)}/><rect x="-14" y="-5.5" width="7" height="12" rx="2.4" ${fl(C.iron)}/><rect x="7" y="-5.5" width="7" height="12" rx="2.4" ${fl(C.iron)}/>`;
       }
       if (pr.t === "plate" && pr.at === "wN" && side === "N") s += ring;
     }
     return s;
   };
 
-  const arm = (side: "N" | "F", color: string) => {
+  const arm = (side: "N" | "F", k: Look) => {
     const g = (f: Frame) => (side === "N" ? f.armN : f.armF);
     const m = side === "N" ? (x: number) => x : mir;
+    const sym = front ? 1 : 0;
+    const upper = limb(L.upper, 5.2, 3.9, k.skin, { front: 1.3, back: sym ? 1.3 : 0.9, at: 0.4 }) +
+      limb(L.upper * 0.5, 6.2, rAt(5.2, 3.9, 0.5) + 1, k.shirt, { front: 0.6, back: 0.6, flat: true });
+    const fore = limb(L.fore, 3.9, 2.6, k.skin, { front: sym ? 0.8 : 0.4, back: 0.8, at: 0.25 });
     return rot((f) => m(g(f)[0]) - f.torso,
-      seg(L.upper, 7.5, color) +
+      upper +
       `<g transform="translate(0 ${L.upper})">` +
-      rot((f) => m(g(f)[1]) - m(g(f)[0]), seg(L.fore, 6.5, color) + `<g transform="translate(0 ${L.fore})">${hand(side)}</g>`) +
+      rot((f) => m(g(f)[1]) - m(g(f)[0]), fore + `<g transform="translate(0 ${L.fore})"><circle cx="0" cy="1" r="3.4" ${fl(k.skin)}/>${hand(side)}</g>`) +
       `</g>`);
   };
-  const leg = (side: "N" | "F", color: string) => {
+  const leg = (side: "N" | "F", k: Look) => {
     const g = (f: Frame) => (side === "N" ? f.legN : f.legF);
     const m = side === "N" ? (x: number) => x : mir;
     const foot = (f: Frame) => (side === "N" ? f.footN : f.footF) ?? footAngle(g(f)[1], undefined, front);
+    const sym = front;
+    const thigh = limb(L.thigh, 7.4, 4.9, k.skin, { front: sym ? 1.2 : 1.8, back: sym ? 1.2 : 0.8, at: 0.4 }) +
+      limb(L.thigh * 0.62, 8.3, rAt(7.4, 4.9, 0.62) + 1.2, k.pants, { front: 1.4, back: 0.8, flat: true });
+    const shin = limb(L.shin, 4.9, 3, k.skin, { front: sym ? 1.6 : 0.3, back: sym ? 1.6 : 2.4, at: 0.28 });
+    const out = side === "N" ? -1 : 1;
+    const shoeFront = `<rect x="${out < 0 ? -7.5 : -2.5}" y="-0.5" width="10" height="6.2" rx="3" style="fill:${k.shoe};stroke:${k.sole};stroke-width:0.7"/><rect x="${out < 0 ? -7.5 : -2.5}" y="4.4" width="10" height="1.8" rx="0.9" ${fl(k.sole)}/>`;
     return rot((f) => m(g(f)[0]),
-      seg(L.thigh, 9, color) +
+      thigh +
       `<g transform="translate(0 ${L.thigh})">` +
       rot((f) => m(g(f)[1]) - m(g(f)[0]),
-        seg(L.shin, 7.5, color) +
+        shin +
         `<g transform="translate(0 ${L.shin})">` +
-        (front ? `<line x1="0" y1="2" x2="${side === "N" ? -5 : 5}" y2="3" ${sk(color, 5.5)}/>`
-          : rot((f) => foot(f) - m(g(f)[1]), seg(L.foot, 5.5, color))) +
+        (front ? shoeFront : rot((f) => foot(f) - m(g(f)[1]), shoeSvg(k))) +
         `</g>`) +
       `</g>`);
   };
 
   const shX = front ? L.shW : 0;
   // тана 180° гардонида шудааст → дар фазои маҳаллии тана x чаппа аст
-  const armNode = (side: "N" | "F", color: string) =>
-    `<g transform="translate(${front ? (side === "N" ? -shX : shX) : 0} ${L.torso})">${arm(side, color)}</g>`;
-  const onBack = props.some((p) => p.t === "plate" && p.at === "sh") ? `<g transform="translate(8 ${L.torso - 1})"><circle cx="0" cy="0" r="13" style="fill:none;stroke:${C.acc};stroke-width:5"/><circle cx="0" cy="0" r="3" ${fl(C.acc)}/></g>` : "";
-  const headEl = rot((f) => (f.head ?? f.torso) - f.torso, `<circle cx="0" cy="${L.neck + L.headR}" r="${L.headR}" ${fl(C.body)}/>`);
+  const armNode = (side: "N" | "F", k: Look) =>
+    `<g transform="translate(${front ? (side === "N" ? -shX : shX) : 0} ${L.torso})">${arm(side, k)}</g>`;
+  const onBack = props.some((p) => p.t === "plate" && p.at === "sh") ? `<g transform="translate(9 ${L.torso - 1})"><circle cx="0" cy="0" r="13" style="fill:none;stroke:${C.iron};stroke-width:5"/><circle cx="0" cy="0" r="3" ${fl(C.iron)}/></g>` : "";
+  const headEl = rot((f) => (f.head ?? f.torso) - f.torso, `<g transform="translate(0 -1)">${headSvg(front, NEAR)}</g>`);
   const torsoInner =
     (front
-      ? `<line x1="0" y1="2" x2="0" y2="${L.torso - 3}" ${sk(C.body, 17)}/><line x1="${-shX}" y1="${L.torso}" x2="${shX}" y2="${L.torso}" ${sk(C.body, 9)}/><line x1="-6" y1="0" x2="6" y2="0" ${sk(C.body, 10)}/>`
-      : seg(L.torso, 12, C.body)) +
-    `<g transform="translate(0 ${L.torso})">${headEl}</g>`;
+      ? `<path d="${TORSO_FRONT}" ${fl(NEAR.shirt)}/><path d="${SHORTS_FRONT}" ${fl(NEAR.pants)}/>`
+      : `<path d="${TORSO_SIDE}" ${fl(NEAR.shirt)}/><path d="${SHORTS_SIDE}" ${fl(NEAR.pants)}/>`);
+  const headNode = `<g transform="translate(0 ${L.torso})">${headEl}</g>`;
 
-  const farColor = front ? C.body : C.far;
-  const legAt = (side: "N" | "F", color: string) => {
-    if (!front) return leg(side, color);
+  const farLook = front ? NEAR : FAR;
+  const legAt = (side: "N" | "F", k: Look) => {
+    if (!front) return leg(side, k);
     const sign = side === "N" ? 1 : -1;
     const vals = animate ? ctx.samples.map((x) => sideOff(x.frame.torso, L.hipW * sign)) : [sideOff(key.frame.torso, L.hipW * sign)];
     const el = isStill(vals) ? "" : anim("transform", "translate", vals.map((v) => `${fmt(v[0])} ${fmt(v[1])}`));
-    return `<g transform="translate(${fmt(vals[0][0])} ${fmt(vals[0][1])})">${el}${leg(side, color)}</g>`;
+    return `<g transform="translate(${fmt(vals[0][0])} ${fmt(vals[0][1])})">${el}${leg(side, k)}</g>`;
   };
   const T = (content: string) => rot((f) => f.torso, content);
-  const body = T(armNode("F", farColor)) + legAt("F", farColor) + T(torsoInner + onBack) + legAt("N", C.body) + T(armNode("N", C.body));
+  // тартиб: дасти дур, пойи дур, сар, тана, пойи наздик, дасти наздик
+  const body = T(armNode("F", farLook)) + legAt("F", farLook) + T(headNode + torsoInner + onBack) + legAt("N", NEAR) + T(armNode("N", NEAR));
   const root = move((p) => p.hip, body);
+  // сояи зери пой
+  const shadow = inner ? "" : move((p) => [p.hip[0], VIEW.ground + 1.5], `<ellipse cx="0" cy="0" rx="34" ry="3.6" ${fl(C.shadow)}/>`);
 
   // ашё
   let back = "", fore = "";
@@ -501,7 +562,7 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
   if (inner) return `${back}${root}${fore}`;
   const b = bounds(ctx);
   const floor = `<line x1="${fmt(b.x + 4)}" y1="${VIEW.ground + 1.5}" x2="${fmt(b.x + b.w - 4)}" y2="${VIEW.ground + 1.5}" ${sk(C.floor, 3)}/>`;
-  return `<svg viewBox="${fmt(b.x)} ${fmt(b.y)} ${fmt(b.w)} ${fmt(b.h)}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${floor}${under}${back}${root}${fore}</svg>`;
+  return `<svg viewBox="${fmt(b.x)} ${fmt(b.y)} ${fmt(b.w)} ${fmt(b.h)}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${floor}${shadow}${under}${back}${root}${fore}</svg>`;
 }
 
 /** Қуттии атрофи расм (бо ҳамаи кадрҳо ва ашё), то расм дар қуттии хурд ҳам калон намояд */
