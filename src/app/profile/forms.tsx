@@ -78,8 +78,10 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
 
   const placePayload = {
     city_id: place.city_id ?? "", train_location: place.train_location ?? undefined,
-    gym_id: place.gym_mode === "list" ? place.gym_id : null,
-    new_gym_name: place.gym_mode === "new" ? place.new_gym_name : undefined,
+    // Агар дар шаҳр зал набошад, майдони «номи зал» дар режими "list" ҳам нишон дода мешавад,
+    // бинобар ин аз режим не, аз худи қиматҳо истифода мебарем.
+    gym_id: place.gym_id,
+    new_gym_name: place.gym_id ? undefined : place.new_gym_name.trim() || undefined,
     home_equipment: place.home_equipment,
   };
   const healthPayload = {
