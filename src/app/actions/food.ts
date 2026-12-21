@@ -47,7 +47,7 @@ const listSchema = z.object({
   meal: mealSchema,
   food_id: z.number().int().positive("Хӯрокро интихоб кунед"),
   portion: z.enum(["small", "medium", "large", "custom"], { error: "Андозаи порсияро интихоб кунед" }),
-  grams: numText("Вазни хӯрок", 1, 3000, "г").optional(),
+  grams: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), numText("Вазни хӯрок", 1, 3000, "г").optional()),
 }).refine((v) => v.portion !== "custom" || v.grams != null, { path: ["grams"], message: "Вазни хӯрокро бо грамм нависед" });
 
 export async function logFood(input: z.input<typeof listSchema>): Promise<ActionResult> {
@@ -74,7 +74,7 @@ const customSchema = z.object({
   meal: mealSchema,
   name: z.string().trim().min(2, "Номи хӯрокро нависед").max(120, "Ном хеле дароз аст"),
   kcal: numText("Калория", 0, 5000, "ккал"),
-  grams: numText("Вазни хӯрок", 1, 3000, "г").optional(),
+  grams: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), numText("Вазни хӯрок", 1, 3000, "г").optional()),
 });
 
 export async function logCustomFood(input: z.input<typeof customSchema>): Promise<ActionResult> {

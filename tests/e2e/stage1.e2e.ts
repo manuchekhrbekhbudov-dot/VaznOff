@@ -178,6 +178,11 @@ async function main() {
     await p.locator("#city").selectOption({ label: "Хуҷанд" });
     await p.locator("#exp").fill("6");
     await p.getByRole("checkbox").first().check();
+    // Ҳимоя аз бот: форма, ки зудтар аз 1,2 сония фиристода шавад, қабул намешавад
+    await p.getByRole("button", { name: "Сабти ном" }).click();
+    await p.getByText("Форма хеле зуд фиристода шуд").first().waitFor({ timeout: 10000 }).catch(() => {});
+    check(await p.getByText("Форма хеле зуд фиристода шуд").first().isVisible(), "Ҳимоя аз бот: фиристодани хеле зуд рад шуд");
+    await p.waitForTimeout(1300);
     await p.getByRole("button", { name: "Сабти ном" }).click();
     await p.waitForURL(`${BASE}/onboarding/telegram`, { timeout: 20000 });
     const tid = await userIdByPhone(`+992${tPhone9}`);

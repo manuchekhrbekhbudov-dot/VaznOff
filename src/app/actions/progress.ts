@@ -19,7 +19,9 @@ const num = (label: string, min: number, max: number, unit: string) =>
       .min(min, `${label}: на камтар аз ${min} ${unit}`)
       .max(max, `${label}: на зиёда аз ${max} ${unit}`),
   );
-const optNum = (label: string, min: number, max: number, unit: string) => num(label, min, max, unit).optional();
+/** Майдони ихтиёрӣ: холӣ = нест (на хато) */
+const optNum = (label: string, min: number, max: number, unit: string) =>
+  z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), num(label, min, max, unit).optional());
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Сана нодуруст аст")
   .refine((d) => d <= todayISO(), "Санаи оянда мумкин нест")
