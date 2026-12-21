@@ -39,26 +39,94 @@ export function DeleteWeightButton({ id }: { id: number }) {
 }
 
 // ---------------------------------------------------------------- андозаҳо
-/** Расми оддии бадан: аз куҷо чен кардан */
-export function MeasureGuide({ active }: { active: MeasureKey | null }) {
-  const lines: Record<MeasureKey, [number, number, number]> = {
-    neck: [50, 70, 37], chest: [32, 88, 62], arm: [18, 34, 74], waist: [36, 84, 92], thigh: [36, 58, 128],
+/**
+ * Расми бадан бо лентаи сантиметр дар ҳар ҷойи чен: гардан (зери себаки гулӯ),
+ * сина (зери бағал), бозу (ҷойи ғафстарин), камар (сатҳи ноф), рон (зери кос).
+ * Ҳар лента бадро давр мезанад: пеш — хати пурра, пушт — нуқтачин.
+ * Пахш кардани лента ё номаш майдони худашро мекушояд.
+ */
+type Band = { cx: number; cy: number; rx: number; rot: number; side: "l" | "r"; ly: number };
+const BANDS: Record<MeasureKey, Band> = {
+  neck: { cx: 160, cy: 61, rx: 10, rot: 0, side: "l", ly: 40 },
+  chest: { cx: 160, cy: 98, rx: 39, rot: 0, side: "r", ly: 82 },
+  arm: { cx: 109, cy: 120, rx: 9.5, rot: 8, side: "l", ly: 122 },
+  waist: { cx: 160, cy: 140, rx: 36, rot: 0, side: "r", ly: 150 },
+  thigh: { cx: 141.5, cy: 214, rx: 16.5, rot: 0, side: "l", ly: 214 },
+};
+const TAPE = "#f59e0b";
+
+export function MeasureGuide({ active, values, last, onPick }: {
+  active: MeasureKey | null;
+  values: Partial<Record<MeasureKey, string>>;
+  last: Partial<Record<MeasureKey, number>>;
+  onPick: (k: MeasureKey) => void;
+}) {
+  const shown = (k: MeasureKey) => {
+    const v = values[k]?.trim().replace(",", ".");
+    if (v && Number.isFinite(Number(v))) return { text: `${Number(v)} см`, fresh: true };
+    if (last[k] != null) return { text: `${last[k]} см`, fresh: false };
+    return { text: "— см", fresh: false };
   };
   return (
-    <svg viewBox="0 0 120 180" className="h-44 w-auto" aria-hidden="true">
-      <circle cx="60" cy="20" r="13" fill="var(--fig-skin)" />
-      <path d="M 54 31 L 66 31 L 66 40 L 54 40 Z" fill="var(--fig-skin)" />
-      <path d="M 34 44 Q 60 36 86 44 L 90 80 Q 88 96 84 104 L 36 104 Q 32 96 30 80 Z" fill="var(--fig-shirt)" />
-      <path d="M 34 46 L 20 92 L 27 95 L 40 60 Z M 86 46 L 100 92 L 93 95 L 80 60 Z" fill="var(--fig-skin)" />
-      <path d="M 36 104 L 84 104 L 82 120 L 62 120 L 60 112 L 58 120 L 38 120 Z" fill="var(--fig-pants)" />
-      <path d="M 38 120 L 58 120 L 56 172 L 44 172 Z M 62 120 L 82 120 L 76 172 L 64 172 Z" fill="var(--fig-skin)" />
+    <svg viewBox="0 0 320 306" className="mx-auto block h-auto w-full max-w-sm select-none" role="img"
+      aria-label="Ҷойҳои андозагирӣ дар бадан: гардан, сина, бозу, камар, рон">
+      {/* соя */}
+      <ellipse cx="160" cy="298" rx="46" ry="5" fill="var(--fig-shadow)" />
+      {/* пойҳо */}
+      <path d="M124 196 L158 196 L154 252 L150 290 L134 290 L130 252 Z" fill="var(--fig-skin)" />
+      <path d="M162 196 L196 196 L190 252 L186 290 L170 290 L166 252 Z" fill="var(--fig-skin-2)" />
+      <path d="M128 288 L156 288 Q158 298 150 299 L126 299 Q122 293 128 288 Z M164 288 L192 288 Q198 293 194 299 L170 299 Q162 298 164 288 Z" fill="var(--fig-shoe)" />
+      {/* шорт */}
+      <path d="M125 156 L195 156 L198 202 L163 202 L160 186 L157 202 L122 202 Z" fill="var(--fig-pants)" />
+      {/* дастҳо */}
+      <path d="M113 90 L104 148 L100 190" fill="none" stroke="var(--fig-skin)" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M207 90 L216 148 L220 190" fill="none" stroke="var(--fig-skin-2)" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+      {/* гардан ва сар */}
+      <rect x="150" y="46" width="20" height="24" rx="6" fill="var(--fig-skin-2)" />
+      <circle cx="160" cy="32" r="19" fill="var(--fig-skin)" />
+      <path d="M141 30 Q142 12 160 12 Q178 12 179 30 Q172 21 160 21 Q148 21 141 30 Z" fill="var(--fig-hair)" />
+      {/* футболка */}
+      <path d="M120 74 Q160 62 200 74 L218 104 L203 110 L198 100 Q196 128 196 160 L124 160 Q124 128 122 100 L117 110 L102 104 Z" fill="var(--fig-shirt)" />
+      <path d="M150 67 Q160 76 170 67" fill="none" stroke="var(--fig-shirt-2)" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="160" cy="140" r="1.6" fill="var(--fig-shirt-2)" />
+
       {MEASURE_KEYS.map((k) => {
-        const [x1, x2, y] = lines[k];
+        const b = BANDS[k];
         const on = active === k;
+        const ry = Math.max(2.2, b.rx * 0.16);
+        const color = on ? TAPE : "rgb(255 255 255 / 0.85)";
+        const edgeX = b.side === "l" ? b.cx - b.rx : b.cx + b.rx;
+        const labelX = b.side === "l" ? 6 : 314;
+        const lineEnd = b.side === "l" ? 76 : 244;
+        const s = shown(k);
         return (
-          <g key={k}>
-            <line x1={x1} x2={x2} y1={y} y2={y} stroke={on ? "var(--brand)" : "var(--fg-subtle)"} strokeWidth={on ? 3.5 : 2} strokeDasharray={on ? "0" : "3 3"} strokeLinecap="round" />
-            {on && <circle cx={x2 + 4} cy={y} r="3" fill="var(--brand)" />}
+          <g key={k} onClick={() => onPick(k)} className="cursor-pointer" data-measure={k}>
+            <g transform={`rotate(${b.rot} ${b.cx} ${b.cy})`}>
+              {/* пушт (нуқтачин) */}
+              <path d={`M ${b.cx - b.rx} ${b.cy} A ${b.rx} ${ry} 0 0 1 ${b.cx + b.rx} ${b.cy}`} fill="none"
+                stroke={color} strokeWidth={on ? 2 : 1.4} strokeDasharray="2.5 2.5" opacity={on ? 0.9 : 0.6} />
+              {/* пеш */}
+              <path d={`M ${b.cx - b.rx} ${b.cy} A ${b.rx} ${ry} 0 0 0 ${b.cx + b.rx} ${b.cy}`} fill="none"
+                stroke={on ? TAPE : "rgb(15 23 42 / 0.55)"} strokeWidth={on ? 4.5 : 3} strokeLinecap="round" />
+              {!on && <path d={`M ${b.cx - b.rx} ${b.cy} A ${b.rx} ${ry} 0 0 0 ${b.cx + b.rx} ${b.cy}`} fill="none"
+                stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeDasharray="3 2" />}
+              {on && Array.from({ length: Math.max(2, Math.round(b.rx / 5)) }, (_, i) => {
+                const n = Math.max(2, Math.round(b.rx / 5));
+                const t = Math.PI * (i + 1) / (n + 1);
+                const x = b.cx - b.rx * Math.cos(t), y = b.cy + ry * Math.sin(t);
+                return <line key={i} x1={x} x2={x} y1={y - 2.2} y2={y + 2.2} stroke="#78350f" strokeWidth="0.9" />;
+              })}
+            </g>
+            {/* хати ишора ва ном */}
+            <path d={`M ${edgeX} ${b.cy} L ${lineEnd} ${b.ly}`} fill="none" stroke={on ? TAPE : "var(--fg-subtle)"}
+              strokeWidth={on ? 1.6 : 1} strokeDasharray={on ? undefined : "2 2"} />
+            <circle cx={edgeX} cy={b.cy} r={on ? 2.6 : 1.8} fill={on ? TAPE : "var(--fg-subtle)"} />
+            <rect x={b.side === "l" ? 2 : 242} y={b.ly - 18} width="76" height="34" rx="9"
+              fill={on ? "rgb(245 158 11 / 0.16)" : "transparent"} stroke={on ? TAPE : "transparent"} strokeWidth="1.2" />
+            <text x={labelX} y={b.ly - 4} textAnchor={b.side === "l" ? "start" : "end"} fontSize="11.5" fontWeight="700"
+              fill={on ? "var(--warn-ink)" : "var(--fg-muted)"}>{MEASURE_LABEL[k]}</text>
+            <text x={labelX} y={b.ly + 11} textAnchor={b.side === "l" ? "start" : "end"} fontSize="14" fontWeight="800"
+              fill={s.fresh ? "var(--fg)" : "var(--fg-subtle)"}>{s.text}</text>
           </g>
         );
       })}
@@ -68,30 +136,40 @@ export function MeasureGuide({ active }: { active: MeasureKey | null }) {
 
 export function MeasureForm({ due, inDays, last }: { due: boolean; inDays: number; last: Partial<Record<MeasureKey, number>> }) {
   const a = useAction();
-  const [vals, setVals] = useState<Record<MeasureKey, string>>({ waist: "", chest: "", arm: "", thigh: "", neck: "" });
+  const empty = { waist: "", chest: "", arm: "", thigh: "", neck: "" };
+  const [vals, setVals] = useState<Record<MeasureKey, string>>(empty);
   const [focus, setFocus] = useState<MeasureKey | null>("waist");
+  const pick = (k: MeasureKey) => {
+    setFocus(k);
+    document.getElementById(`m-${k}`)?.focus();
+  };
   return (
-    <form noValidate className="space-y-3" onSubmit={(e) => { e.preventDefault(); a.run(() => saveMeasurements(vals), () => setVals({ waist: "", chest: "", arm: "", thigh: "", neck: "" })); }}>
+    <form noValidate className="space-y-3" onSubmit={(e) => { e.preventDefault(); a.run(() => saveMeasurements(vals), () => setVals(empty)); }}>
       {due
         ? <Alert tone="info" title="Вақти андозагирӣ">Ҳар 2 ҳафта бо сантиметр чен кунед — ин нишон медиҳад, ки чарб меравад, ҳатто агар вазн истода бошад.</Alert>
         : <p className="text-sm text-fg-muted">Андозагирии навбатӣ пас аз {inDays} рӯз. Агар хоҳед, ҳоло ҳам навишта метавонед.</p>}
-      <div className="flex items-center gap-4">
-        <div className="fig-stage shrink-0 rounded-2xl p-2 ring-1 ring-line"><MeasureGuide active={focus} /></div>
-        <div className="min-w-0 flex-1 space-y-2">
-          {MEASURE_KEYS.map((k) => (
-            <div key={k}>
-              <label htmlFor={`m-${k}`} className="flex items-baseline justify-between gap-2 text-sm font-semibold">
-                <span>{MEASURE_LABEL[k]}</span>
-                {last[k] != null && <span className="text-xs font-normal text-fg-subtle">охирин {last[k]}</span>}
-              </label>
-              <Input id={`m-${k}`} inputMode="decimal" placeholder="см" value={vals[k]} invalid={!!a.errors[k]}
-                onFocus={() => setFocus(k)} onChange={(e) => setVals({ ...vals, [k]: e.target.value })} className="min-h-11" />
-              {a.errors[k] && <p role="alert" className="text-xs font-medium text-danger-ink">{a.errors[k]}</p>}
-            </div>
-          ))}
-        </div>
+      <div className="fig-stage rounded-2xl px-1 py-2 ring-1 ring-line">
+        <MeasureGuide active={focus} values={vals} last={last} onPick={pick} />
+        {focus && (
+          <p className="mx-3 mt-1 rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn-ink ring-1 ring-warn-line" aria-live="polite">
+            📏 <b>{MEASURE_LABEL[focus]}:</b> {MEASURE_HINT[focus]}
+          </p>
+        )}
       </div>
-      {focus && <p className="text-xs text-fg-muted">📏 {MEASURE_LABEL[focus]}: {MEASURE_HINT[focus]}</p>}
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+        {MEASURE_KEYS.map((k) => (
+          <div key={k} className={k === "neck" ? "col-span-2" : undefined}>
+            <label htmlFor={`m-${k}`} className={`flex items-baseline justify-between gap-2 text-sm font-semibold ${focus === k ? "text-warn-ink" : ""}`}>
+              <span>{MEASURE_LABEL[k]}</span>
+              {last[k] != null && <span className="text-xs font-normal text-fg-subtle">охирин {last[k]}</span>}
+            </label>
+            <Input id={`m-${k}`} inputMode="decimal" placeholder="см" value={vals[k]} invalid={!!a.errors[k]}
+              onFocus={() => setFocus(k)} onChange={(e) => setVals({ ...vals, [k]: e.target.value })}
+              className={`min-h-11 ${focus === k ? "ring-2 ring-warn-line" : ""}`} />
+            {a.errors[k] && <p role="alert" className="text-xs font-medium text-danger-ink">{a.errors[k]}</p>}
+          </div>
+        ))}
+      </div>
       <Msg m={a.msg} />
       <Button type="submit" loading={a.pending}>Андозаҳоро нигоҳ доштан</Button>
     </form>

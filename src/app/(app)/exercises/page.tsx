@@ -4,6 +4,7 @@ import { getLibrary } from "@/lib/data/training";
 import { EQUIPMENT_LABEL, LEVEL_LABEL } from "@/lib/labels";
 import { MUSCLE_LABEL } from "@/lib/training/labels";
 import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
+import { PauseOffscreen } from "@/components/PauseOffscreen";
 
 export const metadata = { title: "Китобхонаи машқҳо" };
 
@@ -39,7 +40,9 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
           <li key={e.id}>
             <Link href={`/exercises/${e.slug}`} className="card group flex items-center gap-3 p-2.5 pr-4 transition duration-200 ease-premium hover:-translate-y-0.5 active:scale-[0.99]">
               {hasExerciseFigure(e.slug) && (
-                <ExerciseFigure still slug={e.slug} label="" className="fig-stage h-16 w-20 shrink-0 rounded-xl p-0.5 ring-1 ring-line" />
+                <PauseOffscreen className="fig-stage h-16 w-20 shrink-0 rounded-xl p-0.5 ring-1 ring-line">
+                  <ExerciseFigure slug={e.slug} label="" className="h-full w-full" />
+                </PauseOffscreen>
               )}
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{e.name_tj}</span>
