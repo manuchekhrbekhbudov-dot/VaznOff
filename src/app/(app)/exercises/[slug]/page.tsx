@@ -8,6 +8,13 @@ import { CATEGORY_LABEL, MUSCLE_LABEL } from "@/lib/training/labels";
 import { Alert, Card } from "@/components/ui";
 import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 
+export async function generateMetadata({ params }: PageProps<"/exercises/[slug]">) {
+  const { slug } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("exercises").select("name_tj").eq("slug", slug).maybeSingle();
+  return { title: data?.name_tj ?? "Машқ" };
+}
+
 export default async function ExercisePage({ params }: PageProps<"/exercises/[slug]">) {
   const user = await requireUser();
   const { slug } = await params;
@@ -27,7 +34,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
 
   return (
     <div className="space-y-4">
-      <Link href="/exercises" className="text-sm font-semibold text-brand-ink underline">← Ҳамаи машқҳо</Link>
+      <Link href="/exercises" className="tap text-sm font-semibold text-brand-ink underline">← Ҳамаи машқҳо</Link>
       <div>
         <h1 className="text-2xl font-extrabold">{e.name_tj}</h1>
         {e.name_alt && <p className="text-fg-subtle">{e.name_alt}</p>}
@@ -63,7 +70,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
           <ul className="space-y-1">
             {subs.map((s) => (
               <li key={s.substitute_id + String(s.pain)}>
-                <Link href={`/exercises/${s.ex!.slug}`} className="font-semibold text-brand-ink underline">{s.ex!.name_tj}</Link>
+                <Link href={`/exercises/${s.ex!.slug}`} className="tap font-semibold text-brand-ink underline">{s.ex!.name_tj}</Link>
                 <span className="text-sm text-fg-muted"> — {s.pain ? `ҳангоми дарди ${PAIN_LABEL[s.pain].toLowerCase()}` : "ивази умумӣ"}</span>
               </li>
             ))}

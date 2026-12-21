@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useT } from "@/i18n/client";
 import type { Role } from "@/lib/auth";
-import { IconBook, IconDumbbell, IconHome, IconShield, IconUser, IconUsers } from "./icons";
+import { IconBook, IconChart, IconDumbbell, IconFood, IconHome, IconShield, IconUser, IconUsers } from "./icons";
 
-export type NavItem = { href: string; key: string; icon: "home" | "workout" | "book" | "user" | "users" | "shield" };
+export type NavItem = { href: string; key: string; icon: "home" | "workout" | "book" | "user" | "users" | "shield" | "chart" | "food" };
 
 export function navItemsFor(role: Role): NavItem[] {
   if (role === "admin") return [
@@ -22,12 +22,13 @@ export function navItemsFor(role: Role): NavItem[] {
   return [
     { href: "/home", key: "common.home", icon: "home" },
     { href: "/workout", key: "common.workout", icon: "workout" },
-    { href: "/exercises", key: "common.exercises", icon: "book" },
+    { href: "/food", key: "common.food", icon: "food" },
+    { href: "/progress", key: "common.progress", icon: "chart" },
     { href: "/profile", key: "common.profile", icon: "user" },
   ];
 }
 
-const ICONS = { home: IconHome, workout: IconDumbbell, book: IconBook, user: IconUser, users: IconUsers, shield: IconShield };
+const ICONS = { chart: IconChart, food: IconFood, home: IconHome, workout: IconDumbbell, book: IconBook, user: IconUser, users: IconUsers, shield: IconShield };
 
 export function isActive(pathname: string, href: string) {
   if (href === "/admin") return pathname === "/admin";

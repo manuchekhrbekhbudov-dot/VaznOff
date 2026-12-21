@@ -68,7 +68,7 @@ export default async function TrainerGroupPage({ params }: PageProps<"/trainer/g
 
   return (
     <div className="space-y-5">
-      <Link href="/trainer" className="text-sm font-semibold text-fg-muted hover:text-fg">← Гурӯҳҳои ман</Link>
+      <Link href="/trainer" className="tap text-sm font-semibold text-fg-muted hover:text-fg">← Гурӯҳҳои ман</Link>
 
       <section className="hero-brand rise-in rounded-3xl p-5">
         <p className="muted-on-brand text-sm font-semibold">{g.archived_at ? "Гурӯҳ дар бойгонӣ" : "Гурӯҳ"}</p>
@@ -96,7 +96,7 @@ export default async function TrainerGroupPage({ params }: PageProps<"/trainer/g
             <li key={m.id} className="card space-y-3 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-lg font-bold">{m.name}</p>
+                  <Link href={`/trainer/clients/${m.id}`} className="tap block truncate text-lg font-bold underline-offset-4 hover:underline">{m.name} →</Link>
                   {m.phone && <a href={`tel:${m.phone}`} className="text-sm font-semibold text-brand-ink">{m.phone}</a>}
                 </div>
                 <RemoveMemberButton groupId={id} clientId={m.id} name={m.name} />

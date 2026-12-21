@@ -7,7 +7,9 @@ import { loadTrainingState, syncStage, todayPlan } from "@/lib/data/training";
 import { Alert, buttonClass, Card } from "@/components/ui";
 import { ExerciseFigure } from "@/components/ExerciseFigure";
 import { LEVEL_LABEL, LOCATION_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, formatISODateTj, givenName } from "@/lib/labels";
-import { round1 } from "@/lib/health";
+import { round1, todayISO } from "@/lib/health";
+import { dailyTargets } from "@/lib/nutrition";
+import { isoDow } from "@/lib/training/plan";
 import { STAGE_NAMES, STAGE_WEEKS } from "@/lib/training/plan";
 import { PASS_PERCENT } from "@/lib/training/progress";
 import { StartButton } from "../workout/StartButton";
@@ -33,11 +35,20 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   if (await syncStage(state, supabase)) state = (await loadTrainingState(user.id, supabase))!;
   const plan = await todayPlan(state);
   const sp = await searchParams;
-  const [{ data: notes }, { data: myGroup }] = await Promise.all([
+  const today = todayISO();
+  const [{ data: notes }, { data: myGroup }, { data: eatenRows }, { data: weighedToday }] = await Promise.all([
     supabase.from("notifications")
       .select("id, title, body").is("read_at", null).order("created_at", { ascending: false }).limit(5),
     supabase.from("group_members").select("group:trainer_groups(name)").eq("client_id", user.id).maybeSingle(),
+    supabase.from("food_logs").select("kcal").eq("client_id", user.id).eq("eaten_on", today),
+    supabase.from("weight_logs").select("id").eq("client_id", user.id).eq("log_date", today).limit(1),
   ]);
+  const kcalTarget = dailyTargets({
+    weightKg: p.currentWeight, heightCm: Number(p.height_cm), age: p.age, trainingDays: p.training_days.length,
+    weeklyPct: p.weeklyPct, goalKg: Number(p.goal_weight), maintenance: p.mode === "maintenance",
+  }).kcal;
+  const eaten = Math.round((eatenRows ?? []).reduce((s, r) => s + Number(r.kcal), 0));
+  const weighDay = isoDow(today) === p.weigh_day && !weighedToday?.length;
 
   const toGo = round1(p.currentWeight - Number(p.goal_weight));
   const row = state.todayRow;
@@ -54,6 +65,11 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
       {state.deloadOffer && !row && <DeloadOffer />}
       {state.deload && state.cp.deload_until && (
         <Alert tone="info">Ҳафтаи сабук то {formatISODateTj(state.cp.deload_until)}: вазни гантел 20% камтар.</Alert>
+      )}
+      {weighDay && (
+        <Alert tone="info" title="Имрӯз рӯзи вазнкашӣ ⚖️">
+          Саҳар, пеш аз хӯрок баркашед ва <Link href="/progress" className="tap font-bold underline">вазнро нависед</Link>.
+        </Alert>
       )}
       {(notes ?? []).map((n) => <NotificationItem key={n.id} id={n.id} title={n.title} body={n.body} />)}
 
@@ -87,7 +103,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
             ) : (
               <>
                 <StartButton label="Оғоз кардани тренировка" href="/workout" variant="white" />
-                <Link href="/workout" prefetch className="block text-center text-sm font-semibold text-white/85 underline underline-offset-4 hover:text-white">Аввал нақшаро дидан</Link>
+                <Link href="/workout" prefetch className="block py-2.5 text-center text-sm font-semibold text-white/85 underline underline-offset-4 hover:text-white">Аввал нақшаро дидан</Link>
               </>
             )}
           </>
@@ -126,8 +142,18 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
         {weeks && check.percent !== null && (
           <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{ width: `${Math.min(100, check.percent)}%` }} /></div>
         )}
-        <Link href="/exercises" className="inline-block font-semibold text-brand-ink underline">Китобхонаи машқҳо</Link>
+        <Link href="/exercises" className="tap font-semibold text-brand-ink underline">Китобхонаи машқҳо</Link>
       </Card>
+
+      <Link href="/food" className="card group flex items-center gap-4 p-5 transition duration-300 ease-premium hover:-translate-y-0.5 active:scale-[.98]">
+        <span className="icon-tile" aria-hidden="true">🍽️</span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">Хӯроки имрӯз: {eaten} / {kcalTarget} ккал</p>
+          <div className="progress-track mt-2" aria-hidden="true"><div className="progress-fill" style={{ width: `${Math.min(100, Math.round((eaten / kcalTarget) * 100))}%` }} /></div>
+          <p className="mt-1 text-sm text-fg-muted">{eaten ? (eaten > kcalTarget ? "Аз норм гузашт — хӯроки навбатиро сабуктар кунед" : `${kcalTarget - eaten} ккал монд`) : "Менюи имрӯзро бинед ва хӯрокро нависед"}</p>
+        </div>
+        <span className="font-bold text-brand-ink transition group-hover:translate-x-1" aria-hidden="true">→</span>
+      </Link>
 
       <Card>
         <div className="grid grid-cols-3 gap-2 text-center">
@@ -138,6 +164,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
         <div className="mt-4 space-y-1 border-t border-line pt-3 text-sm text-fg-muted">
           <p>BMI: <b>{round1(p.currentBmi)}</b> · Мақсади ҳафтаина: <b>{p.weeklyPct}%</b> (~{round1(p.currentWeight * p.weeklyPct / 100)} кг)</p>
           {p.eta && <p>Тахминан ба мақсад мерасед: <b>{formatDateTj(p.eta.date)}</b> ({p.eta.weeks} ҳафта)</p>}
+          <Link href="/progress" className="tap font-semibold text-brand-ink underline">График ва андозаҳо →</Link>
         </div>
       </Card>
 
@@ -170,7 +197,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
           <span className="icon-tile" aria-hidden="true">✈️</span>
           <div className="min-w-0 flex-1 space-y-1">
             <p className="font-semibold">Telegram-ро пайваст кунед, то ёдраскуниҳоро гиред</p>
-            <Link href="/onboarding/telegram" className="font-bold text-brand-ink underline underline-offset-4">Пайваст кардан →</Link>
+            <Link href="/onboarding/telegram" className="tap font-bold text-brand-ink underline underline-offset-4">Пайваст кардан →</Link>
           </div>
         </Card>
       )}

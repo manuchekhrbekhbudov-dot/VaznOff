@@ -467,6 +467,9 @@ body {
 .stagger > *:nth-child(5) { animation-delay: 240ms; }
 .stagger > *:nth-child(n + 6) { animation-delay: 300ms; }
 
+/* Пайванди матнӣ бо майдони пахшкунии калон (≥ 44px) бе тағйири сатр */
+.tap { display: inline-block; padding: 0.75rem 0.25rem; margin: -0.75rem -0.25rem; }
+
 /* Матни градиентӣ */
 .text-brand-grad {
   background: var(--brand-grad);
