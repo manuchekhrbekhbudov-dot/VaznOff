@@ -142,3 +142,8 @@ export function YesNo({ value, onChange, name }: { value: boolean | null; onChan
     />
   );
 }
+
+/** Ҷойи холӣ ҳангоми бор шудан (shimmer) */
+export function Skeleton({ className }: { className?: string }) {
+  return <div aria-hidden="true" className={cx("skeleton rounded-sm", className)} />;
+}
