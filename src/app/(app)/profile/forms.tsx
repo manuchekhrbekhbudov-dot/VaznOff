@@ -163,7 +163,7 @@ export function TrainerProfileForm({ initial, cities, gyms }: {
         <Select id="tp-city" value={cityId ?? ""} invalid={!!a.errors.city_id}
           onChange={(e) => { setCityId(e.target.value ? Number(e.target.value) : null); setGymId(null); }}>
           <option value="">— Интихоб кунед —</option>
-          {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {cities.map((c) => <option key={c.id} value={c.id} data-xl="city">{c.name}</option>)}
         </Select>
       </Field>
       {cityId && cityGyms.length > 0 && (

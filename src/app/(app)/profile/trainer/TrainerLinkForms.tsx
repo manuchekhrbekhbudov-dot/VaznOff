@@ -33,7 +33,7 @@ export function CodeSearch() {
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 ring-1 ring-brand-line">
           <div className="min-w-0">
             <p className="font-bold">{found.full_name}</p>
-            {found.city && <p className="text-sm text-fg-muted">📍 {found.city}</p>}
+            {found.city && <p className="text-sm text-fg-muted">📍 <span data-xl="city">{found.city}</span></p>}
           </div>
           <Button className="btn-sm w-auto" loading={a.pending} onClick={() => a.run(() => requestTrainer(found.id))}>Дархост</Button>
         </div>

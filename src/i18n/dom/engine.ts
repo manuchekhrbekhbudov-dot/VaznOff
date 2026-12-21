@@ -1,0 +1,97 @@
+import { CITY, DICT, MONTHS, UNITS } from "./dict";
+
+export type DomLocale = "ru" | "en";
+export type Translate = (text: string, ctx?: "city") => string | null;
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+const CYR = /[ӣӯқғҳҷӢӮҚҒҲҶА-Яа-яЁё]/;
+
+/**
+ * Тарҷумони матн аз рӯи луғат: аввал айнан, баъд қолибҳо бо {0} (рақам ё номи
+ * дохилӣ худ низ тарҷума мешавад), баъд санаҳо. Агар тарҷума набошад — null.
+ */
+export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg: string, alt: string | null])[] = []): Translate {
+  const col = locale === "ru" ? 1 : 2;
+  const exact = new Map<string, string>();
+  // Номи машқ ва хӯрок аз база: name_alt = «English / Русский»
+  for (const [tg, alt] of names) {
+    if (!alt) continue;
+    const [en, ru] = alt.includes(" / ") ? alt.split(" / ", 2) : [alt, alt];
+    exact.set(norm(tg), (locale === "ru" ? ru : en).trim());
+  }
+  const patterns: { re: RegExp; order: number[]; names: boolean[]; dst: string; weight: number }[] = [];
+  for (const row of DICT) {
+    const src = norm(row[0]);
+    const dst = row[col];
+    if (!/\{\d+\}/.test(src)) {
+      if (!exact.has(src)) exact.set(src, dst);
+      continue;
+    }
+    const parts = src.split(/\{(\d+)\}/);
+    let re = "^";
+    const order: number[] = [];
+    const names: boolean[] = [];
+    parts.forEach((p, i) => {
+      if (i % 2 === 0) { re += esc(p); return; }
+      re += "(.+?)";
+      order.push(Number(p));
+      // Ҷойи ном (номи одам, машқ, хӯрок): «Тренер: {0}», «{0}-ро …», «барои {0}», «{0} (…)»
+      names.push(/(: |«|барои |Акси )$/.test(parts[i - 1]) || /^(-ро|»| \()/.test(parts[i + 1] ?? ""));
+    });
+    patterns.push({ re: new RegExp(`${re}$`, "s"), order, names, dst, weight: parts.filter((_, i) => i % 2 === 0).join("").replace(/\s/g, "").length });
+  }
+  // Қолиби дарозтар (матни собиттар) аввал санҷида мешавад
+  patterns.sort((a, b) => b.weight - a.weight);
+  const unitAlt = Object.keys(UNITS).sort((a, b) => b.length - a.length).map(esc).join("|");
+  const portionRe = new RegExp(`^([\\d½¼¾×–.,\\s]*)(${unitAlt})(?: \\((\\d+) г\\))?$`);
+  const monthRe = new RegExp(`(\\d{1,2}) (${Object.keys(MONTHS).join("|")})(?=$|[\\s,.)·])`, "g");
+
+  const core = (s: string, depth: number): string | null => {
+    const hit = exact.get(s);
+    if (hit !== undefined) return hit;
+    // «ҳангоми дарди зону»: калимаи луғат бо ҳарфи хурд
+    const first = s.charAt(0);
+    if (first !== first.toUpperCase()) {
+      const up = exact.get(first.toUpperCase() + s.slice(1));
+      if (up !== undefined) return up.charAt(0).toLowerCase() + up.slice(1);
+    }
+    if (depth > 2) return null;
+    for (const p of patterns) {
+      const m = p.re.exec(s);
+      if (!m) continue;
+      const caps = m.slice(1).map((v) => ({ v, t: core(v.trim(), depth + 1) }));
+      // Ҷойи рақам («{0} кг», «{0} тренировка») калимаи бегонаро намегирад — вагарна
+      // «Сабук тренировка» ё матни аллакай русӣ хато «тарҷума» мешуд
+      if (caps.some((c, i) => !p.names[i] && c.t === null && CYR.test(c.v))) continue;
+      return p.dst.replace(/\{(\d+)\}/g, (_, n: string) => {
+        const c = caps[p.order.indexOf(Number(n))];
+        if (!c) return "";
+        if (c.t === null) return c.v;
+        return (c.v.match(/^\s*/)?.[0] ?? "") + c.t + (c.v.match(/\s*$/)?.[0] ?? "");
+      });
+    }
+    const pm = portionRe.exec(s);
+    if (pm) {
+      const grams = pm[3] ? ` (${pm[3]} ${locale === "ru" ? "г" : "g"})` : "";
+      return `${pm[1]}${UNITS[pm[2]][col - 1]}${grams}`;
+    }
+    if (monthRe.test(s)) {
+      monthRe.lastIndex = 0;
+      return s.replace(monthRe, (_, d: string, mo: string) => `${d} ${MONTHS[mo][col - 1]}`);
+    }
+    return null;
+  };
+
+  return (text, ctx) => {
+    const n = norm(text);
+    if (!n || !CYR.test(n)) return null;
+    let out: string | null;
+    if (ctx === "city" && CITY[n]) out = CITY[n][col - 1];
+    else out = core(n, 0);
+    if (out === null || out === n) return null;
+    const lead = /^\s/.test(text) ? " " : "";
+    const trail = /\s$/.test(text) ? " " : "";
+    return lead + out + trail;
+  };
+}

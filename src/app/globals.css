@@ -569,3 +569,6 @@ body {
   100% { transform: scale(1) rotate(0); }
 }
 }
+
+/* Русӣ/англисӣ: то тарҷумаи саҳифа мундариҷа пинҳон (DomTranslator онро мекушояд) */
+html[data-xl="pending"] main { visibility: hidden; }

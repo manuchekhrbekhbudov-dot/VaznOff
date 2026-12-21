@@ -3,7 +3,7 @@ import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import { NavProgress } from "@/components/NavProgress";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
-import { DEFAULT_LOCALE, THEME_STORAGE } from "@/i18n/config";
+import { DEFAULT_LOCALE, LOCALE_COOKIE, THEME_STORAGE } from "@/i18n/config";
 import { TG_MESSAGES } from "@/i18n/load";
 import { createT } from "@/i18n/translate";
 import "./globals.css";
@@ -32,8 +32,9 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
 };
 
-// Пеш аз CSS: режимро аз localStorage ё аз танзими система мегузорад — бе дурахш
-const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem("${THEME_STORAGE}");var d=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var t=d?"dark":"light";var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;if(d){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b1220")}}catch(e){}})();`;
+// Пеш аз CSS: режимро аз localStorage ё аз танзими система мегузорад — бе дурахш.
+// Агар забон русӣ ё англисӣ бошад, мундариҷа то тарҷума пинҳон мемонад (на зиёда аз 3 сония).
+const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem("${THEME_STORAGE}");var d=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var t=d?"dark":"light";var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;if(d){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b1220")}var l=document.cookie.match(/(?:^|; )${LOCALE_COOKIE}=(ru|en)/);if(l){r.dataset.xl="pending";setTimeout(function(){delete r.dataset.xl},3000)}}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
