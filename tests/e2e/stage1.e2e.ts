@@ -67,7 +67,7 @@ async function main() {
     await p.getByRole("button", { name: "Давом" }).click();
     check(await p.getByText("Ном ва насабро пурра нависед").isVisible().catch(() => false)
       || (await p.locator("[aria-invalid=true]").count()) > 0, "Хатоҳои санҷиш бо забони тоҷикӣ");
-    await p.locator("#full_name").fill("Раҳимов Ҷамшед");
+    await p.locator("#full_name").fill("Мизоҷи Нав");
     await p.locator("#phone").fill(phone9);
     await p.locator("#password").fill(pw);
     await p.locator("#password2").fill(pw);
@@ -128,7 +128,7 @@ async function main() {
 
     // 6. Профил: ном, сатҳ, рӯзи вазнкашӣ
     await p.goto(`${BASE}/profile`);
-    await p.locator("#pf-name").fill("Раҳимов Ҷамшед Олимович");
+    await p.locator("#pf-name").fill("Мизоҷи Нав Санҷишӣ");
     await p.locator("form").filter({ has: p.locator("#pf-name") }).getByRole("button", { name: "Нигоҳ доштан" }).click();
     await p.getByText("Нигоҳ дошта шуд").waitFor();
     const clientForm = p.locator("form").filter({ has: p.locator("#pf-weigh") });
@@ -139,7 +139,7 @@ async function main() {
     await p.getByText("Профил нав шуд").waitFor();
     const { data: cp2 } = await admin.from("client_profiles").select("level, stage, weigh_day, training_days").eq("user_id", uid!).single();
     const { data: pr2 } = await admin.from("profiles").select("full_name").eq("id", uid!).single();
-    check(pr2?.full_name === "Раҳимов Ҷамшед Олимович" && cp2?.level === "intermediate" && cp2?.stage === 2
+    check(pr2?.full_name === "Мизоҷи Нав Санҷишӣ" && cp2?.level === "intermediate" && cp2?.stage === 2
       && cp2?.weigh_day === 1 && cp2?.training_days.length === 4, "Профил нав шуд (сатҳ → марҳила 2)");
     await shot(p, "stage1-06-profile");
 
@@ -171,7 +171,7 @@ async function main() {
     // 9. Сабти номи тренер → бе интизори админ фавран тасдиқ мешавад
     const tPhone9 = rand9();
     await p.goto(`${BASE}/signup/trainer`);
-    await p.locator("#full_name").fill("Каримов Фаррух");
+    await p.locator("#full_name").fill("Тренери Нав");
     await p.locator("#phone").fill(tPhone9);
     await p.locator("#password").fill(pw);
     await p.locator("#password2").fill(pw);
@@ -204,7 +204,7 @@ async function main() {
     // Бе reload: layout бояд менюи корбари воридшударо нишон диҳад
     await p.locator("nav a[href='/admin/exercises']").first().waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
     check(await p.locator("nav a[href='/admin/exercises']").count() > 0, "Пас аз вуруд меню фавран пайдо мешавад");
-    check(await p.locator("div.rounded-2xl").filter({ hasText: "Каримов Фаррух" }).getByRole("button", { name: "Тасдиқ" }).count() === 0,
+    check(await p.locator("div.rounded-2xl").filter({ hasText: "Тренери Нав" }).getByRole("button", { name: "Тасдиқ" }).count() === 0,
       "Тренери нав дар навбати тасдиқи админ нест");
     await shot(p, "stage1-08-admin");
 

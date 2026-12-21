@@ -572,3 +572,9 @@ body {
 
 /* Русӣ/англисӣ: то тарҷумаи саҳифа мундариҷа пинҳон (DomTranslator онро мекушояд) */
 html[data-xl="pending"] main { visibility: hidden; }
+
+/* Экрани хеле танг (320–359 px): фосилаи канорҳо камтар, то майдонҳо ва матн ҷой шаванд */
+@media (max-width: 359px) {
+  main#main { padding-inline: 12px; }
+  .card.p-5 { padding: 16px; }
+}

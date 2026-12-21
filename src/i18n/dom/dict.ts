@@ -782,9 +782,11 @@ export const DICT: readonly Row[] = [
   ["Графики вазн: аз {0} то {1} кг, мақсад {2} кг", "График веса: от {0} до {1} кг, цель {2} кг", "Weight chart: from {0} to {1} kg, goal {2} kg"],
   ["мақсад", "цель", "goal"],
   // src/components/client-form/AccountSection.tsx
-  ["Бехбудов Манучеҳр", "Бехбудов Манучехр", "Manuchehr Behbudov"],
+  ["Номи худро нависед", "Напишите своё имя", "Enter your name"],
   ["Бо ин рақам ворид мешавед", "С этим номером вы будете входить", "You'll log in with this number"],
   ["Паролро такрор кунед", "Повторите пароль", "Repeat the password"],
+  // src/components/ui.tsx (PhoneInput)
+  ["Рақами худро ворид кунед", "Введите свой номер", "Enter your number"],
   // src/components/client-form/sections.tsx
   ["Синну сол", "Возраст", "Age"],
   ["Қад (см)", "Рост (см)", "Height (cm)"],

@@ -55,7 +55,7 @@ export function Select({ invalid, className, ...props }: SelectHTMLAttributes<HT
 }
 
 export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...props} className={cx(inputCls, "min-h-24 py-3", className)} />;
+  return <textarea {...props} className={cx(inputCls, "min-h-28 py-3", className)} />;
 }
 
 /** Телефон: +992 собит, 9 рақам */
@@ -63,16 +63,16 @@ export function PhoneInput({ invalid, ...props }: InputHTMLAttributes<HTMLInputE
   return (
     <div className={cx("flex min-h-12 items-center rounded-2xl border bg-surface shadow-1 transition duration-200 ease-premium hover:border-brand-line focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15",
       invalid ? "border-danger" : "border-line-strong")}>
-      <span className="ml-2 mr-2 rounded-xl bg-muted px-2.5 py-1 text-sm font-bold text-fg-muted">+992</span>
+      <span className="mx-1.5 shrink-0 rounded-xl bg-muted px-2 py-1 text-sm font-bold text-fg-muted min-[380px]:mx-2 min-[380px]:px-2.5">+992</span>
       <input
         {...props}
         type="tel"
         inputMode="numeric"
         autoComplete="tel-national"
-        placeholder="50 444 01 01"
+        placeholder="Рақами худро ворид кунед"
         maxLength={14}
         aria-invalid={invalid || undefined}
-        className="min-h-12 w-full rounded-r-2xl bg-transparent pr-4 text-base outline-none"
+        className="min-h-12 w-full min-w-0 rounded-r-2xl bg-transparent pr-3 text-base outline-none placeholder:text-fg-subtle max-[379px]:placeholder:text-[13px] max-[379px]:placeholder:tracking-tight"
       />
     </div>
   );
