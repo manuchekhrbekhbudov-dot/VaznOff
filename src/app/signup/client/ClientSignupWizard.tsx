@@ -1,0 +1,162 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Alert, Button, Card } from "@/components/ui";
+import { ConsentBox } from "@/components/ConsentBox";
+import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
+import {
+  BodySection, HealthSection, PlaceSection, ScheduleSection,
+  type BodyState, type City, type Errors, type Gym, type HealthState, type PlaceState, type ScheduleState,
+} from "@/components/client-form/sections";
+import { createClient } from "@/lib/supabase/client";
+import { bmi } from "@/lib/health";
+import {
+  accountSchema, bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema,
+} from "@/lib/validation";
+import { signupClient } from "@/app/actions/account";
+import type { ZodError } from "zod";
+
+const STEPS = ["Аккаунт", "Бадан ва мақсад", "Ҷои тренировка", "Ҷадвал", "Саломатӣ", "Розигӣ"];
+
+function prefixErrors(prefix: string, e: Errors): Errors {
+  return Object.fromEntries(Object.entries(e).map(([k, v]) => [`${prefix}.${k}`, v]));
+}
+
+export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym[] }) {
+  const router = useRouter();
+  const [step, setStep] = useState(0);
+  const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const [account, setAccount] = useState<AccountState>(emptyAccount);
+  const [body, setBody] = useState<BodyState>({ age: "", height_cm: "", start_weight: "", goal_weight: "" });
+  const [place, setPlace] = useState<PlaceState>({
+    city_id: null, train_location: null, gym_id: null, new_gym_name: "", gym_mode: "list", home_equipment: [],
+  });
+  const [schedule, setSchedule] = useState<ScheduleState>({ level: null, training_days: [], training_time: "18:00" });
+  const [health, setHealth] = useState<HealthState>({
+    health_heart: null, health_bp: null, health_diabetes: null, health_joint: null, pain_areas: [], health_notes: "",
+  });
+  const [consent, setConsent] = useState(false);
+
+  const placePayload = () => ({
+    city_id: place.city_id ?? "", train_location: place.train_location ?? undefined,
+    gym_id: place.gym_mode === "list" ? place.gym_id : null,
+    new_gym_name: place.gym_mode === "new" ? place.new_gym_name : undefined,
+    home_equipment: place.home_equipment,
+  });
+  const healthPayload = () => ({ ...health, health_heart: health.health_heart ?? undefined, health_bp: health.health_bp ?? undefined,
+    health_diabetes: health.health_diabetes ?? undefined, health_joint: health.health_joint ?? undefined });
+
+  /** Санҷиши қадами ҷорӣ дар браузер */
+  function validateStep(i: number): boolean {
+    const checks: [string, { success: boolean; error?: ZodError }][] = [];
+    if (i === 0) checks.push(["account", accountSchema.safeParse(account)]);
+    if (i === 1) checks.push(["body", bodySchema.safeParse(body)]);
+    if (i === 2) checks.push(["place", placeSchema.safeParse(placePayload())]);
+    if (i === 3) checks.push(["schedule", scheduleSchema.safeParse(schedule)]);
+    if (i === 4) {
+      const r = healthSchema.safeParse(healthPayload());
+      checks.push(["health", r]);
+    }
+    const errs: Errors = {};
+    for (const [prefix, r] of checks) if (!r.success && r.error) Object.assign(errs, prefixErrors(prefix, fieldErrors(r.error)));
+    if (i === 4) {
+      for (const k of ["health_heart", "health_bp", "health_diabetes", "health_joint"] as const) {
+        if (health[k] === null) errs[`health.${k}`] = "Ҳа ё Не-ро интихоб кунед";
+      }
+    }
+    if (i === 2 && !place.train_location) errs["place.train_location"] = "Ҷои тренировкаро интихоб кунед";
+    if (i === 3 && !schedule.level) errs["schedule.level"] = "Сатҳро интихоб кунед";
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  }
+
+  function next() {
+    setFormError(null);
+    if (validateStep(step)) {
+      setStep(step + 1);
+      window.scrollTo({ top: 0 });
+    }
+  }
+
+  function submit() {
+    setFormError(null);
+    if (!consent) {
+      setErrors({ consent: "Барои сабти ном розигиро тасдиқ кунед" });
+      return;
+    }
+    startTransition(async () => {
+      const res = await signupClient({
+        account, body, place: placePayload(), schedule, health: healthPayload(), consent: true,
+      } as Parameters<typeof signupClient>[0]);
+      if (!res.ok) {
+        setFormError(res.error);
+        if (res.fields) {
+          setErrors(res.fields);
+          const first = Object.keys(res.fields)[0] ?? "";
+          const idx = ["account", "body", "place", "schedule", "health"].indexOf(first.split(".")[0]);
+          if (idx >= 0) setStep(idx);
+        }
+        return;
+      }
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({ email: res.data!.email, password: account.password });
+      if (error) {
+        router.push("/login?registered=1");
+        return;
+      }
+      router.replace("/onboarding/telegram");
+      router.refresh();
+    });
+  }
+
+  const age = Number(body.age) || null;
+  const h = Number(body.height_cm.replace(",", ".")), w = Number(body.start_weight.replace(",", "."));
+  const currentBmi = h && w ? bmi(w, h) : null;
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="text-sm font-semibold text-green-700">Қадами {step + 1} аз {STEPS.length}</p>
+        <h1 className="text-2xl font-extrabold">{STEPS[step]}</h1>
+        <div className="mt-3 flex gap-1" aria-hidden="true">
+          {STEPS.map((s, i) => (
+            <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-green-600" : "bg-slate-200"}`} />
+          ))}
+        </div>
+      </div>
+
+      <Card>
+        {step === 0 && <AccountSection value={account} onChange={setAccount} errors={errors} />}
+        {step === 1 && <BodySection value={body} onChange={setBody} errors={errors} />}
+        {step === 2 && <PlaceSection value={place} onChange={setPlace} errors={errors} cities={cities} gyms={gyms} />}
+        {step === 3 && <ScheduleSection value={schedule} onChange={setSchedule} errors={errors} />}
+        {step === 4 && <HealthSection value={health} onChange={setHealth} errors={errors} age={age} currentBmi={currentBmi} />}
+        {step === 5 && <ConsentBox checked={consent} onChange={(v) => { setConsent(v); setErrors({}); }} error={errors.consent} />}
+      </Card>
+
+      {formError && <Alert tone="error">{formError}</Alert>}
+
+      <div className="flex gap-3">
+        {step > 0 && (
+          <Button variant="secondary" className="w-1/3" onClick={() => { setErrors({}); setStep(step - 1); }} disabled={pending}>
+            Ба қафо
+          </Button>
+        )}
+        {step < STEPS.length - 1 ? (
+          <Button onClick={next}>Давом</Button>
+        ) : (
+          <Button onClick={submit} disabled={pending}>{pending ? "Сабт шуда истодааст…" : "Сабти ном"}</Button>
+        )}
+      </div>
+
+      <p className="text-center text-sm text-slate-600">
+        Аккаунт доред? <Link href="/login" className="font-semibold text-green-700 underline">Ворид шавед</Link>
+      </p>
+    </div>
+  );
+}

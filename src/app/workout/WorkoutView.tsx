@@ -1,0 +1,255 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Alert, Button, Card, Choice } from "@/components/ui";
+import type { PlanItem, PlanSection } from "@/lib/training/plan";
+import { weightWarning, WARNING_TEXT } from "@/lib/training/dumbbell";
+import { completeExercise, finishWorkout, setExerciseWeight, swapExercise } from "@/app/actions/training";
+
+export type SubOption = { id: number; name: string; pain: string | null };
+type Logged = Record<number, { rating: string | null; weight: number | null }>;
+
+function mmss(sec: number) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/** Таймер: барои қисм (дақиқа) ё истироҳат (сония) */
+function Timer({ seconds, label, compact }: { seconds: number; label: string; compact?: boolean }) {
+  const [left, setLeft] = useState(seconds);
+  const [running, setRunning] = useState(false);
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => setLeft((x) => {
+      if (x <= 1) { setRunning(false); return 0; }
+      return x - 1;
+    }), 1000);
+    return () => clearInterval(t);
+  }, [running]);
+  const done = left === 0;
+  return (
+    <div className={`flex items-center gap-2 ${compact ? "" : "rounded-2xl bg-slate-50 p-2"}`}>
+      <span className={`min-w-16 text-center font-mono text-lg font-bold tabular-nums ${done ? "text-green-700" : ""}`} aria-live="polite">
+        {done ? "✓ Тамом" : mmss(left)}
+      </span>
+      <button type="button" onClick={() => (done ? (setLeft(seconds), setRunning(true)) : setRunning(!running))}
+        className="min-h-11 rounded-xl bg-white px-3 text-sm font-semibold ring-1 ring-slate-300">
+        {running ? "Ист" : done ? "Аз нав" : label}
+      </button>
+      {!running && left !== seconds && !done && (
+        <button type="button" onClick={() => setLeft(seconds)} className="min-h-11 px-2 text-sm text-slate-500 underline">Аз нав</button>
+      )}
+    </div>
+  );
+}
+
+function itemLine(item: PlanItem, section: PlanSection) {
+  if (section.key === "cardio") return item.reps;
+  const parts = [section.format === "circuit" || section.format === "interval" ? `${section.rounds} давр × ${item.reps}` : `${item.sets} × ${item.reps}`];
+  if (item.uses_weight) {
+    if (item.weight_kg != null) parts.push(`${item.dumbbell ? "гантел" : "вазн"} ${item.weight_kg} кг`);
+    else parts.push("вазнро худатон интихоб кунед");
+  }
+  if (section.format === "sets") parts.push(`истироҳат ${item.rest_sec === 75 ? "60–90" : item.rest_sec} сония`);
+  return parts.join(" — ");
+}
+
+function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMessage }: {
+  item: PlanItem; section: PlanSection; workoutId: number; logged?: Logged[number]; subs: SubOption[];
+  testWeek: boolean; onMessage: (m: { ok: boolean; text: string }) => void;
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [weight, setWeight] = useState<number | null>(item.weight_kg);
+  const [confirmHeavy, setConfirmHeavy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [failedTest, setFailedTest] = useState(false);
+  const [showSubs, setShowSubs] = useState(false);
+  const isMain = section.key === "main";
+  const done = !!logged;
+  const warn = weight != null && item.range ? weightWarning(weight, item.range) : null;
+
+  const saveWeight = (w: number) => {
+    setWeight(w);
+    start(async () => {
+      const r = await setExerciseWeight(workoutId, item.exercise_id, w);
+      if (!r.ok) onMessage({ ok: false, text: r.error });
+      router.refresh();
+    });
+  };
+  const changeWeight = (w: number) => {
+    const next = Math.max(1, Math.min(150, Math.round(w * 2) / 2));
+    if (item.range && weightWarning(next, item.range) === "too_heavy" && !confirmHeavy) {
+      setWeight(next);
+      setConfirmHeavy(true);
+      return;
+    }
+    saveWeight(next);
+  };
+  const complete = (rating: "easy" | "ok" | "hard" | null) => start(async () => {
+    const r = await completeExercise({ workoutId, exerciseId: item.exercise_id, weight, rating, failedTest });
+    onMessage(r.ok ? { ok: true, text: `${item.name}: ${r.message}` } : { ok: false, text: r.error });
+    setAsking(false);
+    router.refresh();
+  });
+
+  return (
+    <div className={`space-y-3 rounded-2xl p-3 ring-1 ${done ? "bg-green-50 ring-green-200" : "bg-white ring-slate-200"}`} data-exercise={item.slug}>
+      <div className="flex gap-3">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-center text-[11px] leading-tight text-slate-500">
+          {/* аксҳо аз захираи худи мо, ҳангоми бор кардан фишурда мешаванд */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {item.image_url ? <img src={item.image_url} alt="" className="h-full w-full object-cover" /> : "Акс ҳоло нест"}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="font-bold leading-snug">{done && "✅ "}{item.name}{item.name_alt && <span className="font-normal text-slate-500"> ({item.name_alt})</span>}</p>
+          <p className="text-sm text-slate-700">{itemLine({ ...item, weight_kg: weight }, section)}</p>
+          {item.replaced_from && <p className="text-xs text-amber-700">Ба ҷои «{item.replaced_from}»</p>}
+        </div>
+      </div>
+      {item.video_url && (
+        <video src={item.video_url} controls preload="none" playsInline className="w-full rounded-xl bg-black" />
+      )}
+
+      {item.uses_weight && !done && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <button type="button" aria-label="Вазнро кам кардан" disabled={pending}
+              onClick={() => changeWeight((weight ?? item.range?.min ?? 10) - 1)}
+              className="min-h-11 min-w-11 rounded-xl bg-white text-xl font-bold ring-1 ring-slate-300">−</button>
+            <input type="number" inputMode="decimal" step="0.5" min={1} max={150} aria-label={`Вазн барои ${item.name}`}
+              value={weight ?? ""} placeholder="кг"
+              onChange={(e) => setWeight(e.target.value === "" ? null : Number(e.target.value))}
+              onBlur={(e) => e.target.value !== "" && changeWeight(Number(e.target.value))}
+              className="min-h-11 w-20 rounded-xl border border-slate-300 text-center text-base font-bold" />
+            <button type="button" aria-label="Вазнро зиёд кардан" disabled={pending}
+              onClick={() => changeWeight((weight ?? item.range?.min ?? 10) + 1)}
+              className="min-h-11 min-w-11 rounded-xl bg-white text-xl font-bold ring-1 ring-slate-300">+</button>
+            <span className="text-sm text-slate-600">кг{item.dumbbell ? " (ҳар даст)" : ""}</span>
+          </div>
+          {item.range && <p className="text-xs text-slate-500">Тавсия барои шумо: {item.range.min}–{item.range.max} кг</p>}
+          {confirmHeavy && weight != null && (
+            <Alert tone="warn" title={WARNING_TEXT.too_heavy}>
+              <div className="mt-2 flex gap-2">
+                <Button className="w-auto px-4" onClick={() => { setConfirmHeavy(false); saveWeight(weight); }}>Ҳа, боварӣ дорам</Button>
+                <Button variant="secondary" className="w-auto px-4" onClick={() => { setConfirmHeavy(false); setWeight(item.weight_kg); }}>Не</Button>
+              </div>
+            </Alert>
+          )}
+          {!confirmHeavy && warn === "above_norm" && <p className="text-sm font-semibold text-amber-700">{WARNING_TEXT.above_norm}</p>}
+        </div>
+      )}
+
+      {done ? (
+        <p className="text-sm font-semibold text-green-700">Иҷро шуд{logged?.weight ? ` · ${logged.weight} кг` : ""}</p>
+      ) : asking ? (
+        <div className="space-y-2">
+          <p className="font-semibold">Чӣ хел буд?</p>
+          {testWeek && item.dumbbell && (
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input type="checkbox" checked={failedTest} onChange={(e) => setFailedTest(e.target.checked)} className="h-5 w-5" />
+              12 маротиба бо техникаи дуруст бардошта натавонистам
+            </label>
+          )}
+          <div className="grid grid-cols-3 gap-2">
+            {([["easy", "Осон"], ["ok", "Мӯътадил"], ["hard", "Душвор"]] as const).map(([v, l]) => (
+              <button key={v} type="button" disabled={pending} onClick={() => complete(v)}
+                className="min-h-12 rounded-xl bg-white font-semibold ring-1 ring-slate-300 active:bg-green-50">{l}</button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button className="w-auto min-w-36 flex-1 whitespace-nowrap px-4" disabled={pending} onClick={() => (isMain ? setAsking(true) : complete(null))}>Иҷро кардам</Button>
+          {section.format === "sets" && <Timer seconds={item.rest_sec} label="Истироҳат" compact />}
+        </div>
+      )}
+
+      {!done && subs.length > 0 && (
+        <div>
+          <button type="button" onClick={() => setShowSubs(!showSubs)} className="min-h-11 text-sm font-semibold text-slate-600 underline">
+            {showSubs ? "Пӯшидан" : "Иваз кардан (дард ё асбоб нест)"}
+          </button>
+          {showSubs && (
+            <div className="mt-1 grid gap-2">
+              {subs.map((s) => (
+                <button key={s.id} type="button" disabled={pending}
+                  onClick={() => start(async () => {
+                    const r = await swapExercise(workoutId, item.exercise_id, s.id);
+                    onMessage(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
+                    setShowSubs(false);
+                    router.refresh();
+                  })}
+                  className="min-h-11 rounded-xl bg-slate-50 px-3 text-left text-sm ring-1 ring-slate-200">
+                  {s.name}{s.pain && <span className="text-slate-500"> · ҳангоми дарди {s.pain}</span>}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function WorkoutView({ workoutId, sections, logged, subs, testWeek }: {
+  workoutId: number; sections: PlanSection[]; logged: Logged; subs: Record<number, SubOption[]>; testWeek: boolean;
+}) {
+  const router = useRouter();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const [fatigue, setFatigue] = useState<"low" | "medium" | "high" | null>(null);
+  const [pending, start] = useTransition();
+  const total = sections.reduce((n, s) => n + s.items.length, 0);
+  const doneCount = Object.keys(logged).length;
+
+  return (
+    <div className="space-y-4">
+      <div className="sticky top-14 z-10 -mx-4 bg-slate-50/95 px-4 py-2 backdrop-blur">
+        <div className="flex items-center justify-between text-sm font-semibold">
+          <span>Иҷро шуд: {doneCount} аз {total}</span>
+          <span className="text-slate-500">{Math.round((doneCount / Math.max(1, total)) * 100)}%</span>
+        </div>
+        <div className="mt-1 h-2 rounded-full bg-slate-200">
+          <div className="h-2 rounded-full bg-green-600 transition-all" style={{ width: `${(doneCount / Math.max(1, total)) * 100}%` }} />
+        </div>
+      </div>
+      {msg && <Alert tone={msg.ok ? "success" : "error"}>{msg.text}</Alert>}
+
+      {sections.map((s) => (
+        <Card key={s.key} className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold">{s.title} <span className="font-normal text-slate-500">· {s.minutes} дақиқа</span></h2>
+            <Timer seconds={s.minutes * 60} label="Оғоз" />
+          </div>
+          {s.note && <p className="text-sm text-slate-600">{s.note}</p>}
+          {s.steps.length > 0 && (
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">{s.steps.map((t) => <li key={t}>{t}</li>)}</ol>
+          )}
+          {s.items.map((i) => (
+            <ExerciseCard key={i.exercise_id} item={i} section={s} workoutId={workoutId} logged={logged[i.exercise_id]}
+              subs={subs[i.exercise_id] ?? []} testWeek={testWeek} onMessage={setMsg} />
+          ))}
+        </Card>
+      ))}
+
+      <Card className="space-y-3">
+        {!finishing ? (
+          <Button onClick={() => setFinishing(true)}>Тренировка тамом шуд</Button>
+        ) : (
+          <>
+            <p className="font-bold">Чӣ қадар хаста шудед?</p>
+            <Choice name="Хастагӣ" columns={3} value={fatigue} onChange={setFatigue}
+              options={[{ value: "low", label: "Кам" }, { value: "medium", label: "Мӯътадил" }, { value: "high", label: "Хеле" }]} />
+            <Button disabled={!fatigue || pending} onClick={() => start(async () => {
+              const r = await finishWorkout(workoutId, fatigue!);
+              if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
+              router.push("/home?finished=1");
+            })}>Нигоҳ доштан</Button>
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}

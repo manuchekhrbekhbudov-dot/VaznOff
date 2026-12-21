@@ -1,0 +1,247 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { defaultDays, suggestedDayCount, type Level } from "@/lib/health";
+import { getLibrary, loadTrainingState, syncStage, todayPlan } from "@/lib/data/training";
+import { addDays, type DayPlan, type PlanItem } from "@/lib/training/plan";
+import { adjustDays } from "@/lib/training/progress";
+import {
+  exerciseRange, MAX_KG, MIN_KG, nextRepsBonus, nextWeight, weightWarning, WARNING_TEXT,
+} from "@/lib/training/dumbbell";
+import type { ActionResult } from "./account";
+
+const GENERIC_ERROR = "Хатогӣ рух дод. Каме баъд боз кӯшиш кунед.";
+type WorkoutPlan = Extract<DayPlan, { kind: "workout" }>;
+
+function refresh() {
+  revalidatePath("/home");
+  revalidatePath("/workout");
+}
+
+async function clientState() {
+  const user = await requireUser(["client"]);
+  const supabase = await createClient();
+  const state = await loadTrainingState(user.id, supabase);
+  return { user, supabase, state };
+}
+
+function findItem(plan: WorkoutPlan, exerciseId: number): PlanItem | null {
+  for (const s of plan.sections) for (const i of s.items) if (i.exercise_id === exerciseId) return i;
+  return null;
+}
+
+/** Оғози тренировкаи имрӯз: нақша нигоҳ дошта мешавад, то дар давоми рӯз иваз нашавад */
+export async function startWorkout(): Promise<ActionResult> {
+  const { user, supabase, state } = await clientState();
+  if (!state) return { ok: false, error: GENERIC_ERROR };
+  if (state.todayRow?.status === "done") return { ok: false, error: "Тренировкаи имрӯз аллакай тамом шудааст" };
+  if (state.todayRow?.started_at) return { ok: true };
+  const plan = await todayPlan(state);
+  if (plan.kind !== "workout") return { ok: false, error: "Имрӯз рӯзи истироҳат аст" };
+
+  const row = {
+    client_id: user.id, workout_date: state.today, status: "planned" as const,
+    plan, minutes_planned: plan.minutes, started_at: new Date().toISOString(),
+  };
+  const { error } = state.todayRow
+    ? await supabase.from("workouts").update({ plan, minutes_planned: plan.minutes, started_at: row.started_at }).eq("id", state.todayRow.id)
+    : await supabase.from("workouts").insert(row);
+  if (error) return { ok: false, error: GENERIC_ERROR };
+
+  // ҳафтаи санҷиши вазни гантел — бори аввал, ки гантел дар барнома пайдо мешавад
+  const hasDumbbell = plan.sections.some((s) => s.items.some((i) => i.dumbbell));
+  if (hasDumbbell && !state.cp.weight_test_started_on) {
+    await supabase.from("client_profiles").update({ weight_test_started_on: state.today }).eq("user_id", user.id);
+  }
+  refresh();
+  return { ok: true };
+}
+
+const completeSchema = z.object({
+  workoutId: z.number().int().positive(),
+  exerciseId: z.number().int().positive(),
+  weight: z.number().min(MIN_KG).max(MAX_KG).nullable(),
+  rating: z.enum(["easy", "ok", "hard"]).nullable(),
+  failedTest: z.boolean().default(false),
+});
+
+/** «Иҷро кардам» + «Осон / Мӯътадил / Душвор» → вазни навбатӣ худкор */
+export async function completeExercise(input: z.input<typeof completeSchema>): Promise<ActionResult> {
+  const parsed = completeSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Маълумот нодуруст аст" };
+  const { workoutId, exerciseId, weight, rating, failedTest } = parsed.data;
+  const { user, supabase, state } = await clientState();
+  if (!state) return { ok: false, error: GENERIC_ERROR };
+
+  const { data: w } = await supabase.from("workouts").select("id, workout_date, status, plan").eq("id", workoutId).single();
+  if (!w || w.workout_date !== state.today) return { ok: false, error: "Танҳо тренировкаи имрӯзро қайд кардан мумкин аст" };
+  const plan = w.plan as WorkoutPlan;
+  const item = findItem(plan, exerciseId);
+  if (!item) return { ok: false, error: "Машқ дар нақшаи имрӯз нест" };
+
+  const { error } = await supabase.from("exercise_logs").upsert({
+    client_id: user.id, workout_id: workoutId, exercise_id: exerciseId, log_date: state.today,
+    weight_kg: item.uses_weight ? weight : null, sets: item.sets, reps: item.reps, rating, failed_test: failedTest,
+  }, { onConflict: "workout_id,exercise_id" });
+  if (error) return { ok: false, error: GENERIC_ERROR };
+
+  // Вазн ё такрори навбатӣ. Дар ҳафтаи сабук вазни асосӣ иваз намешавад.
+  let message = "Қайд шуд ✅";
+  const isMain = plan.sections.find((s) => s.key === "main")?.items.some((i) => i.exercise_id === exerciseId);
+  if (rating && isMain && !state.deload) {
+    const stored = state.weightMap[exerciseId];
+    if (item.uses_weight && weight != null) {
+      const next = nextWeight(weight, rating, state.profile.age, item, failedTest);
+      await supabase.from("exercise_weights").upsert({
+        client_id: user.id, exercise_id: exerciseId, weight_kg: next, reps_bonus: stored?.reps_bonus ?? 0, set_by: "auto",
+      });
+      if (next > weight) message = `Офарин! Дафъаи навбатӣ: ${next} кг`;
+      else if (next < weight) message = `Дафъаи навбатӣ вазн камтар: ${next} кг`;
+      const warn = item.range ? weightWarning(next, item.range) : null;
+      if (warn === "above_norm" || warn === "too_heavy") message += `. ${WARNING_TEXT.above_norm}`;
+    } else if (!item.uses_weight) {
+      const bonus = nextRepsBonus(stored?.reps_bonus ?? 0, rating);
+      await supabase.from("exercise_weights").upsert({
+        client_id: user.id, exercise_id: exerciseId, weight_kg: null, reps_bonus: bonus, set_by: "auto",
+      });
+      if (bonus > (stored?.reps_bonus ?? 0)) message = "Офарин! Дафъаи навбатӣ +2 такрор";
+    }
+  }
+  refresh();
+  return { ok: true, message };
+}
+
+/** Мизоҷ вазнро бо дасти худ иваз мекунад */
+export async function setExerciseWeight(workoutId: number, exerciseId: number, weight: number): Promise<ActionResult> {
+  if (!Number.isFinite(weight) || weight < MIN_KG || weight > MAX_KG) {
+    return { ok: false, error: `Вазн бояд аз ${MIN_KG} то ${MAX_KG} кг бошад` };
+  }
+  const w8 = Math.round(weight * 2) / 2;
+  const { user, supabase, state } = await clientState();
+  if (!state) return { ok: false, error: GENERIC_ERROR };
+  const { data: w } = await supabase.from("workouts").select("id, workout_date, plan").eq("id", workoutId).single();
+  if (!w || w.workout_date !== state.today) return { ok: false, error: GENERIC_ERROR };
+  const plan = w.plan as WorkoutPlan;
+  const item = findItem(plan, exerciseId);
+  if (!item || !item.uses_weight) return { ok: false, error: GENERIC_ERROR };
+  item.weight_kg = w8;
+  const { error } = await supabase.from("workouts").update({ plan }).eq("id", workoutId);
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  if (!state.deload) {
+    await supabase.from("exercise_weights").upsert({
+      client_id: user.id, exercise_id: exerciseId, weight_kg: w8,
+      reps_bonus: state.weightMap[exerciseId]?.reps_bonus ?? 0, set_by: "client",
+    });
+  }
+  refresh();
+  return { ok: true, message: `Вазн: ${w8} кг` };
+}
+
+/** Иваз кардани машқ ба машқи ивазкунанда (масалан ҳангоми дард) */
+export async function swapExercise(workoutId: number, exerciseId: number, substituteId: number): Promise<ActionResult> {
+  const { supabase, state } = await clientState();
+  if (!state) return { ok: false, error: GENERIC_ERROR };
+  const { data: w } = await supabase.from("workouts").select("id, workout_date, status, plan").eq("id", workoutId).single();
+  if (!w || w.workout_date !== state.today || w.status === "done") return { ok: false, error: GENERIC_ERROR };
+  const lib = await getLibrary();
+  const allowed = lib.substitutes.some((s) => s.exercise_id === exerciseId && s.substitute_id === substituteId);
+  const sub = lib.exercises.find((e) => e.id === substituteId);
+  if (!allowed || !sub) return { ok: false, error: "Ин машқ ивазкунанда нест" };
+  const plan = w.plan as WorkoutPlan;
+  if (findItem(plan, substituteId)) return { ok: false, error: "Ин машқ аллакай дар нақша ҳаст" };
+
+  for (const s of plan.sections) {
+    const idx = s.items.findIndex((i) => i.exercise_id === exerciseId);
+    if (idx < 0) continue;
+    const old = s.items[idx];
+    const dumbbell = sub.uses_weight && sub.equipment === "dumbbell" && old.uses_weight;
+    const range = dumbbell ? exerciseRange(state.profile.age, state.profile.level, sub) : null;
+    const usesWeight = sub.uses_weight && plan.stage > 1;
+    s.items[idx] = {
+      ...old,
+      exercise_id: sub.id, slug: sub.slug, name: sub.name_tj, name_alt: sub.name_alt, muscle_group: sub.muscle_group,
+      size: sub.size, equipment: sub.equipment, uses_weight: usesWeight, dumbbell: dumbbell && plan.stage > 1,
+      weight_kg: usesWeight ? (state.weightMap[sub.id]?.weight_kg ?? range?.min ?? null) : null,
+      range: dumbbell && plan.stage > 1 ? range : null,
+      replaced_from: old.replaced_from ?? old.name, video_url: sub.video_url, image_url: sub.image_url,
+    };
+    const { error } = await supabase.from("workouts").update({ plan }).eq("id", workoutId);
+    if (error) return { ok: false, error: GENERIC_ERROR };
+    refresh();
+    return { ok: true, message: `Иваз шуд: ${sub.name_tj}` };
+  }
+  return { ok: false, error: GENERIC_ERROR };
+}
+
+/** «Тренировка тамом шуд» + «Чӣ қадар хаста шудед?» */
+export async function finishWorkout(workoutId: number, fatigue: "low" | "medium" | "high"): Promise<ActionResult> {
+  if (!["low", "medium", "high"].includes(fatigue)) return { ok: false, error: GENERIC_ERROR };
+  const { user, supabase, state } = await clientState();
+  if (!state) return { ok: false, error: GENERIC_ERROR };
+  const { data: w } = await supabase.from("workouts").select("id, workout_date, status").eq("id", workoutId).single();
+  if (!w || w.workout_date !== state.today) return { ok: false, error: GENERIC_ERROR };
+  const { error } = await supabase.from("workouts")
+    .update({ status: "done", fatigue, finished_at: new Date().toISOString() }).eq("id", workoutId);
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  const fresh = await loadTrainingState(user.id, supabase);
+  const stageUp = fresh ? await syncStage(fresh, supabase) : false;
+  refresh();
+  let message = "Офарин! Тренировка тамом шуд 💪";
+  if (fatigue === "high") message += " Тренировкаи навбатӣ 20% кӯтоҳтар мешавад.";
+  if (stageUp) message += " Шумо ба марҳилаи нав гузаштед!";
+  return { ok: true, message };
+}
+
+/** Пешниҳоди баланд кардани сатҳ: мизоҷ тасдиқ ё рад мекунад */
+export async function answerLevelOffer(accept: boolean): Promise<ActionResult> {
+  const { user, supabase, state } = await clientState();
+  if (!state?.cp.level_offer) return { ok: false, error: GENERIC_ERROR };
+  if (!accept) {
+    await supabase.from("client_profiles").update({ level_offer: null }).eq("user_id", user.id);
+    refresh();
+    return { ok: true, message: "Хуб, сатҳ ҳамин хел мемонад" };
+  }
+  const level = state.cp.level_offer as Level;
+  const days = adjustDays(state.cp.training_days, suggestedDayCount(level), defaultDays(level));
+  const { error } = await supabase.from("client_profiles")
+    .update({ level, level_offer: null, training_days: days }).eq("user_id", user.id);
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  // вазни гантел ба диапазони сатҳи нав мерасад
+  const lib = await getLibrary();
+  for (const [id, w] of Object.entries(state.weightMap)) {
+    const ex = lib.exercises.find((e) => e.id === Number(id));
+    if (!ex || ex.equipment !== "dumbbell" || w.weight_kg == null) continue;
+    const r = exerciseRange(state.profile.age, level, ex);
+    if (w.weight_kg < r.min) {
+      await supabase.from("exercise_weights").update({ weight_kg: r.min, set_by: "auto" })
+        .eq("client_id", user.id).eq("exercise_id", ex.id);
+    }
+  }
+  refresh();
+  revalidatePath("/profile");
+  return { ok: true, message: "Сатҳ баланд шуд! Рӯзҳоро дар профил санҷед." };
+}
+
+/** Пас аз 2 ҳафта танаффус: ҳафтаи сабук (вазн 20% камтар) */
+export async function answerDeload(accept: boolean): Promise<ActionResult> {
+  const { user, supabase, state } = await clientState();
+  if (!state) return { ok: false, error: GENERIC_ERROR };
+  const { error } = await supabase.from("client_profiles").update({
+    deload_offered_on: state.today, deload_until: accept ? addDays(state.today, 6) : state.cp.deload_until,
+  }).eq("user_id", user.id);
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  refresh();
+  return { ok: true, message: accept ? "Ин ҳафта вазн 20% камтар аст" : "Хуб, барномаи муқаррарӣ" };
+}
+
+export async function markNotificationRead(id: number): Promise<ActionResult> {
+  await requireUser();
+  const supabase = await createClient();
+  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
+  revalidatePath("/home");
+  revalidatePath("/trainer");
+  return { ok: true };
+}

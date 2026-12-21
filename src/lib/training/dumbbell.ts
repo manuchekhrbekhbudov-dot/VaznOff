@@ -1,0 +1,83 @@
+/**
+ * Вазни гантел (қисми 7 — дар ҳар даст, кг, барои мардон).
+ * Ин диапазонҳо барои машқҳои асосианд. Китф ва бозу — нисф; пой — 1–2 кг зиёдтар.
+ */
+import type { Level } from "../health";
+
+export type Range = { min: number; max: number };
+export type ExerciseKind = { size: "big" | "small"; muscle_group: string };
+
+const TABLE: { maxAge: number; ranges: Record<Level, Range> }[] = [
+  { maxAge: 25, ranges: { beginner: { min: 10, max: 12 }, intermediate: { min: 16, max: 22 }, advanced: { min: 24, max: 32 } } },
+  { maxAge: 35, ranges: { beginner: { min: 10, max: 12 }, intermediate: { min: 14, max: 20 }, advanced: { min: 22, max: 30 } } },
+  { maxAge: 45, ranges: { beginner: { min: 8, max: 10 }, intermediate: { min: 12, max: 16 }, advanced: { min: 18, max: 26 } } },
+  { maxAge: 55, ranges: { beginner: { min: 6, max: 8 }, intermediate: { min: 10, max: 14 }, advanced: { min: 14, max: 18 } } },
+  { maxAge: 65, ranges: { beginner: { min: 5, max: 7 }, intermediate: { min: 7, max: 10 }, advanced: { min: 10, max: 14 } } },
+  { maxAge: 200, ranges: { beginner: { min: 3, max: 5 }, intermediate: { min: 5, max: 7 }, advanced: { min: 7, max: 9 } } },
+];
+
+/** Диапазони асосӣ аз рӯи синну сол ва сатҳ */
+export function baseRange(age: number, level: Level): Range {
+  const row = TABLE.find((r) => age <= r.maxAge) ?? TABLE[TABLE.length - 1];
+  return row.ranges[level];
+}
+
+const halfKg = (x: number) => Math.max(1, Math.round(x));
+
+/** Диапазон барои машқи мушаххас */
+export function exerciseRange(age: number, level: Level, ex: ExerciseKind): Range {
+  const r = baseRange(age, level);
+  if (ex.muscle_group === "shoulders" || ex.muscle_group === "arms") {
+    return { min: halfKg(r.min / 2), max: halfKg(r.max / 2) };
+  }
+  if (ex.muscle_group === "legs") return { min: r.min + 1, max: r.max + 2 };
+  return r;
+}
+
+/** Қадами зиёд кардан пас аз «Осон»: калон +2, хурд +1, аз 56 сола боло ҳамеша +1 */
+export function stepUp(age: number, ex: ExerciseKind): number {
+  if (age >= 56) return 1;
+  return ex.size === "big" ? 2 : 1;
+}
+
+/** Қадами кам кардан пас аз «Душвор» ё санҷиши ноком: калон −2, хурд −1 */
+export function stepDown(ex: ExerciseKind): number {
+  return ex.size === "big" ? 2 : 1;
+}
+
+export const MIN_KG = 1;
+export const MAX_KG = 150;
+
+export type Rating = "easy" | "ok" | "hard";
+
+/** Вазни навбатӣ пас аз баҳо */
+export function nextWeight(current: number, rating: Rating, age: number, ex: ExerciseKind, failedTest = false): number {
+  let w = current;
+  if (failedTest) w -= stepDown(ex);
+  else if (rating === "easy") w += stepUp(age, ex);
+  else if (rating === "hard") w -= stepDown(ex);
+  return Math.max(MIN_KG, Math.min(MAX_KG, w));
+}
+
+/** Барои машқҳои бе вазн: «Осон» → +2 такрор, «Душвор» → −2 */
+export function nextRepsBonus(current: number, rating: Rating): number {
+  const v = rating === "easy" ? current + 2 : rating === "hard" ? current - 2 : current;
+  return Math.max(-4, Math.min(10, v));
+}
+
+/** Огоҳиҳо барои вазни интихобшуда */
+export function weightWarning(weight: number, range: Range): "too_heavy" | "above_norm" | null {
+  if (weight > range.max * 1.2) return "too_heavy";
+  if (weight > range.max) return "above_norm";
+  return null;
+}
+
+export const WARNING_TEXT = {
+  too_heavy: "Ин вазн барои шумо вазнин аст, хатари ҷароҳат ҳаст. Боварӣ доред?",
+  above_norm: "Шумо аз норма гузаштед, техникаро нигоҳ доред.",
+} as const;
+
+/** Ҳафтаи сабук: вазн 20% камтар */
+export function deloadWeight(w: number): number {
+  return Math.max(MIN_KG, Math.round(w * 0.8));
+}

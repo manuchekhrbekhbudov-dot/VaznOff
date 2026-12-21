@@ -1,0 +1,134 @@
+/**
+ * Санҷиши майдонҳо (ҳам дар браузер, ҳам дар сервер). Хатоҳо бо забони оддии тоҷикӣ.
+ */
+import { z } from "zod";
+import { normalizePhone } from "./phone";
+import { suggestedDayCount, type Level } from "./health";
+
+/** «82,5» ва «82.5»-ро қабул мекунад; ҳарф, холӣ ва 0 — хато */
+function num(label: string, min: number, max: number, opts: { int?: boolean } = {}) {
+  return z.preprocess(
+    (v) => (typeof v === "string" ? (v.trim() === "" ? NaN : Number(v.trim().replace(",", "."))) : v),
+    z.number({ error: `${label}: танҳо рақам нависед` })
+      .refine((n) => Number.isFinite(n), `${label}: танҳо рақам нависед`)
+      .refine((n) => !opts.int || Number.isInteger(n), `${label}: адади бутун нависед`)
+      .refine((n) => n >= min && n <= max, `${label} бояд аз ${min} то ${max} бошад`),
+  );
+}
+
+export const phoneSchema = z.string({ error: "Рақами телефонро нависед" })
+  .transform((v, ctx) => {
+    const n = normalizePhone(v);
+    if (!n) {
+      ctx.addIssue({ code: "custom", message: "Рақами телефон бояд 9 рақам бошад: +992 XX XXX XX XX" });
+      return z.NEVER;
+    }
+    return n;
+  });
+
+const optionalPhone = z.string().optional().transform((v, ctx) => {
+  if (!v || v.replace(/\D/g, "") === "") return null;
+  const n = normalizePhone(v);
+  if (!n) {
+    ctx.addIssue({ code: "custom", message: "Рақами дуюм нодуруст аст" });
+    return z.NEVER;
+  }
+  return n;
+});
+
+export const passwordSchema = z.string({ error: "Паролро нависед" })
+  .min(8, "Парол бояд ақаллан 8 аломат бошад")
+  .max(72, "Парол хеле дароз аст");
+
+const fullName = z.string({ error: "Ном ва насабро нависед" }).trim()
+  .min(2, "Ном ва насабро пурра нависед").max(80, "Ном хеле дароз аст");
+
+const consent = z.literal(true, { error: "Барои сабти ном розигиро тасдиқ кунед" });
+
+const level = z.enum(["beginner", "intermediate", "advanced"], { error: "Сатҳро интихоб кунед" });
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Соатро дуруст интихоб кунед");
+
+export const accountSchema = z.object({
+  full_name: fullName,
+  phone: phoneSchema,
+  phone2: optionalPhone,
+  password: passwordSchema,
+  password2: z.string(),
+}).refine((d) => d.password === d.password2, { path: ["password2"], message: "Паролҳо мувофиқ нестанд" });
+
+export const bodySchema = z.object({
+  age: num("Синну сол", 18, 80, { int: true }),
+  height_cm: num("Қад", 140, 220),
+  start_weight: num("Вазн", 40, 250),
+  goal_weight: num("Вазни мақсад", 40, 250),
+}).refine((d) => d.goal_weight < d.start_weight, {
+  path: ["goal_weight"], message: "Вазни мақсад бояд аз вазни ҳозира камтар бошад",
+});
+
+export const placeSchema = z.object({
+  city_id: num("Шаҳр", 1, 32767, { int: true }),
+  train_location: z.enum(["gym", "home"], { error: "Ҷои тренировкаро интихоб кунед" }),
+  gym_id: z.number().int().positive().nullable().optional(),
+  new_gym_name: z.string().trim().max(80, "Номи зал хеле дароз аст").optional(),
+  home_equipment: z.array(z.enum(["dumbbell", "band", "pullup_bar"])).default([]),
+}).superRefine((d, ctx) => {
+  if (d.train_location === "gym" && !d.gym_id && (!d.new_gym_name || d.new_gym_name.length < 2)) {
+    ctx.addIssue({ code: "custom", path: ["gym_id"], message: "Зали худро интихоб кунед ё номашро нависед" });
+  }
+});
+
+export const scheduleSchema = z.object({
+  level,
+  training_days: z.array(z.number().int().min(1).max(7)),
+  training_time: time,
+}).superRefine((d, ctx) => {
+  const need = suggestedDayCount(d.level as Level);
+  const uniq = new Set(d.training_days);
+  if (uniq.size !== d.training_days.length || uniq.size !== need) {
+    ctx.addIssue({ code: "custom", path: ["training_days"], message: `Барои ин сатҳ ${need} рӯзро интихоб кунед` });
+  }
+});
+
+export const healthSchema = z.object({
+  health_heart: z.boolean(),
+  health_bp: z.boolean(),
+  health_diabetes: z.boolean(),
+  health_joint: z.boolean(),
+  pain_areas: z.array(z.enum(["knee", "back", "shoulder"])).default([]),
+  health_notes: z.string().trim().max(1000, "Матн хеле дароз аст").optional(),
+}).superRefine((d, ctx) => {
+  if (d.health_joint && d.pain_areas.length === 0) {
+    ctx.addIssue({ code: "custom", path: ["pain_areas"], message: "Нишон диҳед, ки кадом ҷой дард мекунад" });
+  }
+});
+
+export const clientSignupSchema = z.object({
+  account: accountSchema,
+  body: bodySchema,
+  place: placeSchema,
+  schedule: scheduleSchema,
+  health: healthSchema,
+  consent,
+});
+export type ClientSignupInput = z.input<typeof clientSignupSchema>;
+
+export const trainerSignupSchema = z.object({
+  account: accountSchema,
+  city_id: num("Шаҳр", 1, 32767, { int: true }),
+  gym_id: z.number().int().positive().nullable().optional(),
+  new_gym_name: z.string().trim().max(80).optional(),
+  experience_years: num("Таҷриба", 0, 60, { int: true }),
+  bio: z.string().trim().max(1000, "Матн хеле дароз аст").optional(),
+  consent,
+});
+export type TrainerSignupInput = z.input<typeof trainerSignupSchema>;
+
+/** Хатогиҳоро ба { "body.age": "..." } табдил медиҳад */
+export function fieldErrors(error: z.ZodError): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = issue.path.join(".");
+    if (!out[key]) out[key] = issue.message;
+  }
+  return out;
+}

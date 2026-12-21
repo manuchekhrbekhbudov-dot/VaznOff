@@ -1,0 +1,98 @@
+/**
+ * Марҳилаҳо, баланд шудани сатҳ, ҳафтаи сабук ва тренировкаҳои гузаронидашуда (қисмҳои 6 ва 9).
+ * Функсияҳои тоза — барои санҷиш.
+ */
+import type { Level } from "../health";
+import { addDays, daysBetween, isoDow, STAGE_WEEKS } from "./plan";
+
+/** Рӯзҳои тренировка дар фосилаи [from, to] (ҳарду дохил) */
+export function scheduledDates(days: number[], from: string, to: string): string[] {
+  const out: string[] = [];
+  if (daysBetween(from, to) < 0) return out;
+  for (let d = from; daysBetween(d, to) >= 0; d = addDays(d, 1)) if (days.includes(isoDow(d))) out.push(d);
+  return out;
+}
+
+export type StageCheck = {
+  /** ба марҳилаи навбатӣ гузарад */
+  advance: boolean;
+  /** фоизи иҷро дар давраи санҷиш (0–100) ё null агар ҳанӯз барвақт бошад */
+  percent: number | null;
+  /** чанд рӯз то санҷиш монд */
+  daysLeft: number | null;
+};
+
+export const PASS_PERCENT = 80;
+
+/**
+ * Мизоҷ ба марҳилаи нав танҳо вақте мегузарад, ки 80% тренировкаҳои марҳилаи ҷориро иҷро карда бошад.
+ * Пас аз тамом шудани мӯҳлати марҳила (2 / 4 / 6 ҳафта) иҷро дар ҳамин миқдор ҳафтаҳои охир санҷида мешавад;
+ * агар кам бошад, марҳила давом мекунад ва санҷиш ҳар рӯз такрор мешавад.
+ */
+export function checkStage(opts: {
+  stage: number; stageStartedOn: string; today: string; days: number[]; doneDates: string[];
+}): StageCheck {
+  const weeks = STAGE_WEEKS[opts.stage];
+  if (!weeks) return { advance: false, percent: null, daysLeft: null };
+  const length = weeks * 7;
+  const elapsed = daysBetween(opts.stageStartedOn, opts.today);
+  const windowFrom = elapsed >= length ? addDays(opts.today, -length) : opts.stageStartedOn;
+  const windowTo = addDays(opts.today, -1);
+  const planned = scheduledDates(opts.days, windowFrom, windowTo);
+  const done = new Set(opts.doneDates);
+  const doneCount = planned.filter((d) => done.has(d)).length;
+  const percent = planned.length ? Math.round((doneCount / planned.length) * 100) : null;
+  if (elapsed < length) return { advance: false, percent, daysLeft: length - elapsed };
+  return { advance: percent !== null && percent >= PASS_PERCENT, percent, daysLeft: 0 };
+}
+
+/** Пас аз тамом кардани марҳилаи 2 → «миёна», пас аз марҳилаи 3 → «пешрафта» */
+export function levelOfferAfter(finishedStage: number, level: Level): Level | null {
+  if (finishedStage === 2 && level === "beginner") return "intermediate";
+  if (finishedStage === 3 && level !== "advanced") return "advanced";
+  return null;
+}
+
+/** Рӯзҳои пешниҳодшуда барои сатҳи нав: рӯзҳои ҳозира нигоҳ дошта, кам бошад — илова */
+export function adjustDays(current: number[], need: number, defaults: number[]): number[] {
+  const set = [...new Set(current)].sort((a, b) => a - b);
+  for (const d of [...defaults, 1, 2, 3, 4, 5, 6, 7]) {
+    if (set.length >= need) break;
+    if (!set.includes(d)) set.push(d);
+  }
+  return set.slice(0, need).sort((a, b) => a - b);
+}
+
+/**
+ * Пешниҳоди ҳафтаи сабук: агар 2 ҳафта ё зиёдтар тренировка набуд.
+ * lastDone — охирин тренировкаи иҷрошуда (ё санаи сабти ном, агар ҳеҷ набуд).
+ */
+export function shouldOfferDeload(opts: {
+  today: string; lastActivity: string; deloadUntil: string | null; offeredOn: string | null;
+}): boolean {
+  if (daysBetween(opts.lastActivity, opts.today) < 14) return false;
+  if (opts.deloadUntil && daysBetween(opts.today, opts.deloadUntil) >= 0) return false;
+  if (opts.offeredOn && daysBetween(opts.lastActivity, opts.offeredOn) >= 0) return false;
+  return true;
+}
+
+export type DayMark = "done" | "missed" | "today" | "planned" | "rest";
+
+/** Ҳафтаи ҷорӣ (душанбе–якшанбе) барои нишон додан */
+export function weekMarks(opts: {
+  today: string; days: number[]; doneDates: string[]; startDate: string;
+}): { date: string; dow: number; mark: DayMark }[] {
+  const monday = addDays(opts.today, 1 - isoDow(opts.today));
+  const done = new Set(opts.doneDates);
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(monday, i);
+    const dow = i + 1;
+    let mark: DayMark;
+    if (done.has(date)) mark = "done";
+    else if (!opts.days.includes(dow)) mark = "rest";
+    else if (date === opts.today) mark = "today";
+    else if (daysBetween(date, opts.today) > 0) mark = daysBetween(opts.startDate, date) >= 0 ? "missed" : "rest";
+    else mark = "planned";
+    return { date, dow, mark };
+  });
+}

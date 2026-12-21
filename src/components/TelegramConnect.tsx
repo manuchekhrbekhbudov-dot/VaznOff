@@ -1,0 +1,38 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Alert, Button } from "@/components/ui";
+import { createTelegramLink } from "@/app/actions/account";
+
+/** Тугмаи «Пайваст кардан ба Telegram»: пайванди якдафъаина (15 дақиқа) мекушояд */
+export function TelegramConnect({ linked }: { linked: boolean }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  if (linked) return <Alert tone="success">✅ Telegram пайваст аст. Ёдраскуниҳо ба Telegram меоянд.</Alert>;
+
+  return (
+    <div className="space-y-3">
+      {!url ? (
+        <Button disabled={pending} onClick={() => startTransition(async () => {
+          setError(null);
+          const r = await createTelegramLink();
+          if (r.ok && r.data?.url) {
+            setUrl(r.data.url);
+            window.open(r.data.url, "_blank", "noopener");
+          } else if (!r.ok) setError(r.error);
+        })}>
+          ✈️ Пайваст кардан ба Telegram
+        </Button>
+      ) : (
+        <Alert tone="info" title="Telegram кушода шуд">
+          <p>Дар бот тугмаи <b>Start</b>-ро пахш кунед, баъд рақами телефонро бо тугмаи «Фиристодани рақам» фиристед.</p>
+          <a href={url} target="_blank" rel="noopener" className="mt-2 inline-block font-semibold underline">Агар кушода нашуд — инро пахш кунед</a>
+          <p className="mt-1 text-xs">Пайванд 15 дақиқа ва танҳо як бор кор мекунад.</p>
+        </Alert>
+      )}
+      {error && <Alert tone="error">{error}</Alert>}
+    </div>
+  );
+}
