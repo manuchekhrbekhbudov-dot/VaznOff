@@ -101,6 +101,10 @@ export function MeasureGuide({ active, values, last, onPick }: {
         const s = shown(k);
         return (
           <g key={k} onClick={() => onPick(k)} className="cursor-pointer" data-measure={k}>
+            {/* майдони пахш барои ангушт: лента + хати ишора, ноаён */}
+            <path d={`M ${b.cx - b.rx - 4} ${b.cy} L ${b.cx + b.rx + 4} ${b.cy}`} transform={`rotate(${b.rot} ${b.cx} ${b.cy})`}
+              stroke="transparent" strokeWidth="16" strokeLinecap="round" />
+            <path d={`M ${edgeX} ${b.cy} L ${lineEnd} ${b.ly}`} stroke="transparent" strokeWidth="14" strokeLinecap="round" />
             <g transform={`rotate(${b.rot} ${b.cx} ${b.cy})`}>
               {/* пушт (нуқтачин) */}
               <path d={`M ${b.cx - b.rx} ${b.cy} A ${b.rx} ${ry} 0 0 1 ${b.cx + b.rx} ${b.cy}`} fill="none"
