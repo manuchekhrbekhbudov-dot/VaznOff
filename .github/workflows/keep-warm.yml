@@ -1,0 +1,25 @@
+# Сервери Vercel пас аз чанд дақиқаи бекорӣ "хоб" меравад ва кушодани аввал
+# 3–5 сония мегирад (cold start). Ин кор ҳар 5 дақиқа саҳифаҳои оммавиро
+# мекушояд, то сервер бедор монад. Ба база ва маълумоти корбарон даст намезанад.
+# Эзоҳ: GitHub баъзан вақти scheduled-ро чанд дақиқа дер мекунад.
+name: "Бедор нигоҳ доштани сайт"
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Кушодани саҳифаҳо
+        run: |
+          for path in / /login /signup; do
+            curl -s -o /dev/null --max-time 20 \
+              -w "$path  %{http_code}  %{time_starttransfer}s\n" \
+              "https://vaznoff.vercel.app$path" || true
+          done
