@@ -15,8 +15,7 @@ export function StartButton({ label = "Оғоз кардан", href }: { label?:
         const r = await startWorkout();
         if (!r.ok) { setError(r.error); return; }
         if (href) router.push(href);
-        router.refresh();
-      })}>{pending ? "Омода шуда истодааст…" : label}</Button>
+        })}>{pending ? "Омода шуда истодааст…" : label}</Button>
       {error && <Alert tone="error">{error}</Alert>}
     </div>
   );

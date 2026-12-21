@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Alert, Button } from "@/components/ui";
 import { answerDeload, answerLevelOffer, markNotificationRead } from "@/app/actions/training";
 import type { ActionResult } from "@/app/actions/account";
@@ -9,13 +8,11 @@ import type { ActionResult } from "@/app/actions/account";
 function TwoButtons({ yes, no, onYes, onNo }: {
   yes: string; no: string; onYes: () => Promise<ActionResult>; onNo: () => Promise<ActionResult>;
 }) {
-  const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<ActionResult>) => start(async () => {
     const r = await fn();
     setMsg(r.ok ? r.message ?? null : r.error);
-    router.refresh();
   });
   if (msg) return <p className="text-sm font-semibold">{msg}</p>;
   return (
@@ -45,7 +42,6 @@ export function DeloadOffer() {
 }
 
 export function NotificationItem({ id, title, body }: { id: number; title: string; body: string | null }) {
-  const router = useRouter();
   const [pending, start] = useTransition();
   return (
     <div className="flex items-start gap-3 rounded-2xl bg-surface p-3 ring-1 ring-line">
@@ -54,7 +50,7 @@ export function NotificationItem({ id, title, body }: { id: number; title: strin
         {body && <p className="text-sm text-fg-muted">{body}</p>}
       </div>
       <button type="button" disabled={pending} aria-label="Хондам"
-        onClick={() => start(async () => { await markNotificationRead(id); router.refresh(); })}
+        onClick={() => start(async () => { await markNotificationRead(id); })}
         className="min-h-11 min-w-11 rounded-xl text-fg-subtle ring-1 ring-line">✓</button>
     </div>
   );

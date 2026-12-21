@@ -112,7 +112,6 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
         return;
       }
       router.replace("/onboarding/telegram");
-      router.refresh();
     });
   }
 

@@ -42,3 +42,7 @@ export function todayDushanbe() {
   const dow = d.getUTCDay() === 0 ? 7 : d.getUTCDay();
   return { iso, dow };
 }
+
+/** loading.tsx аввал skeleton нишон медиҳад — то пайдо шудани мундариҷа интизор мешавем */
+export const settled = (p: Page) =>
+  p.waitForFunction(() => !document.querySelector("main .skeleton"), undefined, { timeout: 15000 }).catch(() => {});

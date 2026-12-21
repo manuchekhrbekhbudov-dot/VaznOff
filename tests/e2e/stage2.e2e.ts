@@ -6,7 +6,7 @@
 import { chromium, devices } from "playwright";
 import sharp from "sharp";
 import { writeFileSync } from "node:fs";
-import { BASE, admin, check, failed, login, logout, shot, todayDushanbe, userIdByPhone } from "./helpers";
+import { BASE, admin, check, failed, login, logout, settled, shot, todayDushanbe, userIdByPhone } from "./helpers";
 
 async function main() {
   const browser = await chromium.launch();
@@ -35,6 +35,7 @@ async function main() {
 
     await login(p, "900000001");
     await p.waitForURL(`${BASE}/home`);
+    await settled(p);
     check(await p.getByRole("button", { name: "Оғоз кардани тренировка" }).isVisible(), "/home: тренировкаи имрӯз ва тугмаи «Оғоз»");
     check(await p.getByText("Марҳилаи 2 «Асос»").isVisible(), "/home: марҳила нишон дода мешавад");
     await shot(p, "stage2-01-home");
@@ -42,6 +43,7 @@ async function main() {
     // Пешнамоиш
     await p.getByRole("link", { name: "Аввал нақшаро дидан" }).click();
     await p.waitForURL(`${BASE}/workout`);
+    await settled(p);
     for (const t of ["Гармкунӣ", "Машқҳо", "Кардиои сабук", "Кашиш"]) {
       check(await p.getByText(new RegExp(`^${t} · `)).first().isVisible(), `Қисм: ${t}`);
     }
@@ -107,6 +109,7 @@ async function main() {
     await p.getByRole("radio", { name: "Хеле" }).click();
     await p.getByRole("button", { name: "Нигоҳ доштан" }).click();
     await p.waitForURL(/\/home\?finished=1/);
+    await settled(p);
     check(await p.getByText(/Тренировкаи навбатӣ 20% кӯтоҳтар/).isVisible(), "«Хеле хаста» → тренировкаи навбатӣ 20% кӯтоҳтар");
     check(await p.getByText("Тренировкаи имрӯз иҷро шуд ✅").isVisible(), "/home: имрӯз иҷро шуд");
     const { data: done } = await admin.from("workouts").select("status, fatigue").eq("client_id", clientId).eq("workout_date", today).single();
@@ -115,26 +118,31 @@ async function main() {
 
     // Китобхона ва таърихи вазн
     await p.goto(`${BASE}/exercises/${slug}`);
+    await settled(p);
     check(await p.getByText("Вазнҳои шумо").isVisible(), "Саҳифаи машқ: таърихи вазнҳо");
     check(await p.getByText("Видео ва акс ҳоло нест — админ илова мекунад").isVisible(), "Видео холӣ — админ пур мекунад");
     await shot(p, "stage2-04-exercise");
     await p.goto(`${BASE}/exercises?g=legs`);
+    await settled(p);
     check((await p.locator("ul li").count()) >= 10, "Китобхона: филтри «Пой»");
 
     // Мизоҷ ба админ роҳ надорад
     await p.goto(`${BASE}/admin/exercises`);
+    await settled(p);
     check(!p.url().includes("/admin"), "Мизоҷ → /admin/exercises манъ");
 
     // Рӯзи истироҳат
     await admin.from("client_profiles").update({ training_days: [1, 2, 3, 4, 5, 6, 7].filter((d) => d !== dow).slice(0, 3) }).eq("user_id", clientId);
     await admin.from("workouts").delete().eq("client_id", clientId).eq("workout_date", today);
     await p.goto(`${BASE}/workout`);
+    await settled(p);
     check(await p.getByText("Имрӯз истироҳат — 30 дақиқа пиёдагардӣ тавсия мешавад").isVisible(), "Рӯзи истироҳат: пиёдагардӣ");
 
     // Ҳафтаи сабук пас аз 2 ҳафта
     await admin.from("client_profiles").update({ created_at: new Date(Date.now() - 20 * 86400000).toISOString() }).eq("user_id", clientId);
     await admin.from("workouts").delete().eq("client_id", clientId);
     await p.goto(`${BASE}/home`);
+    await settled(p);
     check(await p.getByText("Хуш омадед! Аз ҳафтаи сабук оғоз кунем?").isVisible(), "Пас аз 2 ҳафта: пешниҳоди ҳафтаи сабук");
     await p.getByRole("button", { name: "Ҳа, ҳафтаи сабук" }).click();
     await p.getByText(/Ҳафтаи сабук то .*20% камтар/).waitFor();
@@ -145,11 +153,14 @@ async function main() {
     // Админ: акси машқ
     await login(p, "900000003");
     await p.waitForURL(`${BASE}/admin`);
+    await settled(p);
     await p.getByRole("link", { name: /Китобхонаи машқҳо/ }).click();
     await p.waitForURL(`${BASE}/admin/exercises`);
+    await settled(p);
     await shot(p, "stage2-05-admin-exercises");
     await p.locator("ul li a").first().click();
     await p.waitForURL(/\/admin\/exercises\/\d+/);
+    await settled(p);
     const img = "/tmp/vaznoff-e2e.png";
     writeFileSync(img, await sharp({ create: { width: 1600, height: 1200, channels: 3, background: "#16a34a" } }).png().toBuffer());
     await p.locator("#ex-img-file").setInputFiles(img);

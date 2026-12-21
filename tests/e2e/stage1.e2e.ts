@@ -115,12 +115,15 @@ async function main() {
     // 4. Саҳифаи асосии мизоҷ
     await p.getByRole("link", { name: "Ҳоло не, баъдтар" }).click();
     await p.waitForURL(`${BASE}/home`);
+    // саҳифа аввал skeleton нишон медиҳад (loading.tsx) — то пайдо шудани мундариҷа интизор мешавем
+    await p.getByText("Пеш аз оғоз бо духтур маслиҳат кунед").waitFor({ timeout: 15000 }).catch(() => {});
     check(await p.getByText("Пеш аз оғоз бо духтур маслиҳат кунед").isVisible(), "/home: огоҳии духтур");
     check(await p.getByText(/Тахминан ба мақсад мерасед/).isVisible(), "/home: санаи тахминӣ");
     await shot(p, "stage1-05-client-home");
 
     // 5. Мизоҷ ба /admin роҳ надорад
     await p.goto(`${BASE}/admin`);
+    await p.waitForURL(`${BASE}/home`, { timeout: 15000 }).catch(() => {});
     check(p.url() === `${BASE}/home`, "Мизоҷ → /admin манъ (ба /home)");
 
     // 6. Профил: ном, сатҳ, рӯзи вазнкашӣ

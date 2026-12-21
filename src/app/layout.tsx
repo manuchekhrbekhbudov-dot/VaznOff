@@ -45,6 +45,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang={locale} data-theme="light" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* Пайвасти пешакӣ ба Supabase: воридшавӣ ва сабти ном тезтар оғоз мешаванд */}
+        {process.env.NEXT_PUBLIC_SUPABASE_URL && <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />}
       </head>
       <body className="flex min-h-dvh flex-col bg-canvas text-fg">
         <I18nProvider locale={locale} messages={mergeMessages(TG_MESSAGES, messages)}>

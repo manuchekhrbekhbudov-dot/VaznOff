@@ -220,3 +220,31 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Skeleton shimmer (танҳо transform) */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--muted);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+  animation: shimmer 1.4s var(--ease) infinite;
+}
+[data-theme="dark"] .skeleton::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+}
+@keyframes shimmer {
+  to { transform: translateX(100%); }
+}
+
+/* Пайдо шудани саҳифа: fade + slide 8px */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-page { animation: page-in 240ms var(--ease) both; }

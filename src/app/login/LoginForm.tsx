@@ -27,7 +27,6 @@ export function LoginForm({ notice }: { notice?: string }) {
         return;
       }
       router.replace("/app");
-      router.refresh();
     });
   }
 
