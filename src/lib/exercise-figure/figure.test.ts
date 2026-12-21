@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import fixture from "../training/__fixtures__/library.json";
+import { renderFigure, renderStatic } from "./model";
+import { FIGURES } from "./poses";
+
+const slugs = (fixture.exercises as { slug: string }[]).map((e) => e.slug);
+
+describe("расмҳои машқ", () => {
+  it("барои ҳар машқи китобхона расм ҳаст", () => {
+    expect(slugs.filter((s) => !FIGURES[s])).toEqual([]);
+  });
+
+  it("ҳар расм SVG-и дуруст аст (бе NaN, бо анимация ва варианти беҳаракат)", () => {
+    for (const [slug, fig] of Object.entries(FIGURES)) {
+      const moving = renderFigure(fig), still = renderStatic(fig);
+      for (const svg of [moving, still]) {
+        expect(svg, slug).toMatch(/^<svg viewBox="[-\d. ]+"/);
+        expect(svg, slug).not.toMatch(/NaN|Infinity|undefined/);
+      }
+      expect(still, slug).not.toContain("<animate");
+      if (!fig.hold) expect(moving, slug).toContain("<animate");
+    }
+  });
+
+  it("одамча аз замин поён намеравад ва дар кадр мемонад", () => {
+    for (const [slug, fig] of Object.entries(FIGURES)) {
+      const vb = renderFigure(fig).match(/viewBox="([-\d. ]+)"/)![1].split(" ").map(Number);
+      expect(vb[3], slug).toBeGreaterThan(60);
+      expect(vb[1] + vb[3], slug).toBeLessThanOrEqual(180);
+    }
+  });
+});

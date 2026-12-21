@@ -49,6 +49,8 @@ async function main() {
     }
     await p.getByRole("button", { name: "Оғоз кардан" }).click();
     await p.locator("[data-exercise]").first().waitFor();
+    const cards = await p.locator("[data-exercise]").count();
+    check((await p.getByRole("img", { name: /^Намунаи машқ: / }).count()) === cards, "Ҳар машқ расми намуна дорад");
     await shot(p, "stage2-02-workout");
 
     // Машқи аввал: Goblet squat бо гантел
@@ -120,7 +122,8 @@ async function main() {
     await p.goto(`${BASE}/exercises/${slug}`);
     await settled(p);
     check(await p.getByText("Вазнҳои шумо").isVisible(), "Саҳифаи машқ: таърихи вазнҳо");
-    check(await p.getByText("Видео ва акс ҳоло нест — админ илова мекунад").isVisible(), "Видео холӣ — админ пур мекунад");
+    check(await p.getByRole("img", { name: /^Намунаи машқ: / }).isVisible(), "Саҳифаи машқ: расми намунаи ҳаракат");
+    check(await p.getByText("Видео ҳоло нест — админ илова мекунад").isVisible(), "Видео холӣ — админ пур мекунад");
     await shot(p, "stage2-04-exercise");
     await p.goto(`${BASE}/exercises?g=legs`);
     await settled(p);

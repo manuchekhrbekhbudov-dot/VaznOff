@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Card, Choice } from "@/components/ui";
+import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 import type { PlanItem, PlanSection } from "@/lib/training/plan";
 import { weightWarning, WARNING_TEXT } from "@/lib/training/dumbbell";
 import { completeExercise, finishWorkout, setExerciseWeight, swapExercise } from "@/app/actions/training";
@@ -94,11 +96,14 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
   return (
     <div className={`space-y-3 rounded-2xl p-3 ring-1 ${done ? "bg-brand-soft ring-brand-line" : "bg-surface ring-line"}`} data-exercise={item.slug}>
       <div className="flex gap-3">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-center text-[11px] leading-tight text-fg-subtle">
+        <Link href={`/exercises/${item.slug}`} aria-label={`Чӣ тавр иҷро кардан: ${item.name}`}
+          className="flex h-18 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-center text-[11px] leading-tight text-fg-subtle ring-brand focus-visible:ring-2">
           {/* аксҳо аз захираи худи мо, ҳангоми бор кардан фишурда мешаванд */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {item.image_url ? <img src={item.image_url} alt="" className="h-full w-full object-cover" /> : "Акс ҳоло нест"}
-        </div>
+          {item.image_url ? <img src={item.image_url} alt="" className="h-full w-full object-cover" />
+            : hasExerciseFigure(item.slug) ? <ExerciseFigure slug={item.slug} label={`Намунаи машқ: ${item.name}`} className="h-full w-full bg-surface p-0.5" />
+            : "Акс ҳоло нест"}
+        </Link>
         <div className="min-w-0 flex-1">
           <p className="font-bold leading-snug">{done && "✅ "}{item.name}{item.name_alt && <span className="font-normal text-fg-subtle"> ({item.name_alt})</span>}</p>
           <p className="text-sm text-fg-muted">{itemLine({ ...item, weight_kg: weight }, section)}</p>
