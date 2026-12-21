@@ -59,7 +59,6 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
   item: PlanItem; section: PlanSection; workoutId: number; logged?: Logged[number]; subs: SubOption[];
   testWeek: boolean; onMessage: (m: { ok: boolean; text: string }) => void;
 }) {
-  const router = useRouter();
   const [pending, start] = useTransition();
   const [weight, setWeight] = useState<number | null>(item.weight_kg);
   const [confirmHeavy, setConfirmHeavy] = useState(false);
@@ -75,7 +74,6 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
     start(async () => {
       const r = await setExerciseWeight(workoutId, item.exercise_id, w);
       if (!r.ok) onMessage({ ok: false, text: r.error });
-      router.refresh();
     });
   };
   const changeWeight = (w: number) => {
@@ -91,7 +89,6 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
     const r = await completeExercise({ workoutId, exerciseId: item.exercise_id, weight, rating, failedTest });
     onMessage(r.ok ? { ok: true, text: `${item.name}: ${r.message}` } : { ok: false, text: r.error });
     setAsking(false);
-    router.refresh();
   });
 
   return (
@@ -179,8 +176,7 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
                     const r = await swapExercise(workoutId, item.exercise_id, s.id);
                     onMessage(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
                     setShowSubs(false);
-                    router.refresh();
-                  })}
+                                })}
                   className="min-h-11 rounded-xl bg-canvas px-3 text-left text-sm ring-1 ring-line">
                   {s.name}{s.pain && <span className="text-fg-subtle"> · ҳангоми дарди {s.pain}</span>}
                 </button>
