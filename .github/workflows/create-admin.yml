@@ -1,0 +1,35 @@
+# Сохтани админи аввал дар сайти зинда (як бор).
+# Ҳамаи маълумот танҳо аз GitHub Secrets гирифта мешавад, на аз майдонҳои форма,
+# то телефон ва парол дар саҳифаи оммавии Actions намоён нашаванд.
+# Пас аз муваффақият secret-и ADMIN_PASSWORD-ро нест кунед.
+name: "Сохтани админ"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ADMIN_PHONE: ${{ secrets.ADMIN_PHONE }}
+      ADMIN_NAME: ${{ secrets.ADMIN_NAME }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Насб
+        run: npm ci --no-audit --no-fund
+
+      - name: Сохтан
+        run: npx tsx scripts/create-admin.ts

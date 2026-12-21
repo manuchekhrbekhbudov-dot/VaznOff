@@ -1,0 +1,73 @@
+# Нусхаи эҳтиётии ҳаррӯзаи база (нақшҳо, сохтор, маълумот, аккаунтҳо).
+# Ҳар шаб соати 02:17 бо вақти Душанбе (21:17 UTC) ва дастӣ.
+# Нусха бо BACKUP_PASSPHRASE рамзгузорӣ мешавад (AES-256), чунки репозиторий
+# метавонад оммавӣ бошад. Бе парол ҳеҷ чиз бор намешавад.
+# Аксҳо (Storage) дар ин нусха нестанд — танҳо база. Ниг. docs/DEPLOY.md.
+name: "База: нусхаи эҳтиётӣ"
+
+on:
+  schedule:
+    - cron: "17 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DO_NOT_TRACK: "1"
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Санҷиши калидҳо
+        run: |
+          missing=0
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::Secret SUPABASE_DB_URL нест."; missing=1; }
+          [ ${#BACKUP_PASSPHRASE} -ge 16 ] || { echo "::error::Secret BACKUP_PASSPHRASE нест ё аз 16 аломат кӯтоҳ аст."; missing=1; }
+          exit $missing
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Насб
+        run: npm ci --no-audit --no-fund
+
+      - name: Гирифтани нусха
+        run: |
+          out="$RUNNER_TEMP/vaznoff-backup"
+          mkdir -p "$out"
+          npx supabase db dump --remote="$SUPABASE_DB_URL" --yes -f "$out/roles.sql" --role-only
+          npx supabase db dump --remote="$SUPABASE_DB_URL" --yes -f "$out/schema.sql"
+          npx supabase db dump --remote="$SUPABASE_DB_URL" --yes -f "$out/data.sql" --use-copy --data-only
+          ls -la "$out"
+
+      - name: Рамзгузорӣ
+        id: enc
+        run: |
+          name="vaznoff-db-$(TZ=Asia/Dushanbe date +%Y-%m-%d_%H%M)"
+          cd "$RUNNER_TEMP"
+          tar -czf "$name.tar.gz" vaznoff-backup
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+              --symmetric --cipher-algo AES256 -o "$name.tar.gz.gpg" "$name.tar.gz" 3<<<"$BACKUP_PASSPHRASE"
+          shred -u "$name.tar.gz" vaznoff-backup/*.sql
+          mkdir -p out && mv "$name.tar.gz.gpg" out/
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.enc.outputs.name }}
+          path: ${{ runner.temp }}/out/*.gpg
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0

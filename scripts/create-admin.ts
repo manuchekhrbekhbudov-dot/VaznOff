@@ -36,7 +36,8 @@ async function main() {
     app_metadata: { vaznoff_role: "admin" },
   });
   if (error) throw error;
-  console.log(`Админ сохта шуд: ${phone} (${data.user?.id})`);
+  // рақами пурра чоп намешавад: логи GitHub Actions метавонад оммавӣ бошад
+  console.log(`Админ сохта шуд: ${phone!.slice(0, 4)}•••••${phone!.slice(-2)} (${data.user?.id})`);
 }
 
 main().catch((e) => {

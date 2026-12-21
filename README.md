@@ -5,6 +5,8 @@
 
 **Технология:** Next.js 16 · Supabase (база, аккаунтҳо, захираи аксҳо) · Telegram Bot API · pg_cron · Vercel.
 
+**Ба интернет баровардан:** [docs/DEPLOY.md](docs/DEPLOY.md) — Supabase, Vercel, админ, нусхаи эҳтиётӣ.
+
 ## Ҳолати сохтан
 
 | Марҳила | Мундариҷа | Ҳолат |
