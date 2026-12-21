@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { currentYear } from "@/lib/health";
 import { normalizePhone, phoneToLoginEmail } from "@/lib/phone";
+import { checkSignup, type SignupMeta } from "@/lib/antispam";
 import { botUsername, sendTelegramMessage, telegramConfigured } from "@/lib/telegram";
 import {
   clientSignupSchema, fieldErrors, passwordSchema, trainerSignupSchema,
@@ -50,7 +51,9 @@ async function phoneTaken(admin: ReturnType<typeof createAdminClient>, phone: st
 }
 
 /** Сабти номи мизоҷ. Пас аз муваффақият браузер бо ҳамин парол ворид мешавад. */
-export async function signupClient(input: ClientSignupInput): Promise<ActionResult> {
+export async function signupClient(input: ClientSignupInput, meta?: SignupMeta): Promise<ActionResult> {
+  const spam = await checkSignup(meta);
+  if (spam) return { ok: false, error: spam };
   const parsed = clientSignupSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Лутфан хатоҳоро ислоҳ кунед", fields: fieldErrors(parsed.error) };
@@ -105,7 +108,9 @@ export async function signupClient(input: ClientSignupInput): Promise<ActionResu
 }
 
 /** Сабти номи тренер — бе интизори админ фавран тасдиқ мешавад (қарори соҳиби лоиҳа, 2026-12-21) */
-export async function signupTrainer(input: TrainerSignupInput): Promise<ActionResult> {
+export async function signupTrainer(input: TrainerSignupInput, meta?: SignupMeta): Promise<ActionResult> {
+  const spam = await checkSignup(meta);
+  if (spam) return { ok: false, error: spam };
   const parsed = trainerSignupSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Лутфан хатоҳоро ислоҳ кунед", fields: fieldErrors(parsed.error) };

@@ -21,7 +21,7 @@ export default async function AdminExercise({ params }: PageProps<"/admin/exerci
   }
   return (
     <div className="space-y-4">
-      <Link href="/admin/exercises" className="text-sm font-semibold text-brand-ink underline">← Ҳамаи машқҳо</Link>
+      <Link href="/admin/exercises" className="tap text-sm font-semibold text-brand-ink underline">← Ҳамаи машқҳо</Link>
       <h1 className="text-2xl font-extrabold">{row ? row.name_tj : "Машқи нав"}</h1>
       <ExerciseForm row={row} all={all ?? []} subs={subs} />
     </div>

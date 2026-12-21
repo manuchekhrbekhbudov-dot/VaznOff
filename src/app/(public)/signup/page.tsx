@@ -16,7 +16,7 @@ export default function SignupPage() {
         <span className="mt-1 block text-sm text-fg-muted">Бо мизоҷони худ кор мекунам ва гурӯҳ мекушоям</span>
       </Link>
       <p className="text-center text-sm text-fg-muted">
-        Аккаунт доред? <Link href="/login" prefetch className="font-semibold text-brand-ink underline">Ворид шавед</Link>
+        Аккаунт доред? <Link href="/login" prefetch className="tap font-semibold text-brand-ink underline">Ворид шавед</Link>
       </p>
     </div>
   );

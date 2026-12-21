@@ -87,7 +87,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
             ) : (
               <>
                 <StartButton label="Оғоз кардани тренировка" href="/workout" variant="white" />
-                <Link href="/workout" prefetch className="block text-center text-sm font-semibold text-white/85 underline underline-offset-4 hover:text-white">Аввал нақшаро дидан</Link>
+                <Link href="/workout" prefetch className="block py-2.5 text-center text-sm font-semibold text-white/85 underline underline-offset-4 hover:text-white">Аввал нақшаро дидан</Link>
               </>
             )}
           </>
@@ -126,7 +126,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
         {weeks && check.percent !== null && (
           <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{ width: `${Math.min(100, check.percent)}%` }} /></div>
         )}
-        <Link href="/exercises" className="inline-block font-semibold text-brand-ink underline">Китобхонаи машқҳо</Link>
+        <Link href="/exercises" className="tap font-semibold text-brand-ink underline">Китобхонаи машқҳо</Link>
       </Card>
 
       <Card>
@@ -170,7 +170,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
           <span className="icon-tile" aria-hidden="true">✈️</span>
           <div className="min-w-0 flex-1 space-y-1">
             <p className="font-semibold">Telegram-ро пайваст кунед, то ёдраскуниҳоро гиред</p>
-            <Link href="/onboarding/telegram" className="font-bold text-brand-ink underline underline-offset-4">Пайваст кардан →</Link>
+            <Link href="/onboarding/telegram" className="tap font-bold text-brand-ink underline underline-offset-4">Пайваст кардан →</Link>
           </div>
         </Card>
       )}

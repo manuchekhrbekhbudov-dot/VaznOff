@@ -68,7 +68,7 @@ export default async function TrainerGroupPage({ params }: PageProps<"/trainer/g
 
   return (
     <div className="space-y-5">
-      <Link href="/trainer" className="text-sm font-semibold text-fg-muted hover:text-fg">← Гурӯҳҳои ман</Link>
+      <Link href="/trainer" className="tap text-sm font-semibold text-fg-muted hover:text-fg">← Гурӯҳҳои ман</Link>
 
       <section className="hero-brand rise-in rounded-3xl p-5">
         <p className="muted-on-brand text-sm font-semibold">{g.archived_at ? "Гурӯҳ дар бойгонӣ" : "Гурӯҳ"}</p>

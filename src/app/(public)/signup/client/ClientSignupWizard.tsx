@@ -16,6 +16,7 @@ import {
   accountSchema, bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema,
 } from "@/lib/validation";
 import { signupClient } from "@/app/actions/account";
+import { useSignupMeta } from "@/components/Honeypot";
 import type { ZodError } from "zod";
 
 const STEPS = ["Аккаунт", "Бадан ва мақсад", "Ҷои тренировка", "Ҷадвал", "Саломатӣ", "Розигӣ"];
@@ -27,6 +28,7 @@ function prefixErrors(prefix: string, e: Errors): Errors {
 export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym[] }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
+  const spam = useSignupMeta();
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -94,7 +96,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     startTransition(async () => {
       const res = await signupClient({
         account, body, place: placePayload(), schedule, health: healthPayload(), consent: true,
-      } as Parameters<typeof signupClient>[0]);
+      } as Parameters<typeof signupClient>[0], spam.meta());
       if (!res.ok) {
         setFormError(res.error);
         if (res.fields) {
@@ -122,7 +124,8 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
   const currentBmi = h && w ? bmi(w, h) : null;
 
   return (
-    <div className="space-y-4">
+    <div className="relative space-y-4">
+      {spam.field}
       <div>
         <p className="text-sm font-semibold text-brand-ink">Қадами {step + 1} аз {STEPS.length}</p>
         <h1 className="text-2xl font-extrabold">{STEPS[step]}</h1>
@@ -158,7 +161,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       </div>
 
       <p className="text-center text-sm text-fg-muted">
-        Аккаунт доред? <Link href="/login" prefetch className="font-semibold text-brand-ink underline">Ворид шавед</Link>
+        Аккаунт доред? <Link href="/login" prefetch className="tap font-semibold text-brand-ink underline">Ворид шавед</Link>
       </p>
     </div>
   );

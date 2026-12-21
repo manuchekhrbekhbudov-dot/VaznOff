@@ -9,6 +9,7 @@ import { AccountSection, emptyAccount, type AccountState } from "@/components/cl
 import type { City, Errors, Gym } from "@/components/client-form/sections";
 import { createClient } from "@/lib/supabase/client";
 import { signupTrainer } from "@/app/actions/account";
+import { useSignupMeta } from "@/components/Honeypot";
 
 export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[] }) {
   const router = useRouter();
@@ -23,6 +24,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const cityGyms = gyms.filter((g) => g.city_id === cityId);
+  const spam = useSignupMeta();
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,7 +33,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
       const res = await signupTrainer({
         account, city_id: cityId ?? "", gym_id: gymId, new_gym_name: gymId ? undefined : newGym || undefined,
         experience_years: experience, bio, consent: consent as true,
-      });
+      }, spam.meta());
       if (!res.ok) {
         setFormError(res.error);
         setErrors(res.fields ?? {});
@@ -44,7 +46,8 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="relative space-y-4" noValidate>
+      {spam.field}
       <h1 className="text-2xl font-extrabold">Сабти номи тренер</h1>
       <Alert tone="info">Пас аз сабти ном шумо фавран кор оғоз мекунед: гурӯҳ кушоед ва рамзи онро ба мизоҷон диҳед.</Alert>
       <Card><AccountSection value={account} onChange={setAccount} errors={errors} /></Card>
@@ -82,7 +85,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
       {formError && <Alert tone="error">{formError}</Alert>}
       <Button type="submit" disabled={pending}>{pending ? "Сабт шуда истодааст…" : "Сабти ном"}</Button>
       <p className="text-center text-sm text-fg-muted">
-        Аккаунт доред? <Link href="/login" prefetch className="font-semibold text-brand-ink underline">Ворид шавед</Link>
+        Аккаунт доред? <Link href="/login" prefetch className="tap font-semibold text-brand-ink underline">Ворид шавед</Link>
       </p>
     </form>
   );

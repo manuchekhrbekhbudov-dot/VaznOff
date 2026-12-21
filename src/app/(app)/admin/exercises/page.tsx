@@ -16,7 +16,7 @@ export default async function AdminExercises() {
   const noMedia = list.filter((e) => e.active && !e.video_url && !e.image_url).length;
   return (
     <div className="space-y-4">
-      <Link href="/admin" className="text-sm font-semibold text-brand-ink underline">← Панели админ</Link>
+      <Link href="/admin" className="tap text-sm font-semibold text-brand-ink underline">← Панели админ</Link>
       <div className="flex items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold">Машқҳо</h1>

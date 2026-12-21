@@ -51,8 +51,8 @@ export function LoginForm() {
         <Button type="submit" disabled={pending}>{pending ? "Санҷида истодааст…" : "Ворид шудан"}</Button>
       </Card>
       <div className="flex flex-col items-center gap-2 text-sm">
-        <Link href="/forgot-password" className="font-semibold text-brand-ink underline">Паролро фаромӯш кардед?</Link>
-        <span className="text-fg-muted">Аккаунт надоред? <Link href="/signup" prefetch className="font-semibold text-brand-ink underline">Сабти ном</Link></span>
+        <Link href="/forgot-password" className="tap font-semibold text-brand-ink underline">Паролро фаромӯш кардед?</Link>
+        <span className="text-fg-muted">Аккаунт надоред? <Link href="/signup" prefetch className="tap font-semibold text-brand-ink underline">Сабти ном</Link></span>
       </div>
     </form>
   );

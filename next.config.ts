@@ -1,9 +1,56 @@
 import type { NextConfig } from "next";
 
+/** Суроғаи Supabase (барои CSP): маҳаллӣ http://127.0.0.1:54321, дар сайти зинда https://<ref>.supabase.co */
+function supabaseOrigins(): string {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!raw) return "";
+  try {
+    const u = new URL(raw);
+    const ws = `${u.protocol === "https:" ? "wss" : "ws"}://${u.host}`;
+    return `${u.origin} ${ws}`;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Сарлавҳаҳои ҳимоявӣ барои ҳамаи саҳифаҳо:
+ * - сайти дигар VaznOff-ро дар дохили худ (iframe) кушода наметавонад (clickjacking);
+ * - браузер навъи файлро «тахмин» намекунад; суроғаи пурра ба сайтҳои дигар намеравад;
+ * - CSP: скрипт ва пайвастҳо танҳо аз худи сайт ва Supabase.
+ * 'unsafe-inline' барои скриптҳо лозим аст: Next.js ва скрипти мавзӯи торик дар <head> дохилӣ мебошанд.
+ */
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' ${supabaseOrigins()}`.trim(),
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Ҳамаи саҳифаҳо шахсӣ ва динамикӣ мебошанд — Cache Components ҳоло лозим нест (ниг. docs/DECISIONS.md)
   cacheComponents: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   turbopack: {
     rules: {
       "*.css": {
