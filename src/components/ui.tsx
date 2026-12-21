@@ -14,11 +14,11 @@ export function Button({
       className={cx(
         "inline-flex min-h-12 items-center justify-center rounded-2xl px-5 text-base font-semibold transition",
         !/(^|\s)w-/.test(className ?? "") && "w-full",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:opacity-50",
-        variant === "primary" && "bg-green-600 text-white active:bg-green-700",
-        variant === "secondary" && "bg-white text-slate-900 ring-1 ring-slate-300 active:bg-slate-100",
-        variant === "danger" && "bg-red-600 text-white active:bg-red-700",
-        variant === "ghost" && "text-green-700 underline-offset-4 hover:underline",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50",
+        variant === "primary" && "bg-brand text-white active:bg-brand-strong",
+        variant === "secondary" && "bg-surface text-fg ring-1 ring-line-strong active:bg-muted",
+        variant === "danger" && "bg-danger text-white active:bg-danger-strong",
+        variant === "ghost" && "text-brand-ink underline-offset-4 hover:underline",
         className,
       )}
     />
@@ -30,24 +30,24 @@ export function Field({ label, hint, error, children, htmlFor }: {
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-sm font-semibold text-slate-800">{label}</label>
+      <label htmlFor={htmlFor} className="block text-sm font-semibold text-fg">{label}</label>
       {children}
-      {hint && !error && <p className="text-xs text-slate-500">{hint}</p>}
-      {error && <p role="alert" className="text-sm font-medium text-red-600">{error}</p>}
+      {hint && !error && <p className="text-xs text-fg-subtle">{hint}</p>}
+      {error && <p role="alert" className="text-sm font-medium text-danger-ink">{error}</p>}
     </div>
   );
 }
 
 const inputCls =
-  "block min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 " +
-  "placeholder:text-slate-400 focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-600/30";
+  "block min-h-12 w-full rounded-xl border border-line-strong bg-surface px-4 text-base text-fg " +
+  "placeholder:text-fg-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
 
 export function Input({ invalid, className, ...props }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
-  return <input {...props} aria-invalid={invalid || undefined} className={cx(inputCls, invalid && "border-red-500", className)} />;
+  return <input {...props} aria-invalid={invalid || undefined} className={cx(inputCls, invalid && "border-danger", className)} />;
 }
 
 export function Select({ invalid, className, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }) {
-  return <select {...props} aria-invalid={invalid || undefined} className={cx(inputCls, "pr-8", invalid && "border-red-500", className)} />;
+  return <select {...props} aria-invalid={invalid || undefined} className={cx(inputCls, "pr-8", invalid && "border-danger", className)} />;
 }
 
 export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -57,9 +57,9 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 /** Телефон: +992 собит, 9 рақам */
 export function PhoneInput({ invalid, ...props }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   return (
-    <div className={cx("flex min-h-12 items-center rounded-xl border bg-white focus-within:border-green-600 focus-within:ring-2 focus-within:ring-green-600/30",
-      invalid ? "border-red-500" : "border-slate-300")}>
-      <span className="pl-4 pr-2 text-base font-medium text-slate-500">+992</span>
+    <div className={cx("flex min-h-12 items-center rounded-xl border bg-surface focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/30",
+      invalid ? "border-danger" : "border-line-strong")}>
+      <span className="pl-4 pr-2 text-base font-medium text-fg-subtle">+992</span>
       <input
         {...props}
         type="tel"
@@ -75,17 +75,17 @@ export function PhoneInput({ invalid, ...props }: InputHTMLAttributes<HTMLInputE
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cx("rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200", className)}>{children}</section>;
+  return <section className={cx("rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line", className)}>{children}</section>;
 }
 
 export function Alert({ tone = "info", title, children }: {
   tone?: "info" | "warn" | "error" | "success"; title?: string; children?: ReactNode;
 }) {
   const cls = {
-    info: "bg-sky-50 text-sky-900 ring-sky-200",
-    warn: "bg-amber-50 text-amber-900 ring-amber-200",
-    error: "bg-red-50 text-red-900 ring-red-200",
-    success: "bg-green-50 text-green-900 ring-green-200",
+    info: "bg-info-soft text-info-ink ring-info-line",
+    warn: "bg-warn-soft text-warn-ink ring-warn-line",
+    error: "bg-danger-soft text-danger-ink ring-danger-line",
+    success: "bg-brand-soft text-brand-ink ring-brand-line",
   }[tone];
   return (
     <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-2xl p-4 text-sm ring-1", cls)}>
@@ -118,14 +118,14 @@ export function Choice<T extends string | number>({ options, value, onChange, mu
           onClick={() => onChange(o.value)}
           className={cx(
             "min-h-12 rounded-xl border px-2 py-2 text-center text-sm font-semibold transition",
-            "focus-visible:outline-2 focus-visible:outline-green-600",
+            "focus-visible:outline-2 focus-visible:outline-brand",
             selected(o.value)
-              ? "border-green-600 bg-green-50 text-green-800 ring-1 ring-green-600"
-              : "border-slate-300 bg-white text-slate-800",
+              ? "border-brand bg-brand-soft text-brand-ink ring-1 ring-brand"
+              : "border-line-strong bg-surface text-fg",
           )}
         >
           {o.label}
-          {o.sub && <span className="mt-0.5 block text-xs font-normal text-slate-500">{o.sub}</span>}
+          {o.sub && <span className="mt-0.5 block text-xs font-normal text-fg-subtle">{o.sub}</span>}
         </button>
       ))}
     </div>

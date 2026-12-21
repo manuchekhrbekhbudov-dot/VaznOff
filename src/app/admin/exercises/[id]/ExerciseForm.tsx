@@ -174,7 +174,7 @@ export function ExerciseForm({ row, all, subs }: {
             <input id="ex-vid-file" type="file" accept="video/mp4,video/webm" className="block w-full text-sm"
               onChange={(e) => e.target.files?.[0] && start(() => upload(e.target.files![0], "video"))} />
           </Field>
-          {pending && <p className="text-sm text-slate-600">Бор шуда истодааст…</p>}
+          {pending && <p className="text-sm text-fg-muted">Бор шуда истодааст…</p>}
           {mediaMsg && <Alert tone={mediaMsg.ok ? "success" : "error"}>{mediaMsg.text}</Alert>}
         </Card>
       )}
@@ -184,9 +184,9 @@ export function ExerciseForm({ row, all, subs }: {
           <h2 className="text-lg font-bold">Машқҳои ивазкунанда</h2>
           <ul className="space-y-2">
             {subs.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-2">
-                <span className="text-sm">{names.get(s.substitute_id)} <span className="text-slate-500">· {s.pain ? `дарди ${PAIN_LABEL[s.pain].toLowerCase()}` : "умумӣ"}</span></span>
-                <button type="button" className="min-h-11 px-3 text-sm font-semibold text-red-700"
+              <li key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-canvas p-2">
+                <span className="text-sm">{names.get(s.substitute_id)} <span className="text-fg-subtle">· {s.pain ? `дарди ${PAIN_LABEL[s.pain].toLowerCase()}` : "умумӣ"}</span></span>
+                <button type="button" className="min-h-11 px-3 text-sm font-semibold text-danger-ink"
                   onClick={() => start(async () => { await removeSubstitute(s.id); router.refresh(); })}>Нест</button>
               </li>
             ))}
@@ -225,7 +225,7 @@ export function ExerciseForm({ row, all, subs }: {
               <Button variant="secondary" className="w-auto flex-1" onClick={() => setConfirmDelete(false)}>Бекор</Button>
             </div>
           )}
-          <p className="text-xs text-slate-500">Агар мизоҷон ин машқро иҷро карда бошанд, машқ танҳо пинҳон мешавад.</p>
+          <p className="text-xs text-fg-subtle">Агар мизоҷон ин машқро иҷро карда бошанд, машқ танҳо пинҳон мешавад.</p>
         </Card>
       )}
     </div>

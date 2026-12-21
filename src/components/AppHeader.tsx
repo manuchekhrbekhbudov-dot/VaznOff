@@ -1,29 +1,34 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { getCurrentUser, homePathFor } from "@/lib/auth";
+import { getT } from "@/i18n/server";
+import { HeaderShell, DesktopNav } from "./HeaderShell";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ThemeToggle } from "./ThemeToggle";
 
 export async function AppHeader() {
-  const user = await getCurrentUser();
+  const [user, t] = await Promise.all([getCurrentUser(), getT()]);
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-xl items-center justify-between px-4">
-        <Link href={user ? homePathFor(user.role) : "/"} className="rounded-lg focus-visible:outline-2 focus-visible:outline-green-600">
-          <Logo size={32} />
-        </Link>
-        <nav className="flex items-center gap-1 text-sm font-semibold">
-          {user ? (
-            <>
-              <Link href={homePathFor(user.role)} className="rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-100">Асосӣ</Link>
-              <Link href="/profile" className="rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-100">Профил</Link>
-            </>
-          ) : (
-            <>
-              <Link href="/login" className="rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-100">Ворид</Link>
-              <Link href="/signup" className="rounded-xl bg-green-600 px-3 py-2 text-white hover:bg-green-700">Сабти ном</Link>
-            </>
-          )}
-        </nav>
+    <HeaderShell>
+      <Link href={user ? homePathFor(user.role) : "/"} aria-label="VaznOff"
+        className="shrink-0 origin-left rounded-sm transition-transform duration-300 ease-premium group-data-[scrolled]/header:scale-90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        <Logo size={32} />
+      </Link>
+      {user && <DesktopNav role={user.role} />}
+      <div className="ml-auto flex items-center gap-0.5">
+        <LanguageSwitcher />
+        <ThemeToggle />
+        {!user && (
+          <>
+            <Link href="/login" className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-sm font-semibold text-fg-muted transition hover:bg-muted hover:text-fg sm:flex">
+              {t("common.login")}
+            </Link>
+            <Link href="/signup" className="ml-1 hidden h-11 items-center whitespace-nowrap rounded-full bg-brand min-[420px]:flex px-4 text-sm font-semibold text-white shadow-1 transition duration-150 ease-premium hover:bg-brand-strong active:scale-[0.97]">
+              {t("common.signup")}
+            </Link>
+          </>
+        )}
       </div>
-    </header>
+    </HeaderShell>
   );
 }

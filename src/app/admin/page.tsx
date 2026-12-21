@@ -21,20 +21,20 @@ export default async function AdminHome() {
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold">Панели админ</h1>
       <div className="grid grid-cols-2 gap-3">
-        <Card><p className="text-sm text-slate-500">Мизоҷон</p><p className="text-3xl font-extrabold">{clients ?? 0}</p></Card>
-        <Card><p className="text-sm text-slate-500">Тренерҳо</p><p className="text-3xl font-extrabold">{trainers ?? 0}</p></Card>
+        <Card><p className="text-sm text-fg-subtle">Мизоҷон</p><p className="text-3xl font-extrabold">{clients ?? 0}</p></Card>
+        <Card><p className="text-sm text-fg-subtle">Тренерҳо</p><p className="text-3xl font-extrabold">{trainers ?? 0}</p></Card>
       </div>
 
       <Card className="space-y-3">
         <h2 className="text-lg font-bold">Тренерҳои нав ({pending?.length ?? 0})</h2>
-        {(pending ?? []).length === 0 && <p className="text-sm text-slate-500">Дархости нав нест.</p>}
+        {(pending ?? []).length === 0 && <p className="text-sm text-fg-subtle">Дархости нав нест.</p>}
         {(pending ?? []).map((t) => (
-          <div key={t.user_id} className="space-y-2 rounded-2xl bg-slate-50 p-3">
+          <div key={t.user_id} className="space-y-2 rounded-2xl bg-canvas p-3">
             <p className="font-semibold">{t.profile.full_name}</p>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-fg-muted">
               {formatPhone(t.profile.phone)} · {t.city?.name ?? "—"}{t.gym?.name ? ` · ${t.gym.name}` : ""} · таҷриба {t.experience_years} сол
             </p>
-            {t.bio && <p className="text-sm text-slate-600">{t.bio}</p>}
+            {t.bio && <p className="text-sm text-fg-muted">{t.bio}</p>}
             <TrainerApproval id={t.user_id} />
           </div>
         ))}
@@ -42,11 +42,11 @@ export default async function AdminHome() {
 
       <Card className="space-y-3">
         <h2 className="text-lg font-bold">Аз нав муқаррар кардани парол</h2>
-        <p className="text-sm text-slate-600">Барои корбароне, ки Telegram-ро пайваст накардаанд.</p>
+        <p className="text-sm text-fg-muted">Барои корбароне, ки Telegram-ро пайваст накардаанд.</p>
         <ResetPasswordForm />
       </Card>
 
-      <Link href="/admin/exercises" className="flex min-h-12 items-center justify-between rounded-2xl bg-white px-4 font-semibold ring-1 ring-slate-200">
+      <Link href="/admin/exercises" className="flex min-h-12 items-center justify-between rounded-2xl bg-surface px-4 font-semibold ring-1 ring-line">
         <span>🏋️ Китобхонаи машқҳо: видео, акс, ивазкунандаҳо</span><span aria-hidden="true">›</span>
       </Link>
 

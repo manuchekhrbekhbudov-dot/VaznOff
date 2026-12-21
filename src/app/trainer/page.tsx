@@ -24,11 +24,11 @@ export default async function TrainerHome() {
         <Alert tone="warn" title="Интизори тасдиқи админ">То тасдиқ шумо дар рӯйхати тренерҳо намоён нестед.</Alert>
       )}
       <Card className="space-y-2">
-        <p className="text-sm text-slate-600">Рамзи даъвати шумо</p>
+        <p className="text-sm text-fg-muted">Рамзи даъвати шумо</p>
         <p className="text-3xl font-extrabold tracking-widest">{tp?.invite_code}</p>
-        <p className="text-sm text-slate-600">Ин рамзро ба мизоҷон диҳед: дар профили худ «Тренер дорам» → рамзро ворид мекунанд.</p>
+        <p className="text-sm text-fg-muted">Ин рамзро ба мизоҷон диҳед: дар профили худ «Тренер дорам» → рамзро ворид мекунанд.</p>
       </Card>
-      <Card className="text-sm text-slate-700">
+      <Card className="text-sm text-fg-muted">
         <p>{tp?.city?.name ?? "Шаҳр нишон дода нашудааст"}{tp?.gym?.name ? ` · ${tp.gym.name}` : ""} · таҷриба {tp?.experience_years} сол</p>
       </Card>
       <Alert tone="info">Рӯйхати мизоҷон, шаблонҳо ва тақвим дар марҳилаи 5 илова мешаванд.</Alert>

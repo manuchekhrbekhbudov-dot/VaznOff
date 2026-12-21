@@ -1,0 +1,41 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+import { siteUrl, telegramConfigured, tgApi, webhookSecret } from "@/lib/telegram";
+import { deliverPendingNotifications } from "@/lib/telegram-bot";
+
+export const maxDuration = 30;
+
+/**
+ * Ҳар 5 дақиқа pg_cron (функсияи cron_tick дар база) ин ҷоро даъват мекунад.
+ * Калиди махфӣ дар Supabase Vault аст; сайт онро бо cron_secret_ok() месанҷад.
+ */
+export async function POST(request: Request) {
+  const got = request.headers.get("x-cron-secret") ?? "";
+  if (got.length < 32) return new Response("forbidden", { status: 403 });
+  const admin = createAdminClient();
+  const { data: ok } = await admin.rpc("cron_secret_ok", { p_secret: got });
+  if (!ok) return new Response("forbidden", { status: 403 });
+
+  if (!telegramConfigured()) return Response.json({ telegram: "not configured" });
+
+  // Webhook-и бот: агар суроға дигар бошад, худкор насб мекунем
+  const want = `${siteUrl()}/api/telegram/webhook`;
+  const info = await tgApi<{ url: string }>("getWebhookInfo", {});
+  let webhook = "ok";
+  if (info.ok && info.result?.url !== want) {
+    const set = await tgApi("setWebhook", {
+      url: want, secret_token: webhookSecret(), allowed_updates: ["message"], drop_pending_updates: false,
+    });
+    webhook = set.ok ? "set" : `error: ${set.description ?? "unknown"}`;
+    if (set.ok) {
+      await tgApi("setMyCommands", {
+        commands: [
+          { command: "start", description: "Оғоз" },
+          { command: "stop", description: "Қатъ кардани пайванд" },
+        ],
+      });
+    }
+  } else if (!info.ok) webhook = `error: ${info.description ?? "unknown"}`;
+
+  const delivered = await deliverPendingNotifications();
+  return Response.json({ webhook, ...delivered });
+}

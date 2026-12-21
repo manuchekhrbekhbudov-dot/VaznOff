@@ -29,16 +29,16 @@ function Timer({ seconds, label, compact }: { seconds: number; label: string; co
   }, [running]);
   const done = left === 0;
   return (
-    <div className={`flex items-center gap-2 ${compact ? "" : "rounded-2xl bg-slate-50 p-2"}`}>
-      <span className={`min-w-16 text-center font-mono text-lg font-bold tabular-nums ${done ? "text-green-700" : ""}`} aria-live="polite">
+    <div className={`flex items-center gap-2 ${compact ? "" : "rounded-2xl bg-canvas p-2"}`}>
+      <span className={`min-w-16 text-center font-mono text-lg font-bold tabular-nums ${done ? "text-brand-ink" : ""}`} aria-live="polite">
         {done ? "✓ Тамом" : mmss(left)}
       </span>
       <button type="button" onClick={() => (done ? (setLeft(seconds), setRunning(true)) : setRunning(!running))}
-        className="min-h-11 rounded-xl bg-white px-3 text-sm font-semibold ring-1 ring-slate-300">
+        className="min-h-11 rounded-xl bg-surface px-3 text-sm font-semibold ring-1 ring-line-strong">
         {running ? "Ист" : done ? "Аз нав" : label}
       </button>
       {!running && left !== seconds && !done && (
-        <button type="button" onClick={() => setLeft(seconds)} className="min-h-11 px-2 text-sm text-slate-500 underline">Аз нав</button>
+        <button type="button" onClick={() => setLeft(seconds)} className="min-h-11 px-2 text-sm text-fg-subtle underline">Аз нав</button>
       )}
     </div>
   );
@@ -95,17 +95,17 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
   });
 
   return (
-    <div className={`space-y-3 rounded-2xl p-3 ring-1 ${done ? "bg-green-50 ring-green-200" : "bg-white ring-slate-200"}`} data-exercise={item.slug}>
+    <div className={`space-y-3 rounded-2xl p-3 ring-1 ${done ? "bg-brand-soft ring-brand-line" : "bg-surface ring-line"}`} data-exercise={item.slug}>
       <div className="flex gap-3">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-center text-[11px] leading-tight text-slate-500">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-center text-[11px] leading-tight text-fg-subtle">
           {/* аксҳо аз захираи худи мо, ҳангоми бор кардан фишурда мешаванд */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {item.image_url ? <img src={item.image_url} alt="" className="h-full w-full object-cover" /> : "Акс ҳоло нест"}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-bold leading-snug">{done && "✅ "}{item.name}{item.name_alt && <span className="font-normal text-slate-500"> ({item.name_alt})</span>}</p>
-          <p className="text-sm text-slate-700">{itemLine({ ...item, weight_kg: weight }, section)}</p>
-          {item.replaced_from && <p className="text-xs text-amber-700">Ба ҷои «{item.replaced_from}»</p>}
+          <p className="font-bold leading-snug">{done && "✅ "}{item.name}{item.name_alt && <span className="font-normal text-fg-subtle"> ({item.name_alt})</span>}</p>
+          <p className="text-sm text-fg-muted">{itemLine({ ...item, weight_kg: weight }, section)}</p>
+          {item.replaced_from && <p className="text-xs text-warn-ink">Ба ҷои «{item.replaced_from}»</p>}
         </div>
       </div>
       {item.video_url && (
@@ -117,18 +117,18 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
           <div className="flex items-center gap-2">
             <button type="button" aria-label="Вазнро кам кардан" disabled={pending}
               onClick={() => changeWeight((weight ?? item.range?.min ?? 10) - 1)}
-              className="min-h-11 min-w-11 rounded-xl bg-white text-xl font-bold ring-1 ring-slate-300">−</button>
+              className="min-h-11 min-w-11 rounded-xl bg-surface text-xl font-bold ring-1 ring-line-strong">−</button>
             <input type="number" inputMode="decimal" step="0.5" min={1} max={150} aria-label={`Вазн барои ${item.name}`}
               value={weight ?? ""} placeholder="кг"
               onChange={(e) => setWeight(e.target.value === "" ? null : Number(e.target.value))}
               onBlur={(e) => e.target.value !== "" && changeWeight(Number(e.target.value))}
-              className="min-h-11 w-20 rounded-xl border border-slate-300 text-center text-base font-bold" />
+              className="min-h-11 w-20 rounded-xl border border-line-strong text-center text-base font-bold" />
             <button type="button" aria-label="Вазнро зиёд кардан" disabled={pending}
               onClick={() => changeWeight((weight ?? item.range?.min ?? 10) + 1)}
-              className="min-h-11 min-w-11 rounded-xl bg-white text-xl font-bold ring-1 ring-slate-300">+</button>
-            <span className="text-sm text-slate-600">кг{item.dumbbell ? " (ҳар даст)" : ""}</span>
+              className="min-h-11 min-w-11 rounded-xl bg-surface text-xl font-bold ring-1 ring-line-strong">+</button>
+            <span className="text-sm text-fg-muted">кг{item.dumbbell ? " (ҳар даст)" : ""}</span>
           </div>
-          {item.range && <p className="text-xs text-slate-500">Тавсия барои шумо: {item.range.min}–{item.range.max} кг</p>}
+          {item.range && <p className="text-xs text-fg-subtle">Тавсия барои шумо: {item.range.min}–{item.range.max} кг</p>}
           {confirmHeavy && weight != null && (
             <Alert tone="warn" title={WARNING_TEXT.too_heavy}>
               <div className="mt-2 flex gap-2">
@@ -137,12 +137,12 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
               </div>
             </Alert>
           )}
-          {!confirmHeavy && warn === "above_norm" && <p className="text-sm font-semibold text-amber-700">{WARNING_TEXT.above_norm}</p>}
+          {!confirmHeavy && warn === "above_norm" && <p className="text-sm font-semibold text-warn-ink">{WARNING_TEXT.above_norm}</p>}
         </div>
       )}
 
       {done ? (
-        <p className="text-sm font-semibold text-green-700">Иҷро шуд{logged?.weight ? ` · ${logged.weight} кг` : ""}</p>
+        <p className="text-sm font-semibold text-brand-ink">Иҷро шуд{logged?.weight ? ` · ${logged.weight} кг` : ""}</p>
       ) : asking ? (
         <div className="space-y-2">
           <p className="font-semibold">Чӣ хел буд?</p>
@@ -155,7 +155,7 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
           <div className="grid grid-cols-3 gap-2">
             {([["easy", "Осон"], ["ok", "Мӯътадил"], ["hard", "Душвор"]] as const).map(([v, l]) => (
               <button key={v} type="button" disabled={pending} onClick={() => complete(v)}
-                className="min-h-12 rounded-xl bg-white font-semibold ring-1 ring-slate-300 active:bg-green-50">{l}</button>
+                className="min-h-12 rounded-xl bg-surface font-semibold ring-1 ring-line-strong active:bg-brand-soft">{l}</button>
             ))}
           </div>
         </div>
@@ -168,7 +168,7 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
 
       {!done && subs.length > 0 && (
         <div>
-          <button type="button" onClick={() => setShowSubs(!showSubs)} className="min-h-11 text-sm font-semibold text-slate-600 underline">
+          <button type="button" onClick={() => setShowSubs(!showSubs)} className="min-h-11 text-sm font-semibold text-fg-muted underline">
             {showSubs ? "Пӯшидан" : "Иваз кардан (дард ё асбоб нест)"}
           </button>
           {showSubs && (
@@ -181,8 +181,8 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
                     setShowSubs(false);
                     router.refresh();
                   })}
-                  className="min-h-11 rounded-xl bg-slate-50 px-3 text-left text-sm ring-1 ring-slate-200">
-                  {s.name}{s.pain && <span className="text-slate-500"> · ҳангоми дарди {s.pain}</span>}
+                  className="min-h-11 rounded-xl bg-canvas px-3 text-left text-sm ring-1 ring-line">
+                  {s.name}{s.pain && <span className="text-fg-subtle"> · ҳангоми дарди {s.pain}</span>}
                 </button>
               ))}
             </div>
@@ -206,13 +206,13 @@ export function WorkoutView({ workoutId, sections, logged, subs, testWeek }: {
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-14 z-10 -mx-4 bg-slate-50/95 px-4 py-2 backdrop-blur">
+      <div className="sticky top-14 z-10 -mx-4 bg-canvas/95 px-4 py-2 backdrop-blur">
         <div className="flex items-center justify-between text-sm font-semibold">
           <span>Иҷро шуд: {doneCount} аз {total}</span>
-          <span className="text-slate-500">{Math.round((doneCount / Math.max(1, total)) * 100)}%</span>
+          <span className="text-fg-subtle">{Math.round((doneCount / Math.max(1, total)) * 100)}%</span>
         </div>
-        <div className="mt-1 h-2 rounded-full bg-slate-200">
-          <div className="h-2 rounded-full bg-green-600 transition-all" style={{ width: `${(doneCount / Math.max(1, total)) * 100}%` }} />
+        <div className="mt-1 h-2 rounded-full bg-muted-strong">
+          <div className="h-2 rounded-full bg-brand transition-all" style={{ width: `${(doneCount / Math.max(1, total)) * 100}%` }} />
         </div>
       </div>
       {msg && <Alert tone={msg.ok ? "success" : "error"}>{msg.text}</Alert>}
@@ -220,12 +220,12 @@ export function WorkoutView({ workoutId, sections, logged, subs, testWeek }: {
       {sections.map((s) => (
         <Card key={s.key} className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">{s.title} <span className="font-normal text-slate-500">· {s.minutes} дақиқа</span></h2>
+            <h2 className="text-lg font-bold">{s.title} <span className="font-normal text-fg-subtle">· {s.minutes} дақиқа</span></h2>
             <Timer seconds={s.minutes * 60} label="Оғоз" />
           </div>
-          {s.note && <p className="text-sm text-slate-600">{s.note}</p>}
+          {s.note && <p className="text-sm text-fg-muted">{s.note}</p>}
           {s.steps.length > 0 && (
-            <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">{s.steps.map((t) => <li key={t}>{t}</li>)}</ol>
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">{s.steps.map((t) => <li key={t}>{t}</li>)}</ol>
           )}
           {s.items.map((i) => (
             <ExerciseCard key={i.exercise_id} item={i} section={s} workoutId={workoutId} logged={logged[i.exercise_id]}

@@ -43,6 +43,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"app_config": {
+                  Row: {
+                    "key": string,"updated_at": string,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"updated_at"?: string,"value": string
+                  }
+                  Update: {
+                    "key"?: string,"updated_at"?: string,"value"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"badges": {
                   Row: {
                     "awarded_at": string,"client_id": string,"kind": string
@@ -427,14 +441,14 @@ isOneToOne: false
                   ]
                 },"telegram_link_codes": {
                   Row: {
-                    "code": string,"expires_at": string,"used_at": string | null,"user_id": string
+                    "chat_id": number | null,"code": string,"expires_at": string,"used_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"expires_at"?: string,"used_at"?: string | null,"user_id": string
+                    "chat_id"?: number | null,"code": string,"expires_at"?: string,"used_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "code"?: string,"expires_at"?: string,"used_at"?: string | null,"user_id"?: string
+                    "chat_id"?: number | null,"code"?: string,"expires_at"?: string,"used_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -569,7 +583,13 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "current_role_name":
+            "cron_secret_ok":
+{ Args: { "p_secret": string }; Returns: boolean
+                           },
+"cron_tick":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"current_role_name":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
                            },
 "find_trainer_by_code":
@@ -601,6 +621,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "city": string,"client_id": string,"created_at": string,"full_name": string,"link_id": number
             }[]
+                           },
+"queue_workout_reminders":
+{ Args: { "p_now": string }; Returns: number
                            },
 "recompute_recipe":
 { Args: { "p_recipe": number }; Returns: undefined

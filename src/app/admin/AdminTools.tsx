@@ -30,7 +30,7 @@ export function ResetPasswordForm() {
 export function TrainerApproval({ id }: { id: string }) {
   const [done, setDone] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  if (done) return <p className="text-sm font-semibold text-green-700">{done}</p>;
+  if (done) return <p className="text-sm font-semibold text-brand-ink">{done}</p>;
   const act = (approve: boolean) => startTransition(async () => {
     const r = await adminSetTrainerApproval(id, approve);
     setDone(r.ok ? r.message ?? "" : r.error);

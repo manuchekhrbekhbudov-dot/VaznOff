@@ -59,12 +59,12 @@ export function BodySection({ value, onChange, errors, prefix = "body", trainerP
         </Field>
       </div>
 
-      {currentBmi && <p className="text-sm text-slate-600">BMI-и ҳозира: <b>{round1(currentBmi)}</b></p>}
+      {currentBmi && <p className="text-sm text-fg-muted">BMI-и ҳозира: <b>{round1(currentBmi)}</b></p>}
 
       {tooLow && healthy && (
         <Alert tone="warn" title="Ин вазн барои қади шумо хеле кам аст">
           <p>Бо ин вазн BMI аз 20 камтар мешавад. Вазни солим барои қади {h} см: {healthy.min}–{healthy.max} кг.</p>
-          <button type="button" className="mt-2 font-semibold text-amber-900 underline"
+          <button type="button" className="mt-2 font-semibold text-warn-ink underline"
             onClick={() => onChange({ ...value, goal_weight: String(Math.max(healthy.suggested, healthy.min)) })}>
             {Math.max(healthy.suggested, healthy.min)} кг-ро ҳамчун мақсад интихоб кунед
           </button>
@@ -115,7 +115,7 @@ export function PlaceSection({ value, onChange, errors, cities, gyms, prefix = "
                 <option value="">— Зали худро интихоб кунед —</option>
                 {cityGyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
               </Select>
-              <button type="button" className="mt-2 text-sm font-semibold text-green-700 underline"
+              <button type="button" className="mt-2 text-sm font-semibold text-brand-ink underline"
                 onClick={() => onChange({ ...value, gym_mode: "new", gym_id: null })}>
                 Зали ман дар рӯйхат нест
               </button>
@@ -125,11 +125,11 @@ export function PlaceSection({ value, onChange, errors, cities, gyms, prefix = "
               <Input id="gym" value={value.new_gym_name} placeholder="Номи зал"
                 invalid={!!err("gym_id")}
                 onChange={(e) => onChange({ ...value, new_gym_name: e.target.value, gym_id: null })} />
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-fg-subtle">
                 {cityGyms.length === 0 ? "Дар ин шаҳр ҳоло зал сабт нашудааст. " : ""}Админ зали навро тасдиқ мекунад.
               </p>
               {cityGyms.length > 0 && (
-                <button type="button" className="mt-1 text-sm font-semibold text-green-700 underline"
+                <button type="button" className="mt-1 text-sm font-semibold text-brand-ink underline"
                   onClick={() => onChange({ ...value, gym_mode: "list", new_gym_name: "" })}>
                   Аз рӯйхат интихоб кардан
                 </button>

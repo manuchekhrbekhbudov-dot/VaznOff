@@ -123,11 +123,11 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm font-semibold text-green-700">Қадами {step + 1} аз {STEPS.length}</p>
+        <p className="text-sm font-semibold text-brand-ink">Қадами {step + 1} аз {STEPS.length}</p>
         <h1 className="text-2xl font-extrabold">{STEPS[step]}</h1>
         <div className="mt-3 flex gap-1" aria-hidden="true">
           {STEPS.map((s, i) => (
-            <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-green-600" : "bg-slate-200"}`} />
+            <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-brand" : "bg-muted-strong"}`} />
           ))}
         </div>
       </div>
@@ -156,8 +156,8 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
         )}
       </div>
 
-      <p className="text-center text-sm text-slate-600">
-        Аккаунт доред? <Link href="/login" className="font-semibold text-green-700 underline">Ворид шавед</Link>
+      <p className="text-center text-sm text-fg-muted">
+        Аккаунт доред? <Link href="/login" className="font-semibold text-brand-ink underline">Ворид шавед</Link>
       </p>
     </div>
   );

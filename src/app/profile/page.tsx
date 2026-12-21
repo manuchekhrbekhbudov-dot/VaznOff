@@ -61,7 +61,7 @@ export default async function ProfilePage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-extrabold">Профил</h1>
-        <p className="text-slate-600">{formatPhone(user.phone)} · {ROLE_LABEL[user.role]}</p>
+        <p className="text-fg-muted">{formatPhone(user.phone)} · {ROLE_LABEL[user.role]}</p>
       </div>
 
       <Section title="Маълумоти шахсӣ">
@@ -84,11 +84,11 @@ export default async function ProfilePage() {
       </Section>
 
       <Section title="Иловаи VaznOff ба экрани телефон">
-        <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-fg-muted">
           <li><b>Android (Chrome):</b> менюи ⋮ → «Ба экрани асосӣ илова кардан» (Add to Home screen).</li>
           <li><b>iPhone (Safari):</b> тугмаи «Мубодила» ⬆️ → «Ба экрани Home» (Add to Home Screen).</li>
         </ul>
-        <p className="text-sm text-slate-600">Баъд VaznOff мисли барнома аз экрани телефон кушода мешавад.</p>
+        <p className="text-sm text-fg-muted">Баъд VaznOff мисли барнома аз экрани телефон кушода мешавад.</p>
       </Section>
 
       <Section title="Парол">
@@ -100,7 +100,7 @@ export default async function ProfilePage() {
       </Section>
 
       <form action={logout}>
-        <button type="submit" className="min-h-12 w-full rounded-2xl bg-white font-semibold text-slate-700 ring-1 ring-slate-300">Баромадан</button>
+        <button type="submit" className="min-h-12 w-full rounded-2xl bg-surface font-semibold text-fg-muted ring-1 ring-line-strong">Баромадан</button>
       </form>
 
       {user.role !== "admin" && (

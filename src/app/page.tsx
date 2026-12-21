@@ -18,27 +18,27 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <div className="space-y-6">
       {sp.deleted && <Alert tone="success">Аккаунт ва ҳамаи маълумоти шумо нест карда шуд.</Alert>}
-      <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <section className="rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line">
         <LogoMark size={56} />
         <h1 className="mt-4 text-2xl font-extrabold leading-tight">
           Вазни зиёдатиро бо машқ ва таоми дуруст кам кунед
         </h1>
-        <p className="mt-2 text-slate-600">
+        <p className="mt-2 text-fg-muted">
           Платформа барои ҳамаи мардони Тоҷикистон. Ба ягон зал вобаста нест — ҳар кас худаш сабти ном мекунад.
         </p>
         <div className="mt-5 grid gap-2">
-          <Link href="/signup" className="flex min-h-12 items-center justify-center rounded-2xl bg-green-600 font-bold text-white hover:bg-green-700">Сабти ном — ройгон</Link>
-          <Link href="/login" className="flex min-h-12 items-center justify-center rounded-2xl bg-white font-semibold text-slate-800 ring-1 ring-slate-300">Ман аккаунт дорам — ворид шудан</Link>
+          <Link href="/signup" className="flex min-h-12 items-center justify-center rounded-2xl bg-brand font-bold text-white hover:bg-brand-strong">Сабти ном — ройгон</Link>
+          <Link href="/login" className="flex min-h-12 items-center justify-center rounded-2xl bg-surface font-semibold text-fg ring-1 ring-line-strong">Ман аккаунт дорам — ворид шудан</Link>
         </div>
       </section>
 
       <section className="grid gap-3">
         {features.map((f) => (
-          <div key={f.title} className="flex gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+          <div key={f.title} className="flex gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
             <span className="text-2xl" aria-hidden="true">{f.icon}</span>
             <div>
               <h2 className="font-bold">{f.title}</h2>
-              <p className="text-sm text-slate-600">{f.text}</p>
+              <p className="text-sm text-fg-muted">{f.text}</p>
             </div>
           </div>
         ))}
