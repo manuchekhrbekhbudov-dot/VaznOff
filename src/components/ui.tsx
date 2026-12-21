@@ -65,7 +65,7 @@ export function PhoneInput({ invalid, ...props }: InputHTMLAttributes<HTMLInputE
         type="tel"
         inputMode="numeric"
         autoComplete="tel-national"
-        placeholder="90 123 45 67"
+        placeholder="50 444 01 01"
         maxLength={14}
         aria-invalid={invalid || undefined}
         className="min-h-12 w-full rounded-r-xl bg-transparent pr-4 text-base outline-none"

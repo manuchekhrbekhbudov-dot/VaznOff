@@ -13,7 +13,7 @@ export function AccountSection({ value, onChange, errors }: {
   return (
     <div className="space-y-4">
       <Field label="Ном ва насаб" htmlFor="full_name" error={err("full_name")}>
-        <Input id="full_name" autoComplete="name" value={value.full_name} onChange={set("full_name")} invalid={!!err("full_name")} placeholder="Алиев Фирдавс" />
+        <Input id="full_name" autoComplete="name" value={value.full_name} onChange={set("full_name")} invalid={!!err("full_name")} placeholder="Бехбудов Манучеҳр" />
       </Field>
       <Field label="Рақами телефон" htmlFor="phone" error={err("phone")} hint="Бо ин рақам ворид мешавед">
         <PhoneInput id="phone" value={value.phone} onChange={set("phone")} invalid={!!err("phone")} />
