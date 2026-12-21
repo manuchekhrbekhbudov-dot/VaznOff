@@ -96,7 +96,7 @@ export default async function TrainerGroupPage({ params }: PageProps<"/trainer/g
             <li key={m.id} className="card space-y-3 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-lg font-bold">{m.name}</p>
+                  <Link href={`/trainer/clients/${m.id}`} className="tap block truncate text-lg font-bold underline-offset-4 hover:underline">{m.name} →</Link>
                   {m.phone && <a href={`tel:${m.phone}`} className="text-sm font-semibold text-brand-ink">{m.phone}</a>}
                 </div>
                 <RemoveMemberButton groupId={id} clientId={m.id} name={m.name} />

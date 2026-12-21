@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getPlaces } from "@/lib/data/places";
@@ -67,6 +68,17 @@ export default async function ProfilePage() {
       <Section title="Маълумоти шахсӣ">
         <PersonalForm fullName={user.full_name} phone2={user.phone2 ? user.phone2.slice(4) : ""} />
       </Section>
+
+      {user.role === "client" && (
+        <Link href="/profile/trainer" className="card group flex items-center gap-4 p-5 transition duration-300 ease-premium hover:-translate-y-0.5 active:scale-[.98]">
+          <span className="icon-tile" aria-hidden="true">🧑‍🏫</span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">Тренер дорам</p>
+            <p className="text-sm text-fg-muted">Тренерро аз рӯйхат ёбед ё рамзи даъватро ворид кунед</p>
+          </div>
+          <span className="font-bold text-brand-ink transition group-hover:translate-x-1" aria-hidden="true">→</span>
+        </Link>
+      )}
 
       {clientInitial && (
         <Section title="Маълумоти тренировка">
