@@ -32,9 +32,8 @@ GitHub → репозиторийи `VaznOff` → **Settings → Secrets and var
 
 | Номи secret | Қимат |
 |---|---|
-| `SUPABASE_DB_URL` | сатри пайвастшавии Session pooler (бо парол) |
+| `SUPABASE_DB_PASSWORD` | танҳо пароли база (суроғаи лоиҳа ва сервер аллакай дар workflow-ҳо навишта шудаанд). Ба ҷояш метавонед сатри пурраро бо номи `SUPABASE_DB_URL` гузоред |
 | `BACKUP_PASSPHRASE` | пароли нав барои рамзгузории нусхаи эҳтиётӣ, **ақаллан 16 аломат**. Онро гум накунед: бе он нусхаро кушодан ғайриимкон аст |
-| `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret key |
 | `ADMIN_PHONE` | рақами телефони админ, `+992XXXXXXXXX` |
 | `ADMIN_NAME` | ном ва насаби админ |

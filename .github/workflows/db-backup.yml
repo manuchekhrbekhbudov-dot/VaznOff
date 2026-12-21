@@ -24,14 +24,32 @@ jobs:
     env:
       DO_NOT_TRACK: "1"
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      # инҳо махфӣ нестанд (суроғаи лоиҳа дар худи сайт ҳам намоён аст)
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'pbdhnulsxgemdpyqdshm' }}
+      SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST || 'aws-1-eu-west-2.pooler.supabase.com' }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
-      - name: Санҷиши калидҳо
+      - name: Санҷиши пароли нусха
         run: |
-          missing=0
-          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::Secret SUPABASE_DB_URL нест."; missing=1; }
-          [ ${#BACKUP_PASSPHRASE} -ge 16 ] || { echo "::error::Secret BACKUP_PASSPHRASE нест ё аз 16 аломат кӯтоҳ аст."; missing=1; }
-          exit $missing
+          if [ ${#BACKUP_PASSPHRASE} -lt 16 ]; then
+            echo "::error::Secret BACKUP_PASSPHRASE нест ё аз 16 аломат кӯтоҳ аст."
+            exit 1
+          fi
+
+      - name: Сатри пайвасти база
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            if [ -z "$SUPABASE_DB_PASSWORD" ]; then
+              echo "::error::Secret SUPABASE_DB_PASSWORD (ё SUPABASE_DB_URL) гузошта нашудааст (Settings → Secrets and variables → Actions)."
+              exit 1
+            fi
+            enc=$(node -e 'process.stdout.write(encodeURIComponent(process.env.SUPABASE_DB_PASSWORD))')
+            echo "::add-mask::$enc"
+            url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${enc}@${SUPABASE_POOLER_HOST}:5432/postgres"
+            echo "::add-mask::$url"
+            echo "SUPABASE_DB_URL=$url" >> "$GITHUB_ENV"
+          fi
 
       - uses: actions/checkout@v4
 

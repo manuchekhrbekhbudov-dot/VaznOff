@@ -1,7 +1,7 @@
 # Миграцияҳои базаро ба Supabase-и зинда мефиристад.
 # Худкор: вақте ки дар шохаи main файли нав дар supabase/migrations пайдо мешавад.
 # Дастӣ: Actions → «База: миграцияҳо» → Run workflow.
-# Калид танҳо аз GitHub Secrets: SUPABASE_DB_URL (Session pooler).
+# Калид танҳо аз GitHub Secrets: SUPABASE_DB_PASSWORD (ё сатри пурраи SUPABASE_DB_URL).
 name: "База: миграцияҳо"
 
 on:
@@ -24,12 +24,23 @@ jobs:
     env:
       DO_NOT_TRACK: "1"
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      # инҳо махфӣ нестанд (суроғаи лоиҳа дар худи сайт ҳам намоён аст)
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'pbdhnulsxgemdpyqdshm' }}
+      SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST || 'aws-1-eu-west-2.pooler.supabase.com' }}
     steps:
-      - name: Санҷиши калид
+      - name: Сатри пайвасти база
         run: |
           if [ -z "$SUPABASE_DB_URL" ]; then
-            echo "::error::Secret SUPABASE_DB_URL гузошта нашудааст (Settings → Secrets and variables → Actions)."
-            exit 1
+            if [ -z "$SUPABASE_DB_PASSWORD" ]; then
+              echo "::error::Secret SUPABASE_DB_PASSWORD (ё SUPABASE_DB_URL) гузошта нашудааст (Settings → Secrets and variables → Actions)."
+              exit 1
+            fi
+            enc=$(node -e 'process.stdout.write(encodeURIComponent(process.env.SUPABASE_DB_PASSWORD))')
+            echo "::add-mask::$enc"
+            url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${enc}@${SUPABASE_POOLER_HOST}:5432/postgres"
+            echo "::add-mask::$url"
+            echo "SUPABASE_DB_URL=$url" >> "$GITHUB_ENV"
           fi
 
       - uses: actions/checkout@v4
