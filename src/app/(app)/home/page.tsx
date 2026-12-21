@@ -33,8 +33,11 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   if (await syncStage(state, supabase)) state = (await loadTrainingState(user.id, supabase))!;
   const plan = await todayPlan(state);
   const sp = await searchParams;
-  const { data: notes } = await supabase.from("notifications")
-    .select("id, title, body").is("read_at", null).order("created_at", { ascending: false }).limit(5);
+  const [{ data: notes }, { data: myGroup }] = await Promise.all([
+    supabase.from("notifications")
+      .select("id, title, body").is("read_at", null).order("created_at", { ascending: false }).limit(5),
+    supabase.from("group_members").select("group:trainer_groups(name)").eq("client_id", user.id).maybeSingle(),
+  ]);
 
   const toGo = round1(p.currentWeight - Number(p.goal_weight));
   const row = state.todayRow;
@@ -143,6 +146,24 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
           Сабаб: {p.risks.map((r) => RISK_LABEL[r]).join(", ")}. Барномаи шумо сабук аст: бе HIIT ва ҷаҳиш.
         </Alert>
       )}
+
+      <Link href="/group" className="card group flex items-center gap-4 p-5 transition duration-300 ease-premium hover:-translate-y-0.5 active:scale-[.98]">
+        <span className="icon-tile" aria-hidden="true">👥</span>
+        <div className="min-w-0 flex-1">
+          {myGroup?.group ? (
+            <>
+              <p className="text-sm text-fg-muted">Гурӯҳи ман</p>
+              <p className="truncate font-bold">{myGroup.group.name} — рейтингро бинед 🏆</p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">Гурӯҳ ва рейтинг</p>
+              <p className="text-sm text-fg-muted">Рамзи гурӯҳро аз тренер гиред ва ҳамроҳ шавед</p>
+            </>
+          )}
+        </div>
+        <span className="font-bold text-brand-ink transition group-hover:translate-x-1" aria-hidden="true">→</span>
+      </Link>
 
       {!user.telegram_linked && (
         <Card className="flex items-center gap-4">
