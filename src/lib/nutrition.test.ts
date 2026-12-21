@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import foodsJson from "../../tests/fixtures/foods.json";
 import {
-  KCAL_FLOOR, activityFactor, alternatives, bmrMale, buildWeekMenu, dailyTargets, eatingAdvice, menuPool, type FoodRow,
+  KCAL_FLOOR, activityFactor, multText, portionText, alternatives, bmrMale, buildWeekMenu, dailyTargets, eatingAdvice, menuPool, type FoodRow,
 } from "./nutrition";
 
 const foods = foodsJson as unknown as FoodRow[];
@@ -80,6 +80,14 @@ describe("менюи ҳафта", () => {
       expect(a.food_id).not.toBe(item.food_id);
       expect(Math.abs(a.kcal - item.kcal)).toBeLessThanOrEqual(Math.max(25, item.kcal * 0.2));
     }
+  });
+});
+
+describe("матни порсия", () => {
+  it("каср бо аломат", () => {
+    expect(["0.25", "0.5", "1", "1.25", "1.5", "2.25", "2.5"].map((x) => multText(Number(x)))).toEqual(["¼", "½", "1", "1¼", "1½", "2¼", "2½"]);
+    expect(portionText(1, "1 коса", 250)).toBe("1 коса (250 г)");
+    expect(portionText(2.25, "1 сих", 338)).toBe("2¼ × 1 сих (338 г)");
   });
 });
 

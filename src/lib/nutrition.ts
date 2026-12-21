@@ -87,10 +87,15 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
+/** 2.25 → «2¼», 0.5 → «½» */
+export function multText(mult: number): string {
+  const whole = Math.floor(mult + 1e-9);
+  const frac = { 0: "", 0.25: "¼", 0.5: "½", 0.75: "¾" }[Math.round((mult - whole) * 4) / 4 as 0 | 0.25 | 0.5 | 0.75] ?? "";
+  return `${whole || ""}${frac}` || "0";
+}
+
 export function portionText(mult: number, label: string | null, grams: number): string {
-  const m = mult === 0.25 ? "¼" : mult === 0.5 ? "½" : mult === 0.75 ? "¾" : mult === 1.5 ? "1½" : mult === 2.5 ? "2½"
-    : mult === 1.25 ? "1¼" : mult === 1.75 ? "1¾" : String(mult);
-  return label ? `${mult === 1 ? "" : `${m} × `}${label} (${Math.round(grams)} г)` : `${Math.round(grams)} г`;
+  return label ? `${mult === 1 ? "" : `${multText(mult)} × `}${label} (${Math.round(grams)} г)` : `${Math.round(grams)} г`;
 }
 
 export function makeItem(f: FoodRow, mult: number): MenuItem {
