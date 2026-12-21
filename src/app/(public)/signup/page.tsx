@@ -1,11 +1,8 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
 
 export const metadata = { title: "Сабти ном" };
 
-export default async function SignupPage() {
-  if (await getCurrentUser()) redirect("/app");
+export default function SignupPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold">Сабти ном</h1>

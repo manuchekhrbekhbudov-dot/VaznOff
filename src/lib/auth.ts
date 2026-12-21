@@ -36,7 +36,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 /** Корбари воридшуда бо яке аз нақшҳо; дар акси ҳол — ба саҳифаи мувофиқ. */
 export async function requireUser(roles?: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?relogin=1");
   if (user.status === "blocked") redirect("/blocked");
   if (roles && !roles.includes(user.role)) redirect("/app");
   return user;

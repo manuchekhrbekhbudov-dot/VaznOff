@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
-import { getCurrentUser, homePathFor } from "@/lib/auth";
-import { getT } from "@/i18n/server";
+import { getCurrentUser, homePathFor, type CurrentUser } from "@/lib/auth";
 import { HeaderShell, DesktopNav } from "./HeaderShell";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
+import { GuestLinks } from "./GuestLinks";
 
-export async function AppHeader() {
-  const [user, t] = await Promise.all([getCurrentUser(), getT()]);
+function HeaderBar({ user }: { user: CurrentUser | null }) {
   return (
     <HeaderShell>
       <Link href={user ? homePathFor(user.role) : "/"} aria-label="VaznOff"
@@ -18,17 +17,18 @@ export async function AppHeader() {
       <div className="ml-auto flex items-center gap-0.5">
         <LanguageSwitcher />
         <ThemeToggle />
-        {!user && (
-          <>
-            <Link href="/login" prefetch className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-sm font-semibold text-fg-muted transition hover:bg-muted hover:text-fg sm:flex">
-              {t("common.login")}
-            </Link>
-            <Link href="/signup" prefetch className="ml-1 hidden h-11 items-center whitespace-nowrap rounded-full bg-brand min-[420px]:flex px-4 text-sm font-semibold text-white shadow-1 transition duration-150 ease-premium hover:bg-brand-strong active:scale-[0.97]">
-              {t("common.signup")}
-            </Link>
-          </>
-        )}
+        {!user && <GuestLinks />}
       </div>
     </HeaderShell>
   );
+}
+
+/** Сарлавҳа барои саҳифаҳои динамикӣ (корбари воридшуда) */
+export async function AppHeader() {
+  return <HeaderBar user={await getCurrentUser()} />;
+}
+
+/** Сарлавҳа барои саҳифаҳои статикӣ (меҳмон) — бе дархост ба сервер */
+export function PublicHeader() {
+  return <HeaderBar user={null} />;
 }

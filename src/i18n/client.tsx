@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useTransition, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { LOCALE_COOKIE, LOCALE_STORAGE, type Locale } from "./config";
+import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_STORAGE, isLocale, type Locale } from "./config";
 import { createT, type Messages, type TFunction } from "./translate";
 
 type Ctx = { locale: Locale; t: TFunction; setLocale: (l: Locale) => void; switching: boolean };
@@ -32,6 +32,40 @@ export function I18nProvider({ locale, messages, children }: {
   const value = useMemo<Ctx>(() => ({
     locale, t: createT(locale, messages, messages), setLocale, switching,
   }), [locale, messages, setLocale, switching]);
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+// ---------------------------------------------------------------
+// Барои саҳифаҳои статикӣ (меҳмон): HTML бо тоҷикӣ пешакӣ сохта мешавад,
+// забони интихобшуда пас аз кушодан аз cookie хонда мешавад — бе сервер.
+// ---------------------------------------------------------------
+const listeners = new Set<() => void>();
+function readLocaleCookie(): Locale {
+  const m = document.cookie.match(new RegExp(`(?:^|; )${LOCALE_COOKIE}=([^;]*)`));
+  return isLocale(m?.[1]) ? m[1] : DEFAULT_LOCALE;
+}
+function subscribe(cb: () => void) {
+  listeners.add(cb);
+  return () => { listeners.delete(cb); };
+}
+
+export function StaticI18nProvider({ all, children }: { all: Record<Locale, Messages>; children: ReactNode }) {
+  const locale = useSyncExternalStore(subscribe, readLocaleCookie, () => DEFAULT_LOCALE);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    try { localStorage.setItem(LOCALE_STORAGE, locale); } catch { /* private mode */ }
+  }, [locale]);
+
+  const setLocale = useCallback((l: Locale) => {
+    document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
+    listeners.forEach((cb) => cb());
+  }, []);
+
+  const value = useMemo<Ctx>(() => ({
+    locale, t: createT(locale, all[locale], all[DEFAULT_LOCALE]), setLocale, switching: false,
+  }), [locale, all, setLocale]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
