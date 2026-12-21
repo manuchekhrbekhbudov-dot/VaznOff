@@ -47,7 +47,7 @@ export function PersonalForm({ fullName, phone2 }: { fullName: string; phone2: s
   return (
     <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => updatePersonal({ full_name: name, phone2: p2 })); }}>
       <Field label="Ном ва насаб" htmlFor="pf-name" error={a.errors.full_name}>
-        <Input id="pf-name" value={name} onChange={(e) => setName(e.target.value)} invalid={!!a.errors.full_name} autoComplete="name" />
+        <Input id="pf-name" value={name} onChange={(e) => setName(e.target.value)} invalid={!!a.errors.full_name} autoComplete="name" placeholder="Номи худро нависед" />
       </Field>
       <Field label="Рақами дуюм (ихтиёрӣ)" htmlFor="pf-p2" error={a.errors.phone2}>
         <PhoneInput id="pf-p2" value={p2} onChange={(e) => setP2(e.target.value)} invalid={!!a.errors.phone2} />
