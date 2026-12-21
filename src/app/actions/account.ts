@@ -267,6 +267,10 @@ export async function deleteAccount(password: string): Promise<ActionResult> {
       if (files.length < 100) break;
     }
   }
+  // Хабарҳо дар бораи ин корбар, ки дар аккаунти дигарон (масалан тренер) ҳастанд:
+  // онҳо номи ӯро доранд, бинобар ин бо аккаунт якҷоя нест мешаванд.
+  const { error: nErr } = await admin.from("notifications").delete().contains("data", { client_id: user.id });
+  if (nErr) return { ok: false, error: GENERIC_ERROR };
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) return { ok: false, error: GENERIC_ERROR };
   const supabase = await createClient();

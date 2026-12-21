@@ -68,11 +68,11 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
             {row?.status === "done" ? (
               <Alert tone="success">Тренировкаи имрӯз иҷро шуд ✅</Alert>
             ) : row?.started_at ? (
-              <Link href="/workout" className="flex min-h-12 items-center justify-center rounded-2xl bg-brand font-semibold text-white">Давом додан</Link>
+              <Link href="/workout" prefetch className="flex min-h-12 items-center justify-center rounded-2xl px-4 py-2 text-center bg-brand font-semibold text-white">Давом додан</Link>
             ) : (
               <>
                 <StartButton label="Оғоз кардани тренировка" href="/workout" />
-                <Link href="/workout" className="block text-center text-sm font-semibold text-fg-muted underline">Аввал нақшаро дидан</Link>
+                <Link href="/workout" prefetch className="block text-center text-sm font-semibold text-fg-muted underline">Аввал нақшаро дидан</Link>
               </>
             )}
           </>

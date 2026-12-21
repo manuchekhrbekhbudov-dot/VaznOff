@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
+import { NavProgress } from "@/components/NavProgress";
+import { Suspense } from "react";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import { I18nProvider } from "@/i18n/client";
 import { THEME_STORAGE } from "@/i18n/config";
@@ -50,6 +52,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-dvh flex-col bg-canvas text-fg">
         <I18nProvider locale={locale} messages={mergeMessages(TG_MESSAGES, messages)}>
+          <Suspense fallback={null}><NavProgress /></Suspense>
           <a href="#main" className="sr-only rounded-sm bg-surface px-4 py-2 font-semibold text-fg shadow-2 focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60]">
             {t("common.skipToContent")}
           </a>

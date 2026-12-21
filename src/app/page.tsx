@@ -27,8 +27,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           Платформа барои ҳамаи мардони Тоҷикистон. Ба ягон зал вобаста нест — ҳар кас худаш сабти ном мекунад.
         </p>
         <div className="mt-5 grid gap-2">
-          <Link href="/signup" className="flex min-h-12 items-center justify-center rounded-2xl bg-brand font-bold text-white hover:bg-brand-strong">Сабти ном — ройгон</Link>
-          <Link href="/login" className="flex min-h-12 items-center justify-center rounded-2xl bg-surface font-semibold text-fg ring-1 ring-line-strong">Ман аккаунт дорам — ворид шудан</Link>
+          <Link href="/signup" prefetch className="flex min-h-12 items-center justify-center rounded-2xl px-4 py-2 text-center bg-brand font-bold text-white hover:bg-brand-strong">Сабти ном — ройгон</Link>
+          <Link href="/login" prefetch className="flex min-h-12 items-center justify-center rounded-2xl px-4 py-2 text-center bg-surface font-semibold text-fg ring-1 ring-line-strong">Ман аккаунт дорам — ворид шудан</Link>
         </div>
       </section>
 
