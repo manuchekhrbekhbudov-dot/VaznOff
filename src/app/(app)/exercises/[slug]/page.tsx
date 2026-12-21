@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { EQUIPMENT_LABEL, LEVEL_LABEL, PAIN_LABEL } from "@/lib/labels";
 import { CATEGORY_LABEL, MUSCLE_LABEL } from "@/lib/training/labels";
 import { Alert, Card } from "@/components/ui";
+import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 
 export default async function ExercisePage({ params }: PageProps<"/exercises/[slug]">) {
   const user = await requireUser();
@@ -36,6 +37,12 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
       ) : e.image_url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={e.image_url} alt={e.name_tj} className="w-full rounded-2xl" />
+      ) : hasExerciseFigure(e.slug) ? (
+        <figure className="space-y-1">
+          <ExerciseFigure slug={e.slug} label={`Намунаи машқ: ${e.name_tj} — аз ҳолати аввал то охир`}
+            className="aspect-[4/3] w-full rounded-2xl bg-surface p-2 ring-1 ring-line" />
+          <figcaption className="text-center text-xs text-fg-subtle">Намунаи ҳаракат (расми нақшавӣ). Видео ҳоло нест — админ илова мекунад.</figcaption>
+        </figure>
       ) : (
         <div className="rounded-2xl bg-muted p-6 text-center text-sm text-fg-subtle">Видео ва акс ҳоло нест — админ илова мекунад</div>
       )}
