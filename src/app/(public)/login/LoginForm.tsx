@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Suspense, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { QueryNotice } from "@/components/QueryNotice";
 import { Alert, Button, Card, Field, Input, PhoneInput } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { normalizePhone, phoneToLoginEmail } from "@/lib/phone";
 
-export function LoginForm({ notice }: { notice?: string }) {
+export function LoginForm() {
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -35,7 +36,9 @@ export function LoginForm({ notice }: { notice?: string }) {
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <h1 className="text-2xl font-extrabold">Ворид шудан</h1>
-      {notice && <Alert tone="success">{notice}</Alert>}
+      <Suspense fallback={null}>
+        <QueryNotice messages={{ registered: "Аккаунт сохта шуд. Акнун ворид шавед.", reset: "Парол нав шуд. Акнун ворид шавед." }} />
+      </Suspense>
       <Card className="space-y-4">
         <Field label="Рақами телефон" htmlFor="phone">
           <PhoneInput id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />

@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { LogoMark } from "@/components/Logo";
-import { Alert } from "@/components/ui";
-import { getCurrentUser, homePathFor } from "@/lib/auth";
+import { Suspense } from "react";
+import { QueryNotice } from "@/components/QueryNotice";
 
 const features = [
   { icon: "🏋️", title: "Тренировкаи шахсӣ", text: "Дар зал ё дар хона — аз рӯи сатҳ, синну сол ва асбобҳои шумо." },
@@ -11,13 +10,13 @@ const features = [
   { icon: "🔔", title: "Ёдраскунӣ дар Telegram", text: "Вақти тренировка, хӯрок ва вазнкашӣ фаромӯш намешавад." },
 ];
 
-export default async function Home({ searchParams }: PageProps<"/">) {
-  const user = await getCurrentUser();
-  if (user) redirect(homePathFor(user.role));
-  const sp = await searchParams;
+// Статикӣ: корбари воридшуда дар proxy ба /app фиристода мешавад
+export default function Home() {
   return (
     <div className="space-y-6">
-      {sp.deleted && <Alert tone="success">Аккаунт ва ҳамаи маълумоти шумо нест карда шуд.</Alert>}
+      <Suspense fallback={null}>
+        <QueryNotice messages={{ deleted: "Аккаунт ва ҳамаи маълумоти шумо нест карда шуд." }} />
+      </Suspense>
       <section className="rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-line">
         <LogoMark size={56} />
         <h1 className="mt-4 text-2xl font-extrabold leading-tight">

@@ -6,7 +6,7 @@ export function telegramConfigured(): boolean {
 }
 
 export function botUsername(): string {
-  return (process.env.TELEGRAM_BOT_USERNAME || "VaznOffBot").replace(/^@/, "").trim();
+  return (process.env.TELEGRAM_BOT_USERNAME || "VaznOff_bot").replace(/^@/, "").trim();
 }
 
 export function siteUrl(): string {
