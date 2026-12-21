@@ -12,7 +12,9 @@
     "close": "Close",
     "loading": "Loading…",
     "skipToContent": "Skip to content",
-    "mainNav": "Main menu"
+    "mainNav": "Main menu",
+    "food": "Food",
+    "progress": "Progress"
   },
   "theme": {
     "toggle": "Toggle theme",

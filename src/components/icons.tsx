@@ -31,3 +31,9 @@ export const IconCheck = ({ size, ...p }: P) => (
 export const IconArrowRight = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );
+export const IconChart = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M3.5 20.5h17" /><path d="m4.5 15 4.5-5 4 3.5 6.5-7.5" /><path d="M15.5 6h4v4" /></svg>
+);
+export const IconFood = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><circle cx="12" cy="13" r="6.5" /><circle cx="12" cy="13" r="3" /><path d="M3 3.5v5.5a1.5 1.5 0 0 0 1.5 1.5v10M4.5 3.5v5M21 3.5c-1.7 1-2.5 3-2.5 5.5v2h2v10" /></svg>
+);
