@@ -94,8 +94,26 @@ export function multText(mult: number): string {
   return `${whole || ""}${frac}` || "0";
 }
 
+/**
+ * Порсия бо як рақами фаҳмо: «1 коса» × 1¾ → «1¾ коса», «½ дона» × 1½ → «¾ дона»,
+ * «5 дона» × 1¾ → «≈ 9 дона». Граммҳо ҳамеша дақиқанд.
+ */
 export function portionText(mult: number, label: string | null, grams: number): string {
-  return label ? `${mult === 1 ? "" : `${multText(mult)} × `}${label} (${Math.round(grams)} г)` : `${Math.round(grams)} г`;
+  const g = `(${Math.round(grams)} г)`;
+  if (!label) return `${Math.round(grams)} г`;
+  if (mult === 1) return `${label} ${g}`;
+  const m = /^(\d+(?:[.,]\d+)?|[½¼¾])(?:–(\d+))?\s+(\S.*)$/.exec(label);
+  if (!m) return `${multText(mult)} × ${label} ${g}`;
+  const num = (t: string) => ({ "½": 0.5, "¼": 0.25, "¾": 0.75 } as Record<string, number>)[t] ?? Number(t.replace(",", "."));
+  // аз 3 боло — бутун (9 дона), камтар — бо чоряк (1¾ коса)
+  const amount = (x: number) => {
+    const r = x >= 3 ? Math.round(x) : Math.max(0.25, Math.round(x * 4) / 4);
+    return { t: x >= 3 ? String(r) : multText(r), approx: Math.abs(r - x) > 1e-9 };
+  };
+  const a = amount(num(m[1]) * mult);
+  const b = m[2] ? amount(num(m[2]) * mult) : null;
+  const n = b && b.t !== a.t ? `${a.t}–${b.t}` : a.t;
+  return `${a.approx || b?.approx ? "≈ " : ""}${n} ${m[3]} ${g}`;
 }
 
 export function makeItem(f: FoodRow, mult: number): MenuItem {

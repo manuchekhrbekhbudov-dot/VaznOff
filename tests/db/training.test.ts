@@ -66,7 +66,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  for (const id of created) await service.auth.admin.deleteUser(id);
+  // мисли «нест кардани аккаунт» дар барнома: хабарҳои тренер дар бораи ин мизоҷ низ нест мешаванд
+  for (const id of created) {
+    await service.from("notifications").delete().contains("data", { client_id: id });
+    await service.auth.admin.deleteUser(id);
+  }
 });
 
 describe("тренировка: ҳуқуқҳо", () => {

@@ -44,7 +44,7 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
   // Қолиби дарозтар (матни собиттар) аввал санҷида мешавад
   patterns.sort((a, b) => b.weight - a.weight);
   const unitAlt = Object.keys(UNITS).sort((a, b) => b.length - a.length).map(esc).join("|");
-  const portionRe = new RegExp(`^([\\d½¼¾×–.,\\s]*)(${unitAlt})(?: \\((\\d+) г\\))?$`);
+  const portionRe = new RegExp(`^([≈\\d½¼¾×–.,\\s]*)(${unitAlt})(?: \\((\\d+) г\\))?$`);
   const monthRe = new RegExp(`(\\d{1,2}) (${Object.keys(MONTHS).join("|")})(?=$|[\\s,.)·])`, "g");
 
   const core = (s: string, depth: number): string | null => {
@@ -57,6 +57,12 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
       if (up !== undefined) return up.charAt(0).toLowerCase() + up.slice(1);
     }
     if (depth > 2) return null;
+    // Порсия («1¾ коса (263 г)») пеш аз қолибҳо: қолиби умумии «{0}{1} ({2} г)» рақамро аз воҳид ҷудо мекард
+    const pm = portionRe.exec(s);
+    if (pm) {
+      const grams = pm[3] ? ` (${pm[3]} ${locale === "ru" ? "г" : "g"})` : "";
+      return `${pm[1]}${unitForm(UNITS[pm[2]][col - 1], pm[1], locale)}${grams}`;
+    }
     for (const p of patterns) {
       const m = p.re.exec(s);
       if (!m) continue;
@@ -70,11 +76,6 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
         if (c.t === null) return c.v;
         return (c.v.match(/^\s*/)?.[0] ?? "") + c.t + (c.v.match(/\s*$/)?.[0] ?? "");
       });
-    }
-    const pm = portionRe.exec(s);
-    if (pm) {
-      const grams = pm[3] ? ` (${pm[3]} ${locale === "ru" ? "г" : "g"})` : "";
-      return `${pm[1]}${UNITS[pm[2]][col - 1]}${grams}`;
     }
     if (monthRe.test(s)) {
       monthRe.lastIndex = 0;
@@ -94,4 +95,23 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
     const trail = /\s$/.test(text) ? " " : "";
     return lead + out + trail;
   };
+}
+
+const FRAC: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75 };
+
+/** Шакли воҳид аз рӯи рақами пеш аз он: «2 пиалы», «5 пиал», «1½ пиалы», «2 bowls» */
+export function unitForm(forms: string, prefix: string, locale: string): string {
+  const f = forms.split("|");
+  if (f.length === 1) return forms;
+  // «≈ 3–4 » → «4»; «2 × 1 » → «1»
+  const last = prefix.replace(/≈/g, "").split(/[×–]/).pop()!.trim();
+  const frac = /[½¼¾]|[.,]\d/.test(last);
+  const n = Number(last.replace(/[½¼¾]/g, "").replace(",", ".") || 0) + (FRAC[last.slice(-1)] ?? 0);
+  if (!last) return f[0];
+  if (locale === "en") return n > 1 ? f[1] : f[0];
+  if (frac) return f[3] ?? f[1];
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return f[0];
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return f[1];
+  return f[2] ?? f[1];
 }

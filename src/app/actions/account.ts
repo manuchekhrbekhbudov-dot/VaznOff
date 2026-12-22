@@ -54,12 +54,13 @@ async function phoneTaken(admin: ReturnType<typeof createAdminClient>, phone: st
 
 /** Сабти номи мизоҷ. Пас аз муваффақият браузер бо ҳамин парол ворид мешавад. */
 export async function signupClient(input: ClientSignupInput, meta?: SignupMeta): Promise<ActionResult> {
-  const spam = await checkSignup(meta);
-  if (spam) return { ok: false, error: spam };
+  // Аввал майдонҳо: хатои навиштан ба ҳадди «аккаунт аз як IP» ҳисоб намешавад
   const parsed = clientSignupSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Лутфан хатоҳоро ислоҳ кунед", fields: fieldErrors(parsed.error) };
   }
+  const spam = await checkSignup(meta);
+  if (spam) return { ok: false, error: spam };
   const { account, body, place, schedule, health } = parsed.data;
   const admin = createAdminClient();
   if (await phoneTaken(admin, account.phone)) {
@@ -113,12 +114,13 @@ export async function signupClient(input: ClientSignupInput, meta?: SignupMeta):
 
 /** Сабти номи тренер — бе интизори админ фавран тасдиқ мешавад (қарори соҳиби лоиҳа, 2026-12-21) */
 export async function signupTrainer(input: TrainerSignupInput, meta?: SignupMeta): Promise<ActionResult> {
-  const spam = await checkSignup(meta);
-  if (spam) return { ok: false, error: spam };
+  // Аввал майдонҳо: хатои навиштан ба ҳадди «аккаунт аз як IP» ҳисоб намешавад
   const parsed = trainerSignupSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Лутфан хатоҳоро ислоҳ кунед", fields: fieldErrors(parsed.error) };
   }
+  const spam = await checkSignup(meta);
+  if (spam) return { ok: false, error: spam };
   const d = parsed.data;
   const admin = createAdminClient();
   if (await phoneTaken(admin, d.account.phone)) {

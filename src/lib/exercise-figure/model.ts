@@ -276,60 +276,151 @@ function build(fig: Figure): Ctx {
 // ---------------------------------------------------------------
 // Кашидан
 // ---------------------------------------------------------------
-const C = { body: "var(--fig-body)", far: "var(--fig-far)", eq: "var(--fig-eq)", acc: "var(--fig-acc)", floor: "var(--fig-floor)", bg: "var(--fig-bg)", iron: "var(--fig-iron)", shadow: "var(--fig-shadow)" };
-
-/** Рангҳои одам: тарафи наздик ва дур (дур — каме торик, то чуқурӣ намояд) */
-type Look = { skin: string; skin2: string; shirt: string; pants: string; shoe: string; sole: string; hair: string };
-const NEAR: Look = { skin: "var(--fig-skin)", skin2: "var(--fig-skin-2)", shirt: "var(--fig-shirt)", pants: "var(--fig-pants)", shoe: "var(--fig-shoe)", sole: "var(--fig-sole)", hair: "var(--fig-hair)" };
-const FAR: Look = { skin: "var(--fig-skin-2)", skin2: "var(--fig-skin-2)", shirt: "var(--fig-shirt-2)", pants: "var(--fig-pants-2)", shoe: "var(--fig-shoe-2)", sole: "var(--fig-sole)", hair: "var(--fig-hair)" };
+const C = { eq: "var(--fc-eq)", acc: "var(--fc-acc)", bg: "var(--fc-bg)", iron: "var(--fc-iron)", shadow: "var(--fc-shadow)" };
 const fmt = (v: number) => String(Math.round(v * 10) / 10);
 const sk = (color: string, w: number) => `style="stroke:${color};stroke-width:${w}" stroke-linecap="round"`;
 const fl = (color: string) => `style="fill:${color}"`;
 
-/**
- * Шакли узв (дар фазои маҳаллӣ: аз 0 то len бо самти +y). r0/r1 — ғафсии ибтидо ва охир,
- * front/back — барҷастагии мушак (+x = пеш, вақте узв ба поён овезон аст), at — ҷойи барҷастагӣ.
- * flat — охири ҳамвор (барои остин ва шортик).
- */
-function limb(len: number, r0: number, r1: number, fill: string, o: { front?: number; back?: number; at?: number; flat?: boolean } = {}) {
+// ---------------------------------------------------------------
+// Услуби «Комикс»: хати сиёҳ, сояи «cel», чашмони калон, канори сафеди стикер.
+// Рангҳо — CSS-тағйирёбандаҳои --fc-* (globals.css), филтри стикер ва нуқтаҳо — FigureDefs.
+// ---------------------------------------------------------------
+
+/** Шакли узв (дар фазои маҳаллӣ: аз 0 то len бо самти +y), танҳо d.
+ * r0/r1 — ғафсии ибтидо ва охир, front/back — барҷастагии мушак (+x = пеш, вақте узв ба поён овезон аст),
+ * at — ҷойи барҷастагӣ, flat — охири ҳамвор (барои шортик). */
+function limbD(len: number, r0: number, r1: number, o: { front?: number; back?: number; at?: number; flat?: boolean } = {}) {
   const at = o.at ?? 0.45, mid = (r0 + r1) / 2, yc = fmt(len * at * 1.1);
   const cR = fmt(mid + 2 * (o.front ?? 0)), cL = fmt(-(mid + 2 * (o.back ?? 0)));
   const end = o.flat ? `L ${fmt(-r1)} ${fmt(len)}` : `A ${fmt(r1)} ${fmt(r1)} 0 0 1 ${fmt(-r1)} ${fmt(len)}`;
-  return `<path d="M ${fmt(r0)} 0 Q ${cR} ${yc} ${fmt(r1)} ${fmt(len)} ${end} Q ${cL} ${yc} ${fmt(-r0)} 0 A ${fmt(r0)} ${fmt(r0)} 0 0 1 ${fmt(r0)} 0 Z" ${fl(fill)}/>`;
+  return `M ${fmt(r0)} 0 Q ${cR} ${yc} ${fmt(r1)} ${fmt(len)} ${end} Q ${cL} ${yc} ${fmt(-r0)} 0 A ${fmt(r0)} ${fmt(r0)} 0 0 1 ${fmt(r0)} 0 Z`;
 }
-
-/** Ғафсии узв дар нуқтаи k (0..1) — барои остин ва шортик */
+/** Қисми узв аз y0 то y1 (ҷӯроб, рах) */
+const bandD = (y0: number, y1: number, r0: number, r1: number) =>
+  `M ${fmt(-r0)} ${fmt(y0)} L ${fmt(r0)} ${fmt(y0)} L ${fmt(r1)} ${fmt(y1)} L ${fmt(-r1)} ${fmt(y1)} Z`;
+const ellD = (cx: number, cy: number, rx: number, ry: number) =>
+  `M ${fmt(cx - rx)} ${fmt(cy)} a ${fmt(rx)} ${fmt(ry)} 0 1 0 ${fmt(2 * rx)} 0 a ${fmt(rx)} ${fmt(ry)} 0 1 0 ${fmt(-2 * rx)} 0 Z`;
+const circD = (cx: number, cy: number, r: number) => ellD(cx, cy, r, r);
+/** Ғафсии узв дар нуқтаи k (0..1) */
 const rAt = (r0: number, r1: number, k: number) => r0 + (r1 - r0) * k;
 
+const path = (d: string, style: string) => `<path d="${d}" style="${style}"/>`;
+const v = (n: string) => `var(--fc-${n})`;
+/** Тарафи дур дар намои паҳлу каме торик аст, то чуқурӣ намояд */
+type Part = { front: boolean; far: boolean; side: "N" | "F" };
+const c = (p: Part, n: string) => v(p.far ? `${n}-f` : n);
+const INK = `;stroke:${v("ink")};stroke-width:1.6;paint-order:stroke;stroke-linejoin:round`;
+const F = (col: string) => `fill:${col}${INK}`;
+const Fn = (col: string, op?: number) => `fill:${col}${op !== undefined ? `;opacity:${op}` : ""}`;
+const S = (col: string, w: number) => `fill:none;stroke:${col};stroke-width:${w};stroke-linecap:round;stroke-linejoin:round`;
+/** Нуқтаҳои комикс дар узвҳои дур */
+const ht = (p: Part, d: string) => (p.far ? path(d, "fill:url(#vz-fig-ht)") : "");
+/** Сояи «cel»: шакли берунӣ торик (бо хат), дарунӣ равшан ба тарафи пеш */
+const cel = (p: Part, outer: string, inner: string, dx = 0.8) =>
+  path(outer, F(c(p, "skin2"))) + `<g transform="translate(${p.front ? 0 : dx} 0)">${path(inner, Fn(c(p, "skin")))}</g>`;
+
+/** Мушаки китф: аз буғум ба даст борик мешавад */
+const DELT = "M 0.2 -2.6 C 4.2 -2.6 6.3 0.8 6.1 4.6 C 5.9 8.2 4.7 11.2 3.8 13 L -3.6 12.6 C -4.7 10.2 -5.9 7.6 -5.9 4.6 C -5.9 0.8 -3.9 -2.6 0.2 -2.6 Z";
+const FOOT_SIDE = "M -3.6 -3.8 L -3.6 12 C -3.6 14.4 -1 14.8 1 13.9 C 3 13 3.6 11 3.4 9 C 4 5 5 2 5 -1 C 5 -3.8 2.2 -5.2 -1 -5 C -2.7 -4.9 -3.6 -4.5 -3.6 -3.8 Z";
+const footFront = (side: "N" | "F") => {
+  const x = side === "N" ? -7.5 : -2.5;
+  return `M ${x + 3} -0.6 L ${x + 7} -0.6 C ${x + 9} -0.6 ${x + 10} 1 ${x + 10} 3 C ${x + 10} 5 ${x + 9} 6 ${x + 7} 6 L ${x + 3} 6 C ${x + 1} 6 ${x} 5 ${x} 3 C ${x} 1 ${x + 1} -0.6 ${x + 3} -0.6 Z`;
+};
 // Тана (y: 0 = кос, 46 = китф). Дар намои паҳлу пеш = −x.
-const TORSO_SIDE = "M 7 6 C 5 14 5 22 7.5 32 C 8.8 38 9 44 6 47.5 C 3.5 50 -3.5 50.5 -6.5 48 C -10 45.5 -11 38 -10 31 C -9 25 -7.8 18 -7.6 8 Z";
-const SHORTS_SIDE = "M -8 11 L 7.4 11 C 7.8 6 8.6 2 7.6 -2 C 5 -7.5 -5 -7.5 -8.2 -2 C -8.8 2 -8.4 6 -8 11 Z";
-const TORSO_FRONT = "M -10.5 6 C -9.5 14 -9.8 22 -12 33 C -13.5 39 -16 41.5 -16 45 C -16 48.5 -12 49.5 -8 48.5 L 8 48.5 C 12 49.5 16 48.5 16 45 C 16 41.5 13.5 39 12 33 C 9.8 22 9.5 14 10.5 6 Z";
-const SHORTS_FRONT = "M -11.5 11 L 11.5 11 C 12 6 12.6 1.5 11.6 -3 C 6 -6.5 -6 -6.5 -11.6 -3 C -12.6 1.5 -12 6 -11.5 11 Z";
+const TORSO_SIDE = "M 7.2 5 C 5.6 13 6 21 8.6 30 C 10 36 10.2 43 7 47.6 C 4 51 -4 51.4 -7.4 48.6 C -11.4 45.6 -12.6 38.6 -11.4 31 C -10.2 24 -8.2 16 -7.8 6 Z";
+const PELVIS_SIDE = "M -8.4 12 L 7.8 12 C 8.4 6 9.4 1.5 8.2 -2.4 C 5.4 -8 -5.2 -8 -8.6 -2.2 C -9.2 2 -8.8 6.5 -8.4 12 Z";
+const TORSO_FRONT = "M -10.5 5 C -9.5 14 -10 22 -12.8 32 C -14.8 38 -17.6 41 -17.6 45 C -17.6 49 -13 50.2 -8 49.2 L 8 49.2 C 13 50.2 17.6 49 17.6 45 C 17.6 41 14.8 38 12.8 32 C 10 22 9.5 14 10.5 5 Z";
+const PELVIS_FRONT = "M -11.6 11 L 11.6 11 C 12.1 6 12.7 1.5 11.7 -3 C 6 -6.6 -6 -6.6 -11.7 -3 C -12.7 1.5 -12.1 6 -11.6 11 Z";
+const EARS = `${ellD(-8, 14, 1.8, 2.6)} ${ellD(8, 14, 1.8, 2.6)}`;
 
-/** Сар (y: 0 = гардан, рӯй ба −x дар намои паҳлу) */
-function headSvg(front: boolean, k: Look) {
-  const neck = limb(8, 3.4, 3.2, k.skin);
-  if (front) {
-    return neck +
-      `<ellipse cx="-8" cy="14" rx="1.8" ry="2.6" ${fl(k.skin2)}/><ellipse cx="8" cy="14" rx="1.8" ry="2.6" ${fl(k.skin2)}/>` +
-      `<ellipse cx="0" cy="14" rx="8" ry="9.4" ${fl(k.skin)}/>` +
-      `<path d="M -8.4 15 C -9.2 22 -4.5 24.8 0 24.8 C 4.5 24.8 9.2 22 8.4 15 C 6 19.5 -6 19.5 -8.4 15 Z" ${fl(k.hair)}/>` +
-      `<circle cx="-3" cy="15" r="1" ${fl(k.hair)}/><circle cx="3" cy="15" r="1" ${fl(k.hair)}/>`;
-  }
-  return neck +
-    `<ellipse cx="0.6" cy="14" rx="8.2" ry="9.4" ${fl(k.skin)}/>` +
-    `<path d="M -7.6 12.2 L -10.2 14.6 L -7.4 15.8 Z" ${fl(k.skin)}/>` +
-    `<path d="M 8.6 10.5 C 9.8 19 6.5 24.8 -0.5 24.4 C -5.6 24 -9 20.8 -8.6 17.6 C -5 19.6 -1.2 19.4 2 17.4 C 3.6 16.4 4.4 13.6 5.4 11.4 Z" ${fl(k.hair)}/>` +
-    `<ellipse cx="2.4" cy="13.6" rx="1.9" ry="2.7" ${fl(k.skin2)}/>` +
-    `<circle cx="-4.6" cy="15.6" r="1.05" ${fl(k.hair)}/>`;
-}
+const part = {
+  upperArm: (p: Part) => {
+    const sym = p.front;
+    return cel(p, limbD(L.upper, 6.0, 4.3, { front: 1.6, back: sym ? 1.6 : 1.1, at: 0.42 }),
+      limbD(L.upper, 5.0, 3.5, { front: 1.6, back: sym ? 1.6 : 0.6, at: 0.42 })) +
+      path(ellD(sym ? 0 : 3.3, 11.5, 0.9, 5.2), Fn(c(p, "skin3"), 0.75)) +
+      ht(p, limbD(L.upper, 6.0, 4.3, { front: 1.6, back: 1.1, at: 0.42 }));
+  },
+  shoulder: (p: Part) =>
+    path(DELT, F(c(p, "skin2"))) + `<g transform="translate(${p.front ? 0.1 : 0.9} 0.7) scale(0.84)">${path(DELT, Fn(c(p, "skin")))}</g>` +
+    path(ellD(p.front ? 0 : 2.7, 3.2, 1.2, 2.6), Fn(c(p, "skin3"), 0.7)) + ht(p, DELT),
+  foreArm: (p: Part) =>
+    cel(p, limbD(L.fore, 4.5, 2.9, { front: p.front ? 0.9 : 0.6, back: 1.3, at: 0.25 }),
+      limbD(L.fore, 3.7, 2.3, { front: p.front ? 0.9 : 0.6, back: 0.8, at: 0.25 }), 0.6) +
+    path(bandD(16.8, 21.4, 3.9, 3.4), F(v("band"))) + path(bandD(18.6, 19.6, 3.75, 3.6), Fn(c(p, "top"))) +
+    ht(p, limbD(L.fore, 4.5, 2.9, { back: 1.3 })),
+  /** Доираҳои пӯст дар оринҷ ва зону — дарзи байни қисмҳоро мепӯшонанд */
+  elbow: (p: Part) => path(circD(p.front ? 0 : 0.5, 0.4, 3.3), Fn(c(p, "skin"))),
+  knee: (p: Part) => path(circD(p.front ? 0 : 0.6, 0.6, 4.3), Fn(c(p, "skin"))),
+  hand: (p: Part) => path(circD(0, 1.4, 3.8), F(c(p, "skin2"))) + path(circD(p.front ? 0 : 0.5, 1.1, 3.0), Fn(c(p, "skin"))),
+  thigh: (p: Part) => {
+    const sym = p.front;
+    const sr = rAt(8.0, 5.3, 0.62) + 1.5;
+    return cel(p, limbD(L.thigh, 8.0, 5.3, { front: sym ? 1.3 : 2.0, back: sym ? 1.3 : 1.0, at: 0.42 }),
+      limbD(L.thigh, 6.8, 4.4, { front: sym ? 1.2 : 1.9, back: sym ? 1.2 : 0.6, at: 0.42 }), 0.9) +
+      path(ellD(sym ? 0 : 4.4, 22, 1.1, 5), Fn(c(p, "skin3"), 0.6)) +
+      path(limbD(L.thigh * 0.62, 9.0, sr, { front: 1.6, back: 1, flat: true }), F(c(p, "short"))) +
+      path(bandD(L.thigh * 0.62 - 2.2, L.thigh * 0.62, sr + 0.35, sr), Fn(v("stripe"))) +
+      (sym ? "" : path(bandD(-6, L.thigh * 0.62 - 2.2, 0.8, 0.8), Fn(v("stripe")))) +
+      ht(p, limbD(L.thigh, 8.0, 5.3, { front: 2.0, back: 1.0, at: 0.42 }));
+  },
+  shin: (p: Part) => {
+    const sym = p.front;
+    return cel(p, limbD(L.shin, 5.3, 3.2, { front: sym ? 1.6 : 0.4, back: sym ? 1.6 : 2.6, at: 0.3 }),
+      limbD(L.shin, 4.4, 2.5, { front: sym ? 1.4 : 0.4, back: sym ? 1.4 : 1.8, at: 0.3 }), 0.6) +
+      path(bandD(25, 32.6, 3.7, 3.35), F(c(p, "sock"))) + path(bandD(26, 27, 3.65, 3.6), Fn(v("stripe"))) +
+      ht(p, limbD(L.shin, 5.3, 3.2, { back: 2.6 }));
+  },
+  /** Кроссовка (дар намои паҳлу: y аз тағоям ба пеш, таги пой = −x) */
+  foot: (p: Part) => p.front
+    ? path(footFront(p.side), F(c(p, "shoe"))) + `<rect x="${p.side === "N" ? -7.5 : -2.5}" y="4.3" width="10" height="1.9" rx="0.9" style="${Fn(v("sole"))}"/>`
+    : path(FOOT_SIDE, F(c(p, "shoe"))) + path("M -4.1 -4.6 L -4.1 12.6 C -4.1 14.2 -2.7 14.6 -2.1 14.2 L -2.1 -4.8 Z", Fn(v("sole"))) +
+      path("M 2.8 0.2 C 3.6 4 2.8 8.2 -0.4 11.4", S(v("stripe"), 1.3)),
+  /** Тана бо майка ва шортик */
+  torso: (front: boolean) => front
+    ? path(TORSO_FRONT, F(v("skin2"))) +
+      path("M -9.6 6 C -8.8 14 -9.2 22 -11.8 32 C -13.6 38 -16.4 41 -16.4 45 C -16.4 47.8 -12.8 48.6 -8 48 L 8 48 C 12.8 48.6 16.4 47.8 16.4 45 C 16.4 41 13.6 38 11.8 32 C 9.2 22 8.8 14 9.6 6 Z", Fn(v("skin"))) +
+      path("M -10.5 5 C -9.5 14 -10 22 -12.4 31 C -13.2 35.5 -12.4 40.5 -9.6 44.6 L -6.8 49 L -4.6 49 C -4.2 43.4 4.2 43.4 4.6 49 L 6.8 49 L 9.6 44.6 C 12.4 40.5 13.2 35.5 12.4 31 C 10 22 9.5 14 10.5 5 Z", F(v("top"))) +
+      path("M -10.5 5 C -9.6 13 -10 20 -11.6 27 C -9 26 -8.4 14 -7.6 5 Z M 10.5 5 C 9.6 13 10 20 11.6 27 C 9 26 8.4 14 7.6 5 Z", Fn(v("top2"))) +
+      path("M -7 38.5 C -3.5 36 -1 36.5 0 37.5 C 1 36.5 3.5 36 7 38.5", S(v("top2"), 0.8)) +
+      path(PELVIS_FRONT, F(v("short"))) + path("M -11.7 -3 C -6 -6.6 6 -6.6 11.7 -3 L 11.9 -1 C 6 -4.4 -6 -4.4 -11.9 -1 Z", Fn(v("stripe")))
+    : path(TORSO_SIDE, F(v("top"))) +
+      path("M 7.2 5 C 5.6 13 6 21 8.6 30 C 10 36 10.2 43 7 47.6 C 6 48.8 4.6 49.6 3 50 C 5.6 45 6 38 4.4 30 C 2.8 21 2.6 13 3.6 5.2 Z", Fn(v("top2"))) +
+      path("M -9.6 40 C -8.8 44 -7 46.6 -4.6 47.6", S(v("top3"), 1.4)) +
+      path(PELVIS_SIDE, F(v("short"))) + path("M -0.8 12 L 0.8 12 L 0.8 -7.4 L -0.8 -7.4 Z", Fn(v("stripe"))),
+  /** Сар бо сарбанд (y: 0 = гардан, рӯй ба −x дар намои паҳлу) */
+  head: (front: boolean) => {
+    let s = path(limbD(8.5, front ? 4.2 : 3.9, front ? 3.9 : 3.6), F(v("skin2")));
+    if (front) {
+      s += path(EARS, F(v("skin2"))) + path(ellD(0, 14, 8, 9.4), F(v("skin"))) +
+        path("M -7.9 11 C -6.8 6.8 -3.6 4.7 0 4.7 C 3.6 4.7 6.8 6.8 7.9 11 C 6 9 4 8.2 0 8.4 C -4 8.2 -6 9 -7.9 11 Z", Fn(v("skin2"), 0.45)) +
+        path("M -8.4 15.4 C -9.2 22 -4.5 24.9 0 24.9 C 4.5 24.9 9.2 22 8.4 15.4 C 6 19.6 -6 19.6 -8.4 15.4 Z", Fn(v("hair"))) +
+        path(ellD(-3, 15, 2.1, 2.5), "fill:#fff") + path(ellD(3, 15, 2.1, 2.5), "fill:#fff") +
+        path(circD(-2.6, 14.8, 1.05), Fn(v("eye"))) + path(circD(2.6, 14.8, 1.05), Fn(v("eye"))) +
+        path("M -5.2 17.6 L -1.2 18.4 M 5.2 17.6 L 1.2 18.4", S(v("hair"), 1.3)) +
+        path("M -1.8 9 C -0.6 8.2 0.6 8.2 1.8 9", S(v("skin2"), 0.8)) +
+        path("M -8.3 17 L 8.3 17 L 7.5 20.2 L -7.5 20.2 Z", F(v("band"))) + path("M -8.1 18.2 L 8.1 18.2 L 7.9 19 L -7.9 19 Z", Fn(v("top")));
+    } else {
+      s += path(ellD(0.6, 14, 8.2, 9.4), F(v("skin"))) + path("M -7.5 12 L -10.3 14.6 L -7.3 16 Z", F(v("skin"))) +
+        path("M 8.8 12 C 9 7.4 6 4.8 2 4.6 C 4 7 4.4 10 3.6 13 Z", Fn(v("skin2"), 0.5)) +
+        path("M -6.8 10 L -4.8 9.8", S(v("skin2"), 0.8)) +
+        path("M 8.6 10.5 C 9.8 19 6.5 24.9 -0.5 24.5 C -5.6 24.1 -9 20.8 -8.6 17.6 C -5 19.6 -1.2 19.4 2 17.4 C 3.6 16.4 4.4 13.6 5.4 11.4 Z", Fn(v("hair"))) +
+        path(ellD(2.6, 13.6, 1.9, 2.7), F(v("skin2"))) +
+        path(ellD(-4.4, 15.6, 2.1, 2.6), "fill:#fff;stroke:#111827;stroke-width:0.5") + path(circD(-5, 15.4, 1.1), Fn(v("eye"))) +
+        path("M -7 18.4 L -2.6 19.2", S(v("hair"), 1.4)) +
+        path("M -7.5 17 L 8.7 17 L 7.2 20.3 L -6 20.3 Z", F(v("band"))) + path("M -7.1 18.2 L 8.3 18.2 L 8 19.1 L -6.7 19.1 Z", Fn(v("top"))) +
+        path("M 8.2 18.8 L 12.2 15.6 L 12.9 16.8 L 8.6 19.8 Z M 8.4 18 L 12.6 18.4 L 12.4 19.7 L 8.2 19.4 Z", F(v("band")));
+    }
+    return s;
+  },
+};
 
-/** Кроссовка (y аз тағоям ба пеш, таги пой = −x) */
-function shoeSvg(k: Look) {
-  return `<path d="M -3.4 -3.6 L -3.4 12 C -3.4 14.2 -1 14.6 1 13.7 C 2.9 12.9 3.4 11 3.2 9 C 3.8 5 4.9 2 4.9 -1 C 4.9 -3.6 2.2 -5 -1 -4.8 C -2.6 -4.7 -3.4 -4.3 -3.4 -3.6 Z" style="fill:${k.shoe};stroke:${k.sole};stroke-width:0.7"/>` +
-    `<path d="M -3.9 -4.4 L -3.9 12.6 C -3.9 14 -2.6 14.4 -2 14 L -2 -4.6 Z" ${fl(k.sole)}/>`;
-}
+/** Филтри стикер (канори сафед ва соя) ва нуқтаҳои комикс — як бор дар саҳифа (дар layout) */
+export const FIGURE_DEFS =
+  `<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>` +
+  `<filter id="vz-fig-stk" x="-15%" y="-15%" width="130%" height="130%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#ffffff"/><feComposite in2="d" operator="in" result="w"/><feOffset in="d" dx="1.6" dy="2.2" result="so"/><feFlood flood-color="#0f172a" flood-opacity="0.28"/><feComposite in2="so" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter>` +
+  `<pattern id="vz-fig-ht" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><circle cx="1.3" cy="1.3" r="0.62" fill="#0f172a" opacity="0.32"/></pattern>` +
+  `</defs></svg>`;
 
 type Mode = { animate: true } | { animate: false; frame: number };
 
@@ -402,63 +493,54 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
     return s;
   };
 
-  const arm = (side: "N" | "F", k: Look) => {
+  const arm = (side: "N" | "F", far: boolean) => {
     const g = (f: Frame) => (side === "N" ? f.armN : f.armF);
     const m = side === "N" ? (x: number) => x : mir;
-    const sym = front ? 1 : 0;
-    const upper = limb(L.upper, 5.2, 3.9, k.skin, { front: 1.3, back: sym ? 1.3 : 0.9, at: 0.4 }) +
-      limb(L.upper * 0.5, 6.2, rAt(5.2, 3.9, 0.5) + 1, k.shirt, { front: 0.6, back: 0.6, flat: true });
-    const fore = limb(L.fore, 3.9, 2.6, k.skin, { front: sym ? 0.8 : 0.4, back: 0.8, at: 0.25 });
+    const p: Part = { front, far, side };
     return rot((f) => m(g(f)[0]) - f.torso,
-      upper +
+      part.upperArm(p) + part.shoulder(p) +
       `<g transform="translate(0 ${L.upper})">` +
-      rot((f) => m(g(f)[1]) - m(g(f)[0]), fore + `<g transform="translate(0 ${L.fore})"><circle cx="0" cy="1" r="3.4" ${fl(k.skin)}/>${hand(side)}</g>`) +
+      rot((f) => m(g(f)[1]) - m(g(f)[0]), part.foreArm(p) + `<g transform="translate(0 ${L.fore})">${part.hand(p)}${hand(side)}</g>`) +
+      part.elbow(p) +
       `</g>`);
   };
-  const leg = (side: "N" | "F", k: Look) => {
+  const leg = (side: "N" | "F", far: boolean) => {
     const g = (f: Frame) => (side === "N" ? f.legN : f.legF);
     const m = side === "N" ? (x: number) => x : mir;
     const foot = (f: Frame) => (side === "N" ? f.footN : f.footF) ?? footAngle(g(f)[1], undefined, front);
-    const sym = front;
-    const thigh = limb(L.thigh, 7.4, 4.9, k.skin, { front: sym ? 1.2 : 1.8, back: sym ? 1.2 : 0.8, at: 0.4 }) +
-      limb(L.thigh * 0.62, 8.3, rAt(7.4, 4.9, 0.62) + 1.2, k.pants, { front: 1.4, back: 0.8, flat: true });
-    const shin = limb(L.shin, 4.9, 3, k.skin, { front: sym ? 1.6 : 0.3, back: sym ? 1.6 : 2.4, at: 0.28 });
-    const out = side === "N" ? -1 : 1;
-    const shoeFront = `<rect x="${out < 0 ? -7.5 : -2.5}" y="-0.5" width="10" height="6.2" rx="3" style="fill:${k.shoe};stroke:${k.sole};stroke-width:0.7"/><rect x="${out < 0 ? -7.5 : -2.5}" y="4.4" width="10" height="1.8" rx="0.9" ${fl(k.sole)}/>`;
+    const p: Part = { front, far, side };
     return rot((f) => m(g(f)[0]),
-      thigh +
+      part.thigh(p) +
       `<g transform="translate(0 ${L.thigh})">` +
       rot((f) => m(g(f)[1]) - m(g(f)[0]),
-        shin +
+        part.shin(p) +
         `<g transform="translate(0 ${L.shin})">` +
-        (front ? shoeFront : rot((f) => foot(f) - m(g(f)[1]), shoeSvg(k))) +
+        (front ? part.foot(p) : rot((f) => foot(f) - m(g(f)[1]), part.foot(p))) +
         `</g>`) +
+      part.knee(p) +
       `</g>`);
   };
 
   const shX = front ? L.shW : 0;
   // тана 180° гардонида шудааст → дар фазои маҳаллии тана x чаппа аст
-  const armNode = (side: "N" | "F", k: Look) =>
-    `<g transform="translate(${front ? (side === "N" ? -shX : shX) : 0} ${L.torso})">${arm(side, k)}</g>`;
+  const armNode = (side: "N" | "F", far: boolean) =>
+    `<g transform="translate(${front ? (side === "N" ? -shX : shX) : 0} ${L.torso})">${arm(side, far)}</g>`;
   const onBack = props.some((p) => p.t === "plate" && p.at === "sh") ? `<g transform="translate(9 ${L.torso - 1})"><circle cx="0" cy="0" r="13" style="fill:none;stroke:${C.iron};stroke-width:5"/><circle cx="0" cy="0" r="3" ${fl(C.iron)}/></g>` : "";
-  const headEl = rot((f) => (f.head ?? f.torso) - f.torso, `<g transform="translate(0 -1)">${headSvg(front, NEAR)}</g>`);
-  const torsoInner =
-    (front
-      ? `<path d="${TORSO_FRONT}" ${fl(NEAR.shirt)}/><path d="${SHORTS_FRONT}" ${fl(NEAR.pants)}/>`
-      : `<path d="${TORSO_SIDE}" ${fl(NEAR.shirt)}/><path d="${SHORTS_SIDE}" ${fl(NEAR.pants)}/>`);
+  const headEl = rot((f) => (f.head ?? f.torso) - f.torso, `<g transform="translate(0 -1)">${part.head(front)}</g>`);
   const headNode = `<g transform="translate(0 ${L.torso})">${headEl}</g>`;
 
-  const farLook = front ? NEAR : FAR;
-  const legAt = (side: "N" | "F", k: Look) => {
-    if (!front) return leg(side, k);
+  // дар намои паҳлу тарафи дур торик аст; дар намои рӯ ба рӯ ҳарду якхела
+  const far = !front;
+  const legAt = (side: "N" | "F", isFar: boolean) => {
+    if (!front) return leg(side, isFar);
     const sign = side === "N" ? 1 : -1;
     const vals = animate ? ctx.samples.map((x) => sideOff(x.frame.torso, L.hipW * sign)) : [sideOff(key.frame.torso, L.hipW * sign)];
     const el = isStill(vals) ? "" : anim("transform", "translate", vals.map((v) => `${fmt(v[0])} ${fmt(v[1])}`));
-    return `<g transform="translate(${fmt(vals[0][0])} ${fmt(vals[0][1])})">${el}${leg(side, k)}</g>`;
+    return `<g transform="translate(${fmt(vals[0][0])} ${fmt(vals[0][1])})">${el}${leg(side, isFar)}</g>`;
   };
   const T = (content: string) => rot((f) => f.torso, content);
   // тартиб: дасти дур, пойи дур, сар, тана, пойи наздик, дасти наздик
-  const body = T(armNode("F", farLook)) + legAt("F", farLook) + T(headNode + torsoInner + onBack) + legAt("N", NEAR) + T(armNode("N", NEAR));
+  const body = T(armNode("F", far)) + legAt("F", far) + T(headNode + part.torso(front) + onBack) + legAt("N", false) + T(armNode("N", false));
   const root = move((p) => p.hip, body);
   // сояи зери пой
   const shadow = inner ? "" : move((p) => [p.hip[0], VIEW.ground + 1.5], `<ellipse cx="0" cy="0" rx="34" ry="3.6" ${fl(C.shadow)}/>`);
@@ -568,8 +650,8 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
   }
   if (inner) return `${back}${root}${fore}`;
   const b = bounds(ctx);
-  const floor = `<line x1="${fmt(b.x + 4)}" y1="${VIEW.ground + 1.5}" x2="${fmt(b.x + b.w - 4)}" y2="${VIEW.ground + 1.5}" ${sk(C.floor, 3)}/>`;
-  return `<svg viewBox="${fmt(b.x)} ${fmt(b.y)} ${fmt(b.w)} ${fmt(b.h)}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${floor}${shadow}${under}${back}${root}${fore}</svg>`;
+  // одам бо канори сафеди стикер (филтр дар FIGURE_DEFS)
+  return `<svg viewBox="${fmt(b.x)} ${fmt(b.y)} ${fmt(b.w)} ${fmt(b.h)}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${shadow}${under}${back}<g filter="url(#vz-fig-stk)">${root}</g>${fore}</svg>`;
 }
 
 /** Қуттии атрофи расм (бо ҳамаи кадрҳо ва ашё), то расм дар қуттии хурд ҳам калон намояд */

@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import { NavProgress } from "@/components/NavProgress";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
+import { FIGURE_DEFS } from "@/lib/exercise-figure/model";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, THEME_STORAGE } from "@/i18n/config";
 import { TG_MESSAGES } from "@/i18n/load";
 import { createT } from "@/i18n/translate";
@@ -45,6 +46,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {process.env.NEXT_PUBLIC_SUPABASE_URL && <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />}
       </head>
       <body className="flex min-h-dvh flex-col bg-canvas text-fg">
+        {/* Филтри стикер ва нуқтаҳои одамчаи машқ — як бор барои ҳамаи расмҳо */}
+        <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: FIGURE_DEFS }} />
         <Suspense fallback={null}><NavProgress /></Suspense>
         {children}
         <RegisterServiceWorker />

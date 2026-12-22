@@ -342,7 +342,8 @@ function pickForSlots(
 /* Гармкунӣ ва кашиш                                                     */
 /* ------------------------------------------------------------------ */
 
-function warmupSteps(p: TrainingProfile): string[] {
+/** Қадамҳои гармкунӣ (бо дарди зону — glute bridge ба ҷойи squat) */
+export function warmupSteps(p: Pick<TrainingProfile, "pain_areas">): string[] {
   const knee = p.pain_areas.includes("knee");
   return [
     "Қадамзании ҷойгир ё пиёдагардии тез — 3 дақиқа",
@@ -354,7 +355,7 @@ function warmupSteps(p: TrainingProfile): string[] {
   ];
 }
 
-const COOLDOWN_STEPS = [
+export const COOLDOWN_STEPS = [
   "Қадамзании ором — 2 дақиқа, нафасро ором кунед",
   "Кашиши пушти рон — 30 сония ҳар пой",
   "Кашиши пеши рон (истода) — 30 сония ҳар пой",

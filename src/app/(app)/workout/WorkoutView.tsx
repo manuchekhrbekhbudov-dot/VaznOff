@@ -10,7 +10,7 @@ import { weightWarning, WARNING_TEXT } from "@/lib/training/dumbbell";
 import { claimTimer, releaseTimer } from "@/components/timer-bus";
 import { PauseOffscreen } from "@/components/PauseOffscreen";
 import { FigureZoom } from "@/components/FigureZoom";
-import { stepFigure } from "@/lib/training/step-figures";
+import { STEP_HOW, stepFigure } from "@/lib/training/step-figures";
 import { completeExercise, finishWorkout, setExerciseWeight, swapExercise } from "@/app/actions/training";
 
 export type SubOption = { id: number; name: string; pain: string | null };
@@ -136,7 +136,7 @@ function ExerciseCard({ item, index, section, workoutId, logged, subs, testWeek,
         {!item.image_url && hasExerciseFigure(item.slug) ? (
           <FigureZoom slug={item.slug} title={item.name} steps={steps} href={`/exercises/${item.slug}`}
             className="wk-thumb h-20 w-24 shrink-0 bg-muted">
-            <ExerciseFigure slug={item.slug} label={`Намунаи машқ: ${item.name}`} className="fig-stage h-full w-full p-0.5" />
+            <ExerciseFigure slug={item.slug} label={`Намунаи машқ: ${item.name}`} className="fig-comic h-full w-full p-0.5" />
           </FigureZoom>
         ) : (
           <Link href={`/exercises/${item.slug}`} aria-label={`Чӣ тавр иҷро кардан: ${item.name}`}
@@ -144,7 +144,7 @@ function ExerciseCard({ item, index, section, workoutId, logged, subs, testWeek,
             {/* аксҳо аз захираи худи мо, ҳангоми бор кардан фишурда мешаванд */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {item.image_url ? <img src={item.image_url} alt="" className="h-full w-full object-cover" />
-              : hasExerciseFigure(item.slug) ? <ExerciseFigure slug={item.slug} label={`Намунаи машқ: ${item.name}`} className="fig-stage h-full w-full p-0.5" />
+              : hasExerciseFigure(item.slug) ? <ExerciseFigure slug={item.slug} label={`Намунаи машқ: ${item.name}`} className="fig-comic h-full w-full p-0.5" />
               : "Акс ҳоло нест"}
           </Link>
         )}
@@ -193,7 +193,7 @@ function ExerciseCard({ item, index, section, workoutId, logged, subs, testWeek,
           <p className="font-semibold">Чӣ хел буд?</p>
           {testWeek && item.dumbbell && (
             <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input type="checkbox" checked={failedTest} onChange={(e) => setFailedTest(e.target.checked)} className="h-5 w-5 accent-[var(--brand)]" />
+              <input type="checkbox" checked={failedTest} onChange={(e) => setFailedTest(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--brand)]" />
               12 маротиба бо техникаи дуруст бардошта натавонистам
             </label>
           )}
@@ -298,8 +298,9 @@ export function WorkoutView({ workoutId, sections, logged, subs, testWeek, techn
                   return (
                     <li key={t}>
                       {fig && hasExerciseFigure(fig) && (
-                        <FigureZoom slug={fig} title={t.split(" — ")[0]} steps={[t]} className="h-14 w-[72px] shrink-0 rounded-xl">
-                          <ExerciseFigure slug={fig} label="" className="fig-stage h-full w-full rounded-xl ring-1 ring-line" />
+                        <FigureZoom slug={fig} title={t.split(" — ")[0]} steps={[t, ...(STEP_HOW[fig] ?? [])]}
+                          href={STEP_HOW[fig] ? undefined : `/exercises/${fig}`} className="h-14 w-[72px] shrink-0 rounded-xl">
+                          <ExerciseFigure slug={fig} label="" className="fig-comic h-full w-full rounded-xl ring-1 ring-line" />
                         </FigureZoom>
                       )}
                       <span className="self-center">{t}</span>

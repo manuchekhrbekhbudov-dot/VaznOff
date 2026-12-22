@@ -15,7 +15,7 @@ const groupSchema = z.object({
 });
 
 const idSchema = z.number().int().positive();
-const codeSchema = z.string().trim().regex(/^[0-9a-fA-F]{6}$/, "Рамз 6 аломат аст (рақам ва ҳарфҳои A–F)");
+const codeSchema = z.string().trim().regex(/^[0-9a-fA-F]{6}$/, "Рамз 6 аломат дорад, масалан 3FA9C1. Онро аз тренер пурсед.");
 
 /** Тренер гурӯҳи нав мекушояд */
 export async function createGroup(input: z.input<typeof groupSchema>): Promise<ActionResult> {

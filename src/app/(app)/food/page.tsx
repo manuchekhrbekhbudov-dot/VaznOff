@@ -88,7 +88,8 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   return (
     <div className="space-y-5">
       <section className="hero-brand rise-in rounded-3xl p-5">
-        <span className="chip-on-brand">🍽️ Хӯроки имрӯз</span>
+        <h1 className="sr-only">Хӯроки имрӯз</h1>
+        <span className="chip-on-brand" aria-hidden="true">🍽️ Хӯроки имрӯз</span>
         <div className="mt-3 flex items-center gap-4">
           <div className="relative">
             <Ring eaten={sum.kcal} target={targets.kcal} />

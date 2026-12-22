@@ -30,9 +30,19 @@ export function formatDateTj(d: Date): string {
 }
 
 /** Номи шахс барои салом: «Насаб Ном» → «Ном» */
+/** Насаби тоҷикӣ/русӣ: Раҳимов, Каримова, Назарзода, Ҳасанзод … */
+const SURNAME = /(ов|ова|ев|ева|ёв|ёва|зода|зод|иён|ович|овна|евич|евна)$/i;
+
+/**
+ * Номи шахс барои салом: «Фаррух Раҳимов» ва «Раҳимов Фаррух» → «Фаррух».
+ * Агар насаб маълум набошад — калимаи дуюм (тартиби «Насаб Ном»).
+ */
 export function givenName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/);
-  return parts[1] ?? parts[0];
+  if (parts.length < 2) return parts[0];
+  if (SURNAME.test(parts[0]) && !SURNAME.test(parts[1])) return parts[1];
+  if (SURNAME.test(parts[1]) && !SURNAME.test(parts[0])) return parts[0];
+  return parts[1];
 }
 
 /** «2026-12-21» → «21 декабр 2026» (санаи бе вақт) */

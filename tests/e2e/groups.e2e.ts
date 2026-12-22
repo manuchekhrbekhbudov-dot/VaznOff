@@ -51,8 +51,8 @@ async function main() {
     await settled(p);
     await p.locator("#code").fill("ABC");
     await p.getByRole("button", { name: "Ҳамроҳ шудан" }).click();
-    await p.getByText("Рамз 6 аломат аст").first().waitFor({ timeout: 10000 }).catch(() => {});
-    check(await p.getByText("Рамз 6 аломат аст").first().isVisible(), "Рамзи кӯтоҳ — хатои фаҳмо");
+    await p.getByText("Рамз 6 аломат дорад").first().waitFor({ timeout: 10000 }).catch(() => {});
+    check(await p.getByText("Рамз 6 аломат дорад").first().isVisible(), "Рамзи кӯтоҳ — хатои фаҳмо");
     await p.goto(`${BASE}/group?code=${code.toLowerCase()}`);
     await settled(p);
     check(await p.getByText(`Гурӯҳ: ${NAME}`).isVisible(), "Пайванд бо рамз гурӯҳро нишон медиҳад");
