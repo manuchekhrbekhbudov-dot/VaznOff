@@ -4,11 +4,18 @@
  * Ҳам дар сабти ном ва ҳам дар таҳрири профил истифода мешаванд.
  */
 import { Alert, Choice, Field, Input, Select, Textarea, YesNo } from "@/components/ui";
+import { IconDoctor, IconDumbbell, IconHome, IconMoon, IconWalk } from "@/components/icons";
+import { estimateGoal } from "@/lib/energy";
+import { dec } from "@/lib/format";
 import {
-  bmi, defaultDays, estimateGoal, goalTooLow, healthyWeight, riskReasons, round1,
-  sessionMinutes, suggestedDayCount, type Level,
+  bmi, defaultDays, goalTooLow, healthyWeight, riskReasons, sessionMinutes, suggestedDayCount, type Level,
 } from "@/lib/health";
-import { EQUIPMENT_LABEL, HOME_EQUIPMENT, LEVEL_LABEL, PAIN_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj } from "@/lib/labels";
+import {
+  EQUIPMENT_LABEL, HOME_EQUIPMENT, LEVEL_LABEL, PAIN_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, type HomeEquipment,
+} from "@/lib/labels";
+import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT, MEDICAL_LABEL, MIN_AGE, UNDER_AGE_TEXT, goalUnsafe, medicalFlags, minGoalKg } from "@/lib/safety";
+import { goalUnsafeText } from "@/lib/validation";
+import { weekKinds, type DayKind } from "@/lib/training/week";
 
 export type City = { id: number; name: string };
 export type Gym = { id: number; city_id: number; name: string };
@@ -20,27 +27,33 @@ export type PlaceState = {
   gym_id: number | null;
   new_gym_name: string;
   gym_mode: "list" | "new";
-  home_equipment: ("dumbbell" | "band" | "pullup_bar")[];
+  home_equipment: HomeEquipment[];
 };
 export type ScheduleState = { level: Level | null; training_days: number[]; training_time: string };
 export type HealthState = {
-  health_heart: boolean | null; health_bp: boolean | null; health_diabetes: boolean | null; health_joint: boolean | null;
+  health_heart: boolean | null; health_bp: boolean | null; health_diabetes: boolean | null;
+  health_kidney: boolean | null; health_surgery: boolean | null; health_joint: boolean | null;
   pain_areas: ("knee" | "back" | "shoulder")[]; health_notes: string;
 };
 export type Errors = Record<string, string>;
 
 const toNum = (s: string) => Number(String(s).replace(",", "."));
 
-export function BodySection({ value, onChange, errors, prefix = "body", trainerPct }: {
-  value: BodyState; onChange: (v: BodyState) => void; errors: Errors; prefix?: string; trainerPct?: number | null;
+export function BodySection({ value, onChange, errors, prefix = "body", trainerPct, trainingDays }: {
+  value: BodyState; onChange: (v: BodyState) => void; errors: Errors; prefix?: string; trainerPct?: number | null; trainingDays?: number | null;
 }) {
   const set = (k: keyof BodyState) => (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...value, [k]: e.target.value });
   const h = toNum(value.height_cm), w = toNum(value.start_weight), g = toNum(value.goal_weight);
   const validH = h >= 140 && h <= 220, validW = w >= 40 && w <= 250, validG = g >= 40 && g <= 250;
   const currentBmi = validH && validW ? bmi(w, h) : null;
   const healthy = validH ? healthyWeight(h) : null;
+  const age = toNum(value.age), validAge = age >= MIN_AGE && age <= 80;
+  const underAge = age > 0 && age < MIN_AGE;
+  const unsafe = validH && validG && goalUnsafe(g, h);
   const tooLow = validH && validG && goalTooLow(g, h);
-  const est = validH && validW && validG && g < w ? estimateGoal({ startKg: w, goalKg: g, heightCm: h, trainerPct }) : null;
+  const est = validH && validW && validG && g < w && !unsafe && !underAge
+    ? estimateGoal({ startKg: w, goalKg: g, heightCm: h, age: validAge ? age : null, trainingDays: trainingDays ?? 3, trainerPct }) : null;
+  const better = healthy ? Math.max(healthy.suggested, healthy.min) : 0;
   const err = (k: string) => errors[`${prefix}.${k}`];
   return (
     <div className="space-y-4">
@@ -59,22 +72,25 @@ export function BodySection({ value, onChange, errors, prefix = "body", trainerP
         </Field>
       </div>
 
-      {currentBmi && <p className="text-sm text-fg-muted">BMI-и ҳозира: <b>{round1(currentBmi)}</b></p>}
+      {underAge && !err("age") && <Alert tone="warn">{UNDER_AGE_TEXT}</Alert>}
+      {currentBmi && <p className="text-sm text-fg-muted">BMI-и ҳозира: <b>{dec(currentBmi)}</b></p>}
 
-      {tooLow && healthy && (
-        <Alert tone="warn" title="Ин вазн барои қади шумо хеле кам аст">
-          <p>Бо ин вазн BMI аз 20 камтар мешавад. Вазни солим барои қади {h} см: {healthy.min}–{healthy.max} кг.</p>
-          <button type="button" className="mt-2 font-semibold text-warn-ink underline"
-            onClick={() => onChange({ ...value, goal_weight: String(Math.max(healthy.suggested, healthy.min)) })}>
-            {Math.max(healthy.suggested, healthy.min)} кг-ро ҳамчун мақсад интихоб кунед
-          </button>
+      {(unsafe || tooLow) && healthy && (
+        <Alert tone={unsafe ? "error" : "warn"} title={unsafe ? "Ин мақсад қабул намешавад" : "Ин вазн барои қади шумо хеле кам аст"}>
+          {unsafe
+            ? <p>{goalUnsafeText(h)}</p>
+            : <p>Бо ин вазн BMI аз 20 камтар мешавад. Вазни солим барои қади {h} см: {healthy.min}–{healthy.max} кг.</p>}
+          {better >= minGoalKg(h) && better < w && (
+            <button type="button" className="tap mt-2 font-semibold underline" onClick={() => onChange({ ...value, goal_weight: String(better) })}>
+              {better} кг-ро ҳамчун мақсад интихоб кунед
+            </button>
+          )}
         </Alert>
       )}
 
       {est && !tooLow && (
         <Alert tone="success" title={`Тахминан то ${formatDateTj(est.date)}`}>
-          Агар мақсади ҳафтаинаро иҷро кунед, ба {g} кг тақрибан дар {est.weeks} ҳафта мерасед.
-          Ҳар ҳафта на зиёда аз 1% вазн — ин суръати бехатар аст.
+          Ба {dec(g)} кг тақрибан дар {est.weeks} ҳафта мерасед: ≈ {dec(est.perWeekKg)} кг дар ҳафта. Суръати бехатар 0,5–0,9 кг дар ҳафта аст.
         </Alert>
       )}
     </div>
@@ -103,7 +119,10 @@ export function PlaceSection({ value, onChange, errors, cities, gyms, prefix = "
       <Field label="Дар куҷо машқ мекунед?" error={err("train_location")}>
         <Choice name="Ҷои тренировка" value={value.train_location}
           onChange={(v) => onChange({ ...value, train_location: v })}
-          options={[{ value: "gym", label: "🏋️ Дар зал" }, { value: "home", label: "🏠 Дар хона" }]} />
+          options={[
+            { value: "gym", label: <span className="inline-flex items-center gap-2"><IconDumbbell size={20} /> Дар зал</span> },
+            { value: "home", label: <span className="inline-flex items-center gap-2"><IconHome size={20} /> Дар хона</span> },
+          ]} />
       </Field>
 
       {value.train_location === "gym" && (
@@ -151,6 +170,35 @@ export function PlaceSection({ value, onChange, errors, cities, gyms, prefix = "
   );
 }
 
+const KIND_ICON = { strength: IconDumbbell, cardio: IconWalk, rest: IconMoon } as const;
+const KIND_LABEL: Record<DayKind, string> = { strength: "қувва", cardio: "кардио", rest: "истироҳат" };
+
+/** Ҳафтаи мизоҷ аз рӯи рӯзҳои интихобшуда: 3 қувва, 2 кардио, 2 истироҳат */
+function WeekPreview({ days, stage }: { days: number[]; stage: number }) {
+  const kinds = weekKinds(days, stage);
+  return (
+    <div className="space-y-2 rounded-xl bg-muted p-3">
+      <p className="text-sm font-semibold">Ҳафтаи шумо</p>
+      <ol className="grid grid-cols-7 gap-1 text-center text-xs">
+        {WEEKDAYS.map((d) => {
+          const k = kinds[d.n];
+          const I = KIND_ICON[k];
+          return (
+            <li key={d.n} aria-label={`${d.long}: ${KIND_LABEL[k]}`} className={`grid justify-items-center gap-1 rounded-lg py-2 ${k === "strength" ? "bg-surface font-bold text-brand-ink" : k === "cardio" ? "bg-surface font-semibold text-fg" : "text-fg-subtle"}`}>
+              <span aria-hidden="true">{d.short}</span><I size={18} />
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-xs text-fg-muted">
+        {stage === 1
+          ? "2 ҳафтаи аввал танҳо 3 рӯз, 25–30 дақиқа. Баъд рӯзҳои кардио илова мешаванд."
+          : "3 рӯз қувва ва 20 дақиқа кардио, 2 рӯз 45 дақиқа роҳгардии тез ё велосипед, 2 рӯз истироҳати фаъол."}
+      </p>
+    </div>
+  );
+}
+
 const TIMES = Array.from({ length: 37 }, (_, i) => {
   const m = 5 * 60 + i * 30; // 05:00 … 23:00
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -184,6 +232,7 @@ export function ScheduleSection({ value, onChange, errors, prefix = "schedule" }
             options={WEEKDAYS.map((d) => ({ value: d.n, label: d.short }))} />
         </Field>
       )}
+      {value.level && value.training_days.length === need && <WeekPreview days={value.training_days} stage={value.level === "beginner" ? 1 : 2} />}
 
       <Field label="Соати тренировка" htmlFor="time" error={err("training_time")} hint="Ёдраскунӣ 30 дақиқа пеш аз он меояд">
         <Select id="time" value={value.training_time} onChange={(e) => onChange({ ...value, training_time: e.target.value })}>
@@ -194,10 +243,13 @@ export function ScheduleSection({ value, onChange, errors, prefix = "schedule" }
   );
 }
 
-const QUESTIONS: { key: "health_heart" | "health_bp" | "health_diabetes" | "health_joint"; label: string }[] = [
+export type HealthKey = "health_heart" | "health_bp" | "health_diabetes" | "health_kidney" | "health_surgery" | "health_joint";
+export const HEALTH_QUESTIONS: { key: HealthKey; label: string }[] = [
   { key: "health_heart", label: "Мушкили дил доред?" },
   { key: "health_bp", label: "Фишори баланди хун доред?" },
   { key: "health_diabetes", label: "Диабет (қанд) доред?" },
+  { key: "health_kidney", label: "Бемории гурда доред?" },
+  { key: "health_surgery", label: "Дар 6 моҳи охир ҷарроҳӣ доштед?" },
   { key: "health_joint", label: "Ҷароҳат ё дарди буғум, зону, китф ё камар доред?" },
 ];
 
@@ -205,7 +257,8 @@ export function HealthSection({ value, onChange, errors, age, currentBmi, prefix
   value: HealthState; onChange: (v: HealthState) => void; errors: Errors; age: number | null; currentBmi: number | null; prefix?: string;
 }) {
   const err = (k: string) => errors[`${prefix}.${k}`];
-  const answered = QUESTIONS.every((q) => value[q.key] !== null);
+  const answered = HEALTH_QUESTIONS.every((q) => value[q.key] != null);
+  const medical = medicalFlags(value);
   const reasons = riskReasons({
     age: age ?? 0, bmi: currentBmi ?? 0,
     heart: !!value.health_heart, bp: !!value.health_bp, diabetes: !!value.health_diabetes, joint: !!value.health_joint,
@@ -214,9 +267,9 @@ export function HealthSection({ value, onChange, errors, age, currentBmi, prefix
     onChange({ ...value, pain_areas: value.pain_areas.includes(p) ? value.pain_areas.filter((x) => x !== p) : [...value.pain_areas, p] });
   return (
     <div className="space-y-5">
-      {QUESTIONS.map((q) => (
+      {HEALTH_QUESTIONS.map((q) => (
         <Field key={q.key} label={q.label} error={err(q.key)}>
-          <YesNo name={q.label} value={value[q.key]} onChange={(v) => onChange({ ...value, [q.key]: v, ...(q.key === "health_joint" && !v ? { pain_areas: [] } : {}) })} />
+          <YesNo name={q.label} value={value[q.key] ?? null} onChange={(v) => onChange({ ...value, [q.key]: v, ...(q.key === "health_joint" && !v ? { pain_areas: [] } : {}) })} />
         </Field>
       ))}
 
@@ -229,11 +282,18 @@ export function HealthSection({ value, onChange, errors, age, currentBmi, prefix
 
       <Field label="Дигар маҳдудиятҳо (ихтиёрӣ)" htmlFor="notes" error={err("health_notes")}>
         <Textarea id="notes" value={value.health_notes} maxLength={1000}
-          placeholder="Масалан: ҷарроҳии зону дар соли гузашта"
+          placeholder="Масалан: дору мехӯрам ё ҷарроҳии зону доштам"
           onChange={(e) => onChange({ ...value, health_notes: e.target.value })} />
       </Field>
 
-      {answered && reasons.length > 0 && (
+      {medical.length > 0 && (
+        <section role="status" className="space-y-2 rounded-2xl bg-warn-soft p-4 text-sm text-warn-ink ring-1 ring-warn-line">
+          <h3 className="flex items-center gap-2 text-base font-bold"><IconDoctor size={22} /> {DOCTOR_FIRST}</h3>
+          <p>{DOCTOR_FIRST_TEXT}</p>
+          <p>Сабаб: <b>{medical.map((f) => MEDICAL_LABEL[f]).join(", ")}</b>. Вазн ва хӯрокро дар сайт навиштан мумкин аст, то онҳоро ба духтур нишон диҳед.</p>
+        </section>
+      )}
+      {answered && medical.length === 0 && reasons.length > 0 && (
         <Alert tone="warn" title="Пеш аз оғоз бо духтур маслиҳат кунед">
           <p>Сабаб: {reasons.map((r) => RISK_LABEL[r]).join(", ")}.</p>
           <p className="mt-1">Барномаи шумо сабуктар мешавад: бе HIIT ва ҷаҳиш{value.health_joint ? ", барои ҷойҳои дардманд машқҳои ивазкунанда дода мешаванд" : ""}.</p>

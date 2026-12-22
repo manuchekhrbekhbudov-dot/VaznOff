@@ -56,7 +56,7 @@ export async function updateClientProfile(input: z.input<typeof clientProfileSch
   const supabase = await createClient();
 
   const { data: current } = await supabase.from("client_profiles")
-    .select("level, stage, gym_id").eq("user_id", user.id).single();
+    .select("*").eq("user_id", user.id).single();
   if (!current) return { ok: false, error: GENERIC_ERROR };
 
   let gymId: number | null = null;
@@ -98,12 +98,14 @@ export async function updateClientProfile(input: z.input<typeof clientProfileSch
     health_bp: health.health_bp,
     health_diabetes: health.health_diabetes,
     health_joint: health.health_joint,
+    // танҳо агар иваз шуда бошад: то миграция ба база расад ҳам, профил кор мекунад
+    ...(!!current.health_kidney !== health.health_kidney ? { health_kidney: health.health_kidney } : {}),
+    ...(!!current.health_surgery !== health.health_surgery ? { health_surgery: health.health_surgery } : {}),
     pain_areas: health.health_joint ? health.pain_areas : [],
     health_notes: health.health_notes || null,
   }).eq("user_id", user.id);
   if (error) return { ok: false, error: error.message.includes("18") ? error.message : GENERIC_ERROR };
-  revalidatePath("/home");
-  revalidatePath("/profile");
+  revalidatePath("/", "layout");
   return { ok: true, message: "Профил нав шуд" };
 }
 

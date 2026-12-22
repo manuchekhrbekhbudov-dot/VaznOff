@@ -3,7 +3,7 @@
  * Функсияҳои тоза — барои санҷиш.
  */
 import type { Level } from "../health";
-import { addDays, daysBetween, isoDow, STAGE_WEEKS } from "./plan";
+import { addDays, daysBetween, isoDow, STAGE_WEEKS, type DayKind } from "./plan";
 
 /** Рӯзҳои тренировка дар фосилаи [from, to] (ҳарду дохил) */
 export function scheduledDates(days: number[], from: string, to: string): string[] {
@@ -78,21 +78,27 @@ export function shouldOfferDeload(opts: {
 
 export type DayMark = "done" | "missed" | "today" | "planned" | "rest";
 
-/** Ҳафтаи ҷорӣ (душанбе–якшанбе) барои нишон додан */
+/**
+ * Ҳафтаи ҷорӣ (душанбе–якшанбе) барои нишон додан. Рӯзи кардиое, ки мизоҷ худаш интихоб накардааст,
+ * тавсия аст: иҷро нашавад ҳам, «гузаронида шуд» ҳисоб намешавад.
+ */
 export function weekMarks(opts: {
-  today: string; days: number[]; doneDates: string[]; startDate: string;
-}): { date: string; dow: number; mark: DayMark }[] {
+  today: string; days: number[]; doneDates: string[]; startDate: string; kinds?: Record<number, DayKind>;
+}): { date: string; dow: number; mark: DayMark; kind: DayKind }[] {
   const monday = addDays(opts.today, 1 - isoDow(opts.today));
   const done = new Set(opts.doneDates);
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(monday, i);
     const dow = i + 1;
+    const own = opts.days.includes(dow);
+    const kind: DayKind = opts.kinds?.[dow] ?? (own ? "strength" : "rest");
     let mark: DayMark;
     if (done.has(date)) mark = "done";
-    else if (!opts.days.includes(dow)) mark = "rest";
+    else if (kind === "rest") mark = "rest";
+    else if (!own) mark = date === opts.today ? "today" : date > opts.today ? "planned" : "rest";
     else if (date === opts.today) mark = "today";
     else if (daysBetween(date, opts.today) > 0) mark = daysBetween(opts.startDate, date) >= 0 ? "missed" : "rest";
     else mark = "planned";
-    return { date, dow, mark };
+    return { date, dow, mark, kind };
   });
 }

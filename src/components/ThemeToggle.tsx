@@ -16,7 +16,7 @@ export function ThemeToggle() {
       root.dataset.theme = next;
       root.style.colorScheme = next;
       try { localStorage.setItem(THEME_STORAGE, next); } catch { /* private mode */ }
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0b1220" : "#16A34A");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0c1511" : "#f4f7f3");
     };
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };

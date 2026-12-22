@@ -22,7 +22,7 @@ const opts = <T extends string>(labels: Record<T, string>) =>
 const EMPTY: ExerciseInput = {
   slug: "", name_tj: "", name_alt: "", muscle_group: "legs", category: "strength", equipment: "none", level: "beginner",
   size: "big", pattern: "other", is_core_lift: false, uses_weight: false, high_impact: false, stresses: [],
-  technique: "", video_url: "", active: true,
+  technique: "", video_url: "", active: true, met: "", met_code: "", muscles: "", mistake: "", easy_variant: "", home_variant: "",
 };
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
@@ -43,7 +43,8 @@ export function ExerciseForm({ row, all, subs }: {
     slug: row.slug, name_tj: row.name_tj, name_alt: row.name_alt ?? "", muscle_group: row.muscle_group, category: row.category,
     equipment: row.equipment, level: row.level, size: row.size, pattern: row.pattern, is_core_lift: row.is_core_lift,
     uses_weight: row.uses_weight, high_impact: row.high_impact, stresses: row.stresses, technique: row.technique,
-    video_url: row.video_url ?? "", active: row.active,
+    video_url: row.video_url ?? "", active: row.active, met: row.met == null ? "" : String(row.met).replace(".", ","), met_code: row.met_code ?? "",
+    muscles: row.muscles ?? "", mistake: row.mistake ?? "", easy_variant: row.easy_variant ?? "", home_variant: row.home_variant ?? "",
   } : EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<Msg>(null);
@@ -142,6 +143,27 @@ export function ExerciseForm({ row, all, subs }: {
         <Field label="Техникаи дуруст (2–3 ҷумла)" htmlFor="ex-tech" error={errors.technique}>
           <Textarea id="ex-tech" rows={4} value={v.technique} onChange={(e) => set("technique", e.target.value)} />
         </Field>
+        <Field label="Мушакҳо" htmlFor="ex-muscles" error={errors.muscles} hint="Масалан: рон ва сурин; ёрирасон: шикам">
+          <Input id="ex-muscles" value={v.muscles ?? ""} onChange={(e) => set("muscles", e.target.value)} />
+        </Field>
+        <Field label="Хатои маъмул" htmlFor="ex-mistake" error={errors.mistake}>
+          <Input id="ex-mistake" value={v.mistake ?? ""} onChange={(e) => set("mistake", e.target.value)} />
+        </Field>
+        <Field label="Варианти осон" htmlFor="ex-easy" error={errors.easy_variant}>
+          <Input id="ex-easy" value={v.easy_variant ?? ""} onChange={(e) => set("easy_variant", e.target.value)} />
+        </Field>
+        <Field label="Варианти хона" htmlFor="ex-home" error={errors.home_variant}>
+          <Input id="ex-home" value={v.home_variant ?? ""} onChange={(e) => set("home_variant", e.target.value)} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="MET" htmlFor="ex-met" error={errors.met}>
+            <Input id="ex-met" inputMode="decimal" value={String(v.met ?? "")} onChange={(e) => set("met", e.target.value)} invalid={!!errors.met} placeholder="3,5" />
+          </Field>
+          <Field label="Рамзи Compendium" htmlFor="ex-metcode" error={errors.met_code}>
+            <Input id="ex-metcode" value={v.met_code ?? ""} onChange={(e) => set("met_code", e.target.value)} invalid={!!errors.met_code} placeholder="02054" />
+          </Field>
+        </div>
+        <p className="text-xs text-fg-subtle">MET-ро аз <a href="https://pacompendium.com/adult-compendium/" target="_blank" rel="noreferrer" className="font-semibold text-brand-ink underline">2024 Compendium</a> гиред. Бе MET ва рамз машқ ба мизоҷон нишон дода намешавад.</p>
         <Field label="Пайванди видео (ихтиёрӣ)" htmlFor="ex-video" error={errors.video_url} hint="https://… ё видеоро дар поён бор кунед">
           <Input id="ex-video" value={v.video_url ?? ""} onChange={(e) => set("video_url", e.target.value)} placeholder="https://" />
         </Field>
@@ -151,7 +173,7 @@ export function ExerciseForm({ row, all, subs }: {
 
       {row && (
         <Card className="space-y-3">
-          <h2 className="text-lg font-bold">Акс ва видео</h2>
+          <h2 className="sec-title">Акс ва видео</h2>
           {!row.image_url && !row.video_url && <Alert tone="warn">Видео ва акс ҳоло нест — илова кунед.</Alert>}
           {row.image_url && (
             <div className="space-y-2">
@@ -181,7 +203,7 @@ export function ExerciseForm({ row, all, subs }: {
 
       {row && (
         <Card className="space-y-3">
-          <h2 className="text-lg font-bold">Машқҳои ивазкунанда</h2>
+          <h2 className="sec-title">Машқҳои ивазкунанда</h2>
           <ul className="space-y-2">
             {subs.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-canvas p-2">

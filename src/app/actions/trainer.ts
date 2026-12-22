@@ -4,7 +4,15 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getClientProfile } from "@/lib/data/client";
+import { getWeekMenu } from "@/lib/data/foods";
+import { notify, notifyFastLoss } from "@/lib/data/notify";
 import { todayISO } from "@/lib/health";
+import { heavyReasons, heavyText } from "@/lib/heavy";
+import { formatISODateTj } from "@/lib/labels";
+import { MEALS, MEAL_LABEL, WEEKLY_LIMIT, buildWeekMenu, foodHeavyReasons, indexFoods, mondayOf, timesInWeek, type Meal, type MenuPick } from "@/lib/nutrition";
+import { addDays } from "@/lib/training/plan";
 import { fieldErrors } from "@/lib/validation";
 import type { ActionResult } from "./account";
 
@@ -44,7 +52,7 @@ export async function requestTrainer(trainerId: string): Promise<ActionResult> {
   const { error } = await supabase.from("trainer_clients").insert({ trainer_id: trainerId, client_id: user.id, status: "pending" });
   if (error) return { ok: false, error: error.code === "23503" ? "Тренер ёфт нашуд" : GENERIC_ERROR };
   revalidatePath("/profile/trainer");
-  return { ok: true, message: "Дархост фиристода шуд ✅ Вақте тренер тасдиқ кунад, ӯ маълумоти шуморо мебинад." };
+  return { ok: true, message: "Дархост фиристода шуд. Вақте тренер тасдиқ кунад, ӯ маълумоти шуморо мебинад." };
 }
 
 /** Мизоҷ дархост ё тренерашро бекор мекунад (таърихи маълумот нигоҳ дошта мешавад) */
@@ -77,7 +85,7 @@ export async function respondRequest(linkId: number, accept: boolean): Promise<A
     .eq("id", linkId).eq("trainer_id", user.id).eq("status", "pending").select("id");
   if (error || !data?.length) return { ok: false, error: GENERIC_ERROR };
   revalidatePath("/trainer");
-  return { ok: true, message: accept ? "Мизоҷ қабул шуд ✅" : "Дархост рад шуд" };
+  return { ok: true, message: accept ? "Мизоҷ қабул шуд" : "Дархост рад шуд" };
 }
 
 export async function removeClient(clientId: string): Promise<ActionResult> {
@@ -101,8 +109,9 @@ export async function trainerLogWeight(clientId: string, input: z.input<typeof w
     { onConflict: "client_id,log_date,by_trainer" },
   );
   if (error) return { ok: false, error: GENERIC_ERROR };
+  await notifyFastLoss(clientId);
   revalidatePath(`/trainer/clients/${clientId}`);
-  return { ok: true, message: "Вазн нигоҳ дошта шуд ✅ (вазни тренер асосӣ ҳисоб мешавад)" };
+  return { ok: true, message: "Вазн нигоҳ дошта шуд. Вазни тренер асосӣ ҳисоб мешавад." };
 }
 
 const goalSchema = z.object({
@@ -119,7 +128,7 @@ export async function trainerSetPlan(clientId: string, input: z.input<typeof goa
     .update({ weekly_goal_pct: pct, level: parsed.data.level }).eq("user_id", clientId);
   if (error) return { ok: false, error: GENERIC_ERROR };
   revalidatePath(`/trainer/clients/${clientId}`);
-  return { ok: true, message: "Нигоҳ дошта шуд ✅ Норми калория ва барнома худкор аз нав ҳисоб мешаванд." };
+  return { ok: true, message: "Нигоҳ дошта шуд. Норми калория ва барнома худкор аз нав ҳисоб мешаванд." };
 }
 
 const commentSchema = z.object({ text: z.string().trim().max(500, "Шарҳ хеле дароз аст (то 500 аломат)") });
@@ -133,5 +142,74 @@ export async function commentFood(logId: number, input: z.input<typeof commentSc
     .update({ trainer_comment: parsed.data.text || null }).eq("id", logId).select("client_id");
   if (error || !data?.length) return { ok: false, error: GENERIC_ERROR };
   revalidatePath(`/trainer/clients/${data[0].client_id}`);
-  return { ok: true, message: parsed.data.text ? "Шарҳ нигоҳ дошта шуд 💬" : "Шарҳ нест карда шуд" };
+  return { ok: true, message: parsed.data.text ? "Шарҳ нигоҳ дошта шуд" : "Шарҳ нест карда шуд" };
+}
+
+// ================================================================ пешниҳоди хӯрок
+const suggestSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Рӯзро интихоб кунед"),
+  meal: z.enum(MEALS as [Meal, ...Meal[]], { error: "Вақти хӯрокро интихоб кунед" }),
+  food_id: z.number().int().positive().nullable(),
+  name: z.string().trim().max(80, "Ном хеле дароз аст (то 80 аломат)").optional(),
+  grams: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), numText("Грамм", 20, 3000, "г").optional()),
+  kcal: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), numText("Калория", 1, 3000, "ккал").optional()),
+  note: z.string().trim().max(200, "Эзоҳ хеле дароз аст (то 200 аломат)").optional(),
+}).superRefine((v, ctx) => {
+  if (v.food_id != null) return;
+  if (!v.name || v.name.length < 2) ctx.addIssue({ code: "custom", path: ["name"], message: "Номи хӯрокро нависед" });
+  if (v.grams == null) ctx.addIssue({ code: "custom", path: ["grams"], message: "Грамм: рақам нависед" });
+  if (v.kcal == null) ctx.addIssue({ code: "custom", path: ["kcal"], message: "Калория: рақам нависед" });
+});
+
+/** Тренер хӯрок пешниҳод мекунад. Хӯроки вазнин қабул намешавад: ҳамон isHeavy(), ки барои менюи худкор. */
+export async function suggestFood(clientId: string, input: z.input<typeof suggestSchema>): Promise<ActionResult> {
+  const ctx = await assertMyClient(clientId);
+  if (!ctx) return { ok: false, error: "Ин мизоҷ дар рӯйхати шумо нест" };
+  const parsed = suggestSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Хатоҳоро ислоҳ кунед", fields: fieldErrors(parsed.error) };
+  const v = parsed.data;
+  const today = todayISO();
+  if (v.date < today || v.date > addDays(mondayOf(today), 13)) return { ok: false, error: "Рӯзро аз имрӯз то охири ҳафтаи оянда интихоб кунед" };
+  const p = await getClientProfile(clientId);
+  if (!p) return { ok: false, error: GENERIC_ERROR };
+  if (p.medical.length) return { ok: false, error: "Ин мизоҷ аввал бояд ба духтур муроҷиат кунад: меню ва пешниҳоди хӯрок хомӯш аст." };
+
+  const { foods, picks, week } = await getWeekMenu(clientId, p, v.date);
+  let row: { food_id: number | null; custom_name: string | null; custom_kcal: number | null; grams: number | null };
+  let name: string;
+  if (v.food_id != null) {
+    const food = foods.find((f) => f.id === v.food_id);
+    if (!food || food.kcal_100 == null) return { ok: false, error: "Ин хӯрок ёфт нашуд" };
+    if (timesInWeek(week, food.id, { date: v.date, meal: v.meal }) >= WEEKLY_LIMIT) {
+      return { ok: false, error: `«${food.name_tj}» дар ин ҳафта аллакай ${WEEKLY_LIMIT} бор ҳаст. Хӯроки дигарро интихоб кунед.` };
+    }
+    // ҳамон порцияе, ки мизоҷ мебинад: бо грамми тренер ё аз рӯи норма
+    const pick: MenuPick = { date: v.date, meal: v.meal, food_id: food.id, custom_name: null, custom_kcal: null, grams: v.grams ?? null, set_by: "trainer", note: null };
+    const trial = buildWeekMenu({ foods, date: v.date, targets: p.targets, basis: p.weekTargets, seed: clientId, picks: [...picks.filter((x) => x.date !== v.date || x.meal !== v.meal), pick] })
+      .find((d) => d.date === v.date)!.meals.find((m) => m.meal === v.meal)!;
+    const grams = v.grams ?? Number(food.portion_g);
+    const reasons = trial.dish?.food_id === food.id ? [] : foodHeavyReasons(food, (Number(food.kcal_100) * grams) / 100, grams, p.targets.kcal, indexFoods(foods));
+    if (reasons.length || trial.dish?.food_id !== food.id) {
+      return { ok: false, error: `«${food.name_tj}» хӯроки вазнин аст: ${heavyText(reasons.length ? reasons : ["big"])}. Чизи сабуктарро интихоб кунед.` };
+    }
+    row = { food_id: food.id, custom_name: null, custom_kcal: null, grams: v.grams ?? null };
+    name = food.name_tj;
+  } else {
+    const reasons = heavyReasons({ name: v.name!, kcal: v.kcal!, grams: v.grams! }, p.targets.kcal);
+    if (reasons.length) return { ok: false, error: `«${v.name}» хӯроки вазнин аст: ${heavyText(reasons)}. Чизи сабуктарро пешниҳод кунед.` };
+    row = { food_id: null, custom_name: v.name!, custom_kcal: v.kcal!, grams: v.grams! };
+    name = v.name!;
+  }
+  const { error } = await createAdminClient().from("menu_picks").upsert({
+    client_id: clientId, menu_date: v.date, meal: v.meal, ...row,
+    set_by: "trainer", trainer_id: ctx.user.id, note: v.note || null, created_at: new Date().toISOString(),
+  }, { onConflict: "client_id,menu_date,meal" });
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  await notify({
+    user_id: clientId, kind: "trainer_food", title: "Тренер хӯрок пешниҳод кард",
+    body: `${v.date === today ? "Имрӯз" : formatISODateTj(v.date)}, ${MEAL_LABEL[v.meal].toLowerCase()}: ${name}.${v.note ? ` ${v.note}` : ""}`,
+    data: { menu_date: v.date, meal: v.meal },
+  });
+  revalidatePath(`/trainer/clients/${clientId}`);
+  return { ok: true, message: `Фиристода шуд: ${name}` };
 }

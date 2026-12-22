@@ -2,9 +2,11 @@
 export const LEVEL_LABEL = { beginner: "Навомӯз", intermediate: "Миёна", advanced: "Пешрафта" } as const;
 export const LOCATION_LABEL = { gym: "Дар зал", home: "Дар хона" } as const;
 export const EQUIPMENT_LABEL = {
-  dumbbell: "Гантел", band: "Резинка", pullup_bar: "Турник", gym: "Зал", none: "Ҳеҷ чиз",
+  dumbbell: "Гантел", kettlebell: "Гиря", band: "Резинка", pullup_bar: "Турник",
+  rope: "Ресмон (скакалка)", bike: "Велосипед", gym: "Зал", none: "Ҳеҷ чиз",
 } as const;
-export const HOME_EQUIPMENT = ["dumbbell", "band", "pullup_bar"] as const;
+export const HOME_EQUIPMENT = ["dumbbell", "kettlebell", "band", "pullup_bar", "rope", "bike"] as const;
+export type HomeEquipment = (typeof HOME_EQUIPMENT)[number];
 export const PAIN_LABEL = { knee: "Зону", back: "Камар / пушт", shoulder: "Китф" } as const;
 export const ROLE_LABEL = { client: "Мизоҷ", trainer: "Тренер", admin: "Админ" } as const;
 export const WEEKDAYS = [

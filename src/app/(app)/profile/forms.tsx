@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import type { ZodError } from "zod";
 import { Alert, Button, Field, Input, PhoneInput, Select, Textarea } from "@/components/ui";
 import {
-  BodySection, HealthSection, PlaceSection, ScheduleSection,
+  BodySection, HEALTH_QUESTIONS, HealthSection, PlaceSection, ScheduleSection,
   type BodyState, type City, type Errors, type Gym, type HealthState, type PlaceState, type ScheduleState,
 } from "@/components/client-form/sections";
 import { bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema } from "@/lib/validation";
@@ -85,10 +85,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
     new_gym_name: place.gym_id ? undefined : place.new_gym_name.trim() || undefined,
     home_equipment: place.home_equipment,
   };
-  const healthPayload = {
-    ...health, health_heart: health.health_heart ?? undefined, health_bp: health.health_bp ?? undefined,
-    health_diabetes: health.health_diabetes ?? undefined, health_joint: health.health_joint ?? undefined,
-  };
+  const healthPayload = { ...health, ...Object.fromEntries(HEALTH_QUESTIONS.map((q) => [q.key, health[q.key] ?? undefined])) };
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -113,15 +110,15 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
   return (
     <form className="space-y-6" noValidate onSubmit={submit}>
       <section className="space-y-4">
-        <h3 className="font-bold">Бадан ва мақсад</h3>
-        <BodySection value={body} onChange={setBody} errors={a.errors} trainerPct={initial.trainerPct} />
+        <h3 className="sec-title">Бадан ва мақсад</h3>
+        <BodySection value={body} onChange={setBody} errors={a.errors} trainerPct={initial.trainerPct} trainingDays={schedule.training_days.length} />
       </section>
       <section className="space-y-4 border-t border-line pt-4">
-        <h3 className="font-bold">Ҷои тренировка</h3>
+        <h3 className="sec-title">Ҷои тренировка</h3>
         <PlaceSection value={place} onChange={setPlace} errors={a.errors} cities={cities} gyms={gyms} />
       </section>
       <section className="space-y-4 border-t border-line pt-4">
-        <h3 className="font-bold">Ҷадвал</h3>
+        <h3 className="sec-title">Ҷадвал</h3>
         <ScheduleSection value={schedule} onChange={setSchedule} errors={a.errors} />
         {levelChanged && <Alert tone="warn">Агар сатҳро иваз кунед, барнома аз марҳилаи аввали сатҳи нав оғоз мешавад.</Alert>}
         <Field label="Рӯзи вазнкашии ҳафтаина" htmlFor="pf-weigh">
@@ -131,7 +128,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
         </Field>
       </section>
       <section className="space-y-4 border-t border-line pt-4">
-        <h3 className="font-bold">Саломатӣ</h3>
+        <h3 className="sec-title">Саломатӣ</h3>
         <HealthSection value={health} onChange={setHealth} errors={a.errors} age={age} currentBmi={currentBmi} />
       </section>
       <Result msg={a.msg} />

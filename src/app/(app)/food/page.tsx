@@ -2,38 +2,124 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getClientProfile } from "@/lib/data/client";
-import { TIMEZONE, todayISO } from "@/lib/health";
+import { getClientProfile, type ClientProfile } from "@/lib/data/client";
+import { getWeekMenu } from "@/lib/data/foods";
+import { hourNow, todayISO } from "@/lib/health";
 import { addDays, isoDow } from "@/lib/training/plan";
 import { WEEKDAYS } from "@/lib/labels";
 import {
-  MEALS, MEAL_ICON, MEAL_LABEL, alternatives, buildWeekMenu, dailyTargets, eatingAdvice, type FoodRow, type Meal,
+  MEALS, MEAL_LABEL, PRODUCE_MIN_G, SALT_MAX_G, eatingAdvice, mondayOf, swapOptions, type DayMenu, type FoodRow, type Meal, type MenuMeal,
 } from "@/lib/nutrition";
 import { Alert } from "@/components/ui";
-import { AddFood, LogActions, MenuMeal, type PickFood } from "./FoodForms";
+import { DishArt } from "@/components/DishArt";
+import { DoctorFirst } from "@/components/DoctorFirst";
+import { MealIcon } from "@/components/MealIcon";
+import { IconChat, IconChevron, IconClock, IconPlus } from "@/components/icons";
+import { AddFood, DishActions, LogActions, type PickFood } from "./FoodForms";
 
 export const metadata = { title: "Хӯрок" };
 
+const num = (x: number) => String(x).replace(".", ",");
+
 function Ring({ eaten, target }: { eaten: number; target: number }) {
-  const pct = Math.min(1, eaten / target);
-  const over = eaten > target;
   const r = 52, c = 2 * Math.PI * r;
   return (
     <svg viewBox="0 0 120 120" className="h-32 w-32 shrink-0 -rotate-90" aria-hidden="true">
-      <circle cx="60" cy="60" r={r} fill="none" stroke="rgb(255 255 255 / 0.22)" strokeWidth="12" />
-      <circle cx="60" cy="60" r={r} fill="none" stroke={over ? "#fde68a" : "#fff"} strokeWidth="12" strokeLinecap="round"
-        strokeDasharray={`${c * pct} ${c}`} className="transition-[stroke-dasharray] duration-700" />
+      <circle cx="60" cy="60" r={r} fill="none" stroke="var(--energy-soft)" strokeWidth="13" />
+      {eaten > 0 && (
+        <circle cx="60" cy="60" r={r} fill="none" stroke="var(--energy)" strokeWidth="13" strokeLinecap="round"
+          strokeDasharray={`${c * Math.min(1, eaten / target)} ${c}`} />
+      )}
     </svg>
   );
 }
 
-function Macro({ label, eaten, target }: { label: string; eaten: number; target: number }) {
-  const pct = Math.min(100, Math.round((eaten / Math.max(1, target)) * 100));
+function Meter({ label, value, unit, goal, ok }: { label: string; value: string; unit: string; goal: string; ok: boolean }) {
   return (
-    <div>
-      <div className="flex justify-between text-xs"><span className="font-semibold">{label}</span><span className="text-fg-muted">{Math.round(eaten)} / {target} г</span></div>
-      <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted"><div className="progress-fill h-full rounded-full [background:var(--brand-grad)]" style={{ width: `${pct}%` }} /></div>
+    <div className="min-w-0">
+      <dt className="text-xs text-fg-muted">{label}</dt>
+      <dd className="text-lg font-bold leading-tight">{value} <span className="text-sm font-semibold">{unit}</span></dd>
+      <dd className={`text-xs ${ok ? "text-brand-ink" : "text-fg-subtle"}`}>{goal}</dd>
     </div>
+  );
+}
+
+function DayTabs({ week, day, today }: { week: DayMenu[]; day: string; today: string }) {
+  return (
+    <nav aria-label="Рӯзҳои ҳафта" className="grid grid-cols-7 gap-1">
+      {week.map((d) => {
+        const active = d.date === day;
+        return (
+          <Link key={d.date} href={d.date === today ? "/food" : `/food?day=${d.date}`} scroll={false} aria-current={active ? "date" : undefined}
+            className={`grid min-h-13 place-items-center rounded-xl text-xs font-semibold transition-colors ${active ? "bg-fg text-canvas" : d.date === today ? "ring-2 ring-brand" : "hover:bg-muted"}`}>
+            <span className={active ? "" : "text-fg-muted"}>{WEEKDAYS[isoDow(d.date) - 1].short}</span>
+            <span className="text-base font-bold leading-none">{Number(d.date.slice(8))}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Таркиб бо грамм ва қадамҳои пухтан */
+function Recipe({ m }: { m: MenuMeal }) {
+  if (!m.dish) return null;
+  return (
+    <details className="group border-t border-line">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 font-semibold">
+        Таркиб ва тарзи пухтан <IconChevron size={18} className="text-fg-subtle transition-transform group-open:rotate-90" />
+      </summary>
+      <div className="space-y-4 pb-2 text-sm">
+        <ul className="divide-y divide-line">
+          {[...m.dish.ingredients, ...m.sides.map((s) => ({ slug: s.slug, name: `${s.name} (дар паҳлӯ)`, grams: s.grams, hint: null }))].map((i) => (
+            <li key={i.name} className="flex items-baseline justify-between gap-3 py-2">
+              <span>{i.name}{i.hint && <span className="block text-xs text-fg-subtle">{i.hint}</span>}</span>
+              <b className="shrink-0">{num(i.grams)} г</b>
+            </li>
+          ))}
+        </ul>
+        {m.dish.steps.length > 0 && (
+          <ol className="space-y-2">
+            {m.dish.steps.map((s, i) => (
+              <li key={i} className="flex gap-3"><b className="w-4 shrink-0 text-brand-ink">{i + 1}</b><span translate="no">{s}</span></li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </details>
+  );
+}
+
+type Log = {
+  id: number; meal: string; custom_name: string | null; grams: number | null; kcal: number; from_menu: boolean;
+  photo_path: string | null; trainer_comment: string | null; food: { name_tj: string } | null;
+};
+
+function LogList({ logs, userId, photoUrl }: { logs: Log[]; userId: string; photoUrl: (p: string | null) => string | null }) {
+  return (
+    <ul className="divide-y divide-line border-t border-line">
+      {logs.map((l) => {
+        const url = photoUrl(l.photo_path);
+        return (
+          <li key={l.id} className="py-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {url && <img src={url} alt="Акси табақ" className="h-11 w-11 shrink-0 rounded-lg object-cover" />}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{l.food?.name_tj ?? l.custom_name ?? "Хӯрок"}</p>
+                  <p className="text-xs text-fg-subtle">{l.from_menu ? "аз меню · " : ""}{l.grams ? `${Math.round(Number(l.grams))} г · ` : ""}{Math.round(Number(l.kcal))} ккал</p>
+                </div>
+              </div>
+              <LogActions id={l.id} userId={userId} hasPhoto={!!l.photo_path} />
+            </div>
+            {l.trainer_comment && (
+              <p className="mt-1 flex gap-2 rounded-lg bg-info-soft px-3 py-2 text-sm text-info-ink"><IconChat size={18} className="mt-0.5 shrink-0" /><span>Тренер: {l.trainer_comment}</span></p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -44,158 +130,156 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   const supabase = await createClient();
   const today = todayISO();
   const sp = await searchParams;
-  const monday = addDays(today, 1 - isoDow(today));
+  const monday = mondayOf(today);
   const dayParam = typeof sp.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.day) ? sp.day : today;
-  const viewDay = dayParam >= monday && dayParam <= addDays(monday, 6) ? dayParam : today;
+  const viewDay = !p.medical.length && dayParam >= monday && dayParam <= addDays(monday, 6) ? dayParam : today;
 
-  const targets = dailyTargets({
-    weightKg: p.currentWeight, heightCm: Number(p.height_cm), age: p.age,
-    trainingDays: p.training_days.length, weeklyPct: p.weeklyPct, goalKg: Number(p.goal_weight),
-    maintenance: p.mode === "maintenance",
-  });
-
-  const [{ data: foodsRaw }, { data: logs }] = await Promise.all([
-    supabase.from("foods").select("id, slug, name_tj, name_alt, category, meal_tags, kcal_100, protein_100, fat_100, carb_100, portion_g, portion_label, variant, variant_group, needs_verification")
-      .eq("active", true).order("name_tj"),
-    supabase.from("food_logs").select("id, meal, food_id, custom_name, grams, kcal, protein, fat, carb, from_menu, photo_path, trainer_comment, food:foods(name_tj)")
+  const [{ foods, week }, { data }] = await Promise.all([
+    getWeekMenu(user.id, p, today),
+    supabase.from("food_logs").select("id, meal, custom_name, grams, kcal, protein, from_menu, photo_path, trainer_comment, food:foods(name_tj)")
       .eq("client_id", user.id).eq("eaten_on", today).order("created_at"),
   ]);
-  const foods = (foodsRaw ?? []) as (FoodRow & { name_alt: string | null; needs_verification: boolean })[];
-  const week = buildWeekMenu(foods, today, targets, user.id);
-  const day = week.find((d) => d.date === viewDay) ?? week[0];
-  const pick: PickFood[] = foods.filter((f) => !["water"].includes(f.slug)).map((f) => ({
-    id: f.id, name: f.name_tj, alt: f.name_alt, label: f.portion_label, portion_g: Number(f.portion_g),
+  const logs = data ?? [];
+  const pick: PickFood[] = foods.filter((f) => f.slug !== "water" && f.category !== "other").map((f) => ({
+    id: f.id, name: f.name_tj, alt: f.name_alt ?? null, label: f.portion_label, portion_g: Number(f.portion_g),
     kcal_100: f.kcal_100 == null ? null : Number(f.kcal_100), verify: f.needs_verification,
   }));
-
-  const byMeal = Object.fromEntries(MEALS.map((m) => [m, 0])) as Record<Meal, number>;
-  const sum = { kcal: 0, protein: 0, fat: 0, carb: 0 };
-  for (const l of logs ?? []) {
-    byMeal[l.meal as Meal] += Number(l.kcal);
-    sum.kcal += Number(l.kcal); sum.protein += Number(l.protein ?? 0); sum.fat += Number(l.fat ?? 0); sum.carb += Number(l.carb ?? 0);
-  }
-  const left = targets.kcal - sum.kcal;
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TIMEZONE, hour: "2-digit", hour12: false }).format(new Date()));
-  const advice = eatingAdvice({
-    eaten: sum.kcal, target: targets.kcal, byMeal, mealTargets: targets.meals,
-    dinnerLogged: (logs ?? []).some((l) => l.meal === "dinner"), hour,
-  });
-
-  const photoPaths = (logs ?? []).map((l) => l.photo_path).filter((x): x is string => !!x);
-  const signed = photoPaths.length ? (await supabase.storage.from("food-photos").createSignedUrls(photoPaths, 3600)).data ?? [] : [];
+  const paths = logs.map((l) => l.photo_path).filter((x): x is string => !!x);
+  const signed = paths.length ? (await supabase.storage.from("food-photos").createSignedUrls(paths, 3600)).data ?? [] : [];
   const photoUrl = (path: string | null) => (path ? signed.find((s) => s.path === path)?.signedUrl ?? null : null);
+  const eaten = Math.round(logs.reduce((s, l) => s + Number(l.kcal), 0));
+  const protein = Math.round(logs.reduce((s, l) => s + Number(l.protein ?? 0), 0));
 
   return (
     <div className="space-y-5">
-      <section className="hero-brand rise-in rounded-3xl p-5">
-        <h1 className="sr-only">Хӯроки имрӯз</h1>
-        <span className="chip-on-brand" aria-hidden="true">🍽️ Хӯроки имрӯз</span>
-        <div className="mt-3 flex items-center gap-4">
-          <div className="relative">
-            <Ring eaten={sum.kcal} target={targets.kcal} />
-            <div className="absolute inset-0 grid place-items-center text-center">
-              <div>
-                <p className="text-2xl font-extrabold leading-none">{Math.abs(Math.round(left))}</p>
-                <p className="muted-on-brand text-xs">{left >= 0 ? "ккал монд" : "ккал зиёд"}</p>
-              </div>
-            </div>
-          </div>
-          <div className="min-w-0 space-y-1 text-sm">
-            <p><span className="muted-on-brand">Норми рӯз:</span> <b className="text-lg">{targets.kcal}</b> ккал</p>
-            <p><span className="muted-on-brand">Хӯрдед:</span> <b>{Math.round(sum.kcal)}</b> ккал</p>
-            <p><span className="muted-on-brand">Об:</span> <b>{targets.water.min}–{targets.water.max} л</b> 💧</p>
-          </div>
-        </div>
-      </section>
+      <h1 className="page-title">Хӯрок</h1>
+      {p.medical.length > 0
+        ? <DoctorFirst flags={p.medical} what="food" />
+        : <Summary p={p} day={week.find((d) => d.date === viewDay) ?? week[0]} isToday={viewDay === today} eaten={eaten} protein={protein} dinnerLogged={logs.some((l) => l.meal === "dinner")} />}
+      {!p.medical.length && <DayTabs week={week} day={viewDay} today={today} />}
 
-      {targets.floored && (
-        <Alert tone="info" title="Норм 1500 ккал аст">Барои саломатӣ калория аз 1500 кам карда намешавад, бинобар ин вазн каме сусттар кам мешавад — ин муқаррарӣ аст.</Alert>
-      )}
-      {targets.maintenance && (
-        <Alert tone="success" title="Режими нигоҳ доштани вазн">Шумо ба мақсад расидед — норм барои нигоҳ доштани вазн ҳисоб шудааст.</Alert>
-      )}
-      {advice.map((x) => <Alert key={x.title} tone={x.tone} title={x.title}>{x.text}</Alert>)}
+      {MEALS.map((meal) => (
+        <MealSection key={meal} meal={meal} date={viewDay} today={today} p={p} week={week} foods={foods} seed={user.id}
+          logs={logs.filter((l) => l.meal === meal)} pick={pick} userId={user.id} photoUrl={photoUrl} />
+      ))}
 
-      <section aria-label="Сафеда, чарб, карбогидрат" className="card grid gap-3 p-5 sm:grid-cols-3">
-        <Macro label="Сафеда" eaten={sum.protein} target={targets.protein} />
-        <Macro label="Чарб" eaten={sum.fat} target={targets.fat} />
-        <Macro label="Карбогидрат" eaten={sum.carb} target={targets.carb} />
-      </section>
-
-      <nav aria-label="Рӯзҳои ҳафта" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {week.map((d) => {
-          const active = d.date === day.date;
-          return (
-            <Link key={d.date} href={d.date === today ? "/food" : `/food?day=${d.date}`} scroll={false} aria-current={active ? "date" : undefined}
-              className={`grid min-h-14 min-w-12 shrink-0 place-items-center rounded-2xl px-2 text-xs font-bold ring-1 transition ${active ? "text-white ring-transparent [background:var(--brand-grad)] shadow-[var(--brand-glow)]" : "bg-surface ring-line hover:ring-brand-line"}`}>
-              <span>{WEEKDAYS.find((w) => w.n === isoDow(d.date))?.short}</span>
-              <span className={active ? "" : "text-fg-subtle"}>{d.date === today ? "имрӯз" : d.date.slice(8)}</span>
-            </Link>
-          );
-        })}
-      </nav>
-
-      {MEALS.map((meal) => {
-        const m = day.meals.find((x) => x.meal === meal)!;
-        const mine = (logs ?? []).filter((l) => l.meal === meal);
-        const isToday = day.date === today;
-        return (
-          <section key={meal} aria-labelledby={`meal-${meal}`} className="card space-y-4 p-5">
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 id={`meal-${meal}`} className="text-xl font-extrabold"><span aria-hidden="true">{MEAL_ICON[meal]}</span> {MEAL_LABEL[meal]}</h2>
-              <p className="text-sm text-fg-muted">норм ≈ {targets.meals[meal]} ккал</p>
-            </div>
-            <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-fg-subtle">Менюи пешниҳодӣ</p>
-              {m.items.length
-                ? <MenuMeal date={day.date} meal={meal} items={m.items} alts={m.items.map((it) => alternatives(foods, it, meal))} canLog={isToday} logged={mine.some((l) => l.from_menu)} />
-                : <p className="text-sm text-fg-muted">Барои ин вақт хӯроки кофӣ дар база нест — админ бояд хӯрок илова кунад.</p>}
-            </div>
-            {isToday && (
-              <>
-                {mine.length > 0 && (
-                  <div>
-                    <p className="mb-1 text-xs font-bold uppercase tracking-wide text-fg-subtle">Хӯрдед · {Math.round(byMeal[meal])} ккал</p>
-                    <ul className="divide-y divide-line">
-                      {mine.map((l) => {
-                        const url = photoUrl(l.photo_path);
-                        const food = l.food as { name_tj: string } | null;
-                        return (
-                          <li key={l.id} className="py-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex min-w-0 items-center gap-2">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                {url && <img src={url} alt="Акси табақ" className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-line" />}
-                                <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold">{food?.name_tj ?? l.custom_name}{l.from_menu && <span className="ml-1 text-xs text-brand-ink">· меню</span>}</p>
-                                  <p className="text-xs text-fg-subtle">{l.grams ? `${Math.round(Number(l.grams))} г · ` : ""}{Math.round(Number(l.kcal))} ккал</p>
-                                </div>
-                              </div>
-                              <LogActions id={l.id} userId={user.id} hasPhoto={!!l.photo_path} />
-                            </div>
-                            {l.trainer_comment && <p className="mt-1 rounded-xl bg-info-soft px-3 py-2 text-sm text-info-ink">💬 Тренер: {l.trainer_comment}</p>}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                )}
-                <details className="group rounded-2xl ring-1 ring-line open:ring-brand-line">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-semibold">
-                    ➕ Чизи дигар хӯрдам <span className="text-fg-subtle transition group-open:rotate-45">+</span>
-                  </summary>
-                  <div className="px-4 pb-4"><AddFood meal={meal} foods={pick} /></div>
-                </details>
-              </>
-            )}
-          </section>
-        );
-      })}
-
-      <p className="text-xs text-fg-subtle">
-        Норм бо формулаи Mifflin-St Jeor ҳисоб шудааст: сарфи рӯзона {targets.tdee} ккал, камбуд {targets.deficit} ккал. Сафеда {targets.protein} г (1,6 г барои ҳар кг вазни мақсад).
-        Норм ҳар дафъа, ки вазни нав менависед, аз нав ҳисоб мешавад. Рақамҳои хӯрок тахминӣ ҳастанд (USDA ва рецептҳо).
-      </p>
+      {!p.medical.length && <HowCounted p={p} />}
     </div>
+  );
+}
+
+function Summary({ p, day, isToday, eaten, protein, dinnerLogged }: {
+  p: ClientProfile; day: DayMenu; isToday: boolean; eaten: number; protein: number; dinnerLogged: boolean;
+}) {
+  const t = p.targets;
+  const left = t.kcal - eaten;
+  return (
+    <>
+      <section aria-label="Калорияи рӯз" className="card p-5">
+        <div className="flex items-center gap-5">
+          <div className="relative">
+            <Ring eaten={isToday ? eaten : 0} target={t.kcal} />
+            <div className="absolute inset-0 grid place-content-center text-center">
+              <p className="num text-3xl leading-none">{isToday ? Math.abs(left) : day.kcal}</p>
+              <p className="mt-1 text-xs text-fg-muted">{!isToday ? "ккал дар меню" : left >= 0 ? "ккал монд" : "ккал зиёд"}</p>
+            </div>
+          </div>
+          <dl className="grid min-w-0 flex-1 gap-2.5">
+            <div><dt className="text-xs text-fg-muted">Норми рӯз:</dt><dd className="num text-2xl leading-tight">{t.kcal} <span className="text-sm">ккал</span></dd></div>
+            <div><dt className="text-xs text-fg-muted">Хӯрдед:</dt><dd className="font-bold leading-tight">{eaten} ккал · сафеда {protein} г</dd></div>
+            <div><dt className="text-xs text-fg-muted">Об:</dt><dd className="font-bold leading-tight">{num(t.water.min)}–{num(t.water.max)} л</dd></div>
+          </dl>
+        </div>
+        <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4">
+          <Meter label="Сафеда" value={String(day.protein)} unit="г" goal={`норм ${t.proteinMin}–${t.proteinMax} г`} ok={day.protein >= t.proteinMin} />
+          <Meter label="Сабзавот, мева" value={String(day.produce)} unit="г" goal={`аз ${PRODUCE_MIN_G} г`} ok={day.produce >= PRODUCE_MIN_G} />
+          <Meter label="Намак" value={`≈ ${num(day.salt)}`} unit="г" goal={`то ${SALT_MAX_G} г`} ok={day.salt <= SALT_MAX_G} />
+        </dl>
+        <p className="mt-2 text-xs text-fg-subtle">Ин се рақам дар менюи рӯз аст.</p>
+      </section>
+      {p.pace.bonus > 0 && t.bonus > 0 && (
+        <Alert tone="info" title={`Норм ${t.bonus} ккал зиёд шуд`}>Ду ҳафта пай дар пай вазн зиёда аз 1 кг кам шуд. Барои саломатӣ калорияро зиёд кардем.</Alert>
+      )}
+      {t.floored && (
+        <Alert tone="info" title="Норм 1500 ккал аст">Барои саломатӣ калория аз 1500 кам карда намешавад, бинобар ин вазн каме сусттар кам мешавад. Ин муқаррарӣ аст.</Alert>
+      )}
+      {t.maintenance && (
+        <Alert tone="success" title="Режими нигоҳ доштани вазн">Шумо ба мақсад расидед. Норм барои нигоҳ доштани вазн ҳисоб шудааст.</Alert>
+      )}
+      {isToday && eatingAdvice({ eaten, target: t.kcal, dinnerLogged, hour: hourNow() }).map((x) => <Alert key={x.title} tone={x.tone} title={x.title}>{x.text}</Alert>)}
+    </>
+  );
+}
+
+function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, userId, photoUrl }: {
+  meal: Meal; date: string; today: string; p: ClientProfile; week: DayMenu[]; foods: FoodRow[]; seed: string;
+  logs: Log[]; pick: PickFood[]; userId: string; photoUrl: (p: string | null) => string | null;
+}) {
+  const isToday = date === today;
+  const m = p.medical.length ? null : week.find((d) => d.date === date)?.meals.find((x) => x.meal === meal) ?? null;
+  const name = m?.custom?.name ?? m?.dish?.name;
+  const options = m && date >= today
+    ? swapOptions({ foods, week, date, meal, targets: p.targets, basis: p.weekTargets, seed }).map((o) => ({
+      food_id: o.food_id, name: o.name, total: o.total, diff: o.total - m.kcal, minutes: o.minutes,
+      art: <DishArt slug={o.slug} name={o.name} image={o.image} parts={o.ingredients} label={o.label} className="h-16 w-16" />,
+    }))
+    : [];
+  return (
+    <section id={meal} aria-labelledby={`meal-${meal}`} className="card scroll-mt-20 space-y-3 p-5">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id={`meal-${meal}`} className="flex items-center gap-2 text-lg font-bold"><MealIcon meal={meal} size={22} className="text-energy-ink" /> {MEAL_LABEL[meal]}</h2>
+        {m && m.kcal > 0 && <p className="text-sm"><b className="num text-lg">{m.kcal}</b> ккал</p>}
+      </div>
+
+      {m && name && (
+        <>
+          <div className="flex items-center gap-4">
+            <DishArt slug={m.dish?.slug ?? null} name={name} image={m.dish?.image} parts={m.dish?.ingredients} label={m.dish?.label} className="h-28 w-28 shrink-0 min-[400px]:h-32 min-[400px]:w-32" />
+            <div className="min-w-0 space-y-1">
+              <h3 className="text-lg font-bold leading-snug">{name}</h3>
+              <p className="text-sm text-fg-muted">{m.dish?.label ?? `${m.grams} г`}</p>
+              {m.sides.map((s) => <p key={s.slug} className="text-sm text-fg-muted">+ {s.name}: {s.label}</p>)}
+              <p className="flex flex-wrap items-center gap-x-3 text-sm">
+                {m.protein > 0 && <span><b>{Math.round(m.protein)} г</b> сафеда</span>}
+                {m.dish?.minutes != null && <span className="inline-flex items-center gap-1 text-fg-muted"><IconClock size={16} />{m.dish.minutes} дақиқа</span>}
+              </p>
+            </div>
+          </div>
+          {m.source === "trainer" && (
+            <p className="flex gap-2 rounded-lg bg-info-soft px-3 py-2 text-sm text-info-ink"><IconChat size={18} className="mt-0.5 shrink-0" /><span>Инро тренер пешниҳод кард{m.note ? `: ${m.note}` : "."}</span></p>
+          )}
+          <DishActions date={date} meal={meal} canLog={isToday} logged={logs.some((l) => l.from_menu)} canReset={m.source !== "auto" && date >= today} options={options} />
+          <Recipe m={m} />
+        </>
+      )}
+      {m && !name && <p className="text-sm text-fg-muted">Барои ин вақт хӯроки кофӣ дар база нест. Админ бояд хӯрок илова кунад.</p>}
+
+      {isToday && (
+        <>
+          {logs.length > 0 && <LogList logs={logs} userId={userId} photoUrl={photoUrl} />}
+          <details className="group border-t border-line">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-semibold">
+              <IconPlus size={18} className="text-brand-ink transition-transform group-open:rotate-45" /> {m ? "Чизи дигар хӯрдам" : "Хӯрокро навиштан"}
+            </summary>
+            <div className="pb-2"><AddFood meal={meal} foods={pick} /></div>
+          </details>
+        </>
+      )}
+    </section>
+  );
+}
+
+function HowCounted({ p }: { p: ClientProfile }) {
+  const t = p.targets;
+  return (
+    <details className="text-sm text-fg-muted">
+      <summary className="tap cursor-pointer font-semibold">Норм чӣ тавр ҳисоб шуд?</summary>
+      <div className="mt-2 space-y-2">
+        <p>Сарфи рӯзона ≈ {t.tdee} ккал (формулаи Mifflin–St Jeor ва фаъолияти шумо). {t.maintenance ? "Камбуд нест: шумо вазнро нигоҳ медоред." : `Норм ≈ ${t.deficit} ккал камтар аз он аст.`} Ҳеҷ гоҳ аз 1500 ккал кам намешавад.</p>
+        <p>Сафеда: 1,2–1,6 г барои ҳар кг вазни мақсад. Намак то {SALT_MAX_G} г ва сабзавоту мева аз {PRODUCE_MIN_G} г дар рӯз: тавсияи WHO.</p>
+        <p>Дар менюи мо хӯроки вазнин нест: ош, самбӯса, фастфуд, хӯроки дар равған бирён. Рақамҳои хӯрок аз базаи USDA мебошанд.</p>
+        <Link href="/sources" className="tap font-semibold text-brand-ink underline">Манбаъҳои ҳамаи рақамҳо</Link>
+      </div>
+    </details>
   );
 }

@@ -7,7 +7,7 @@ import { Alert, Button, Card } from "@/components/ui";
 import { ConsentBox } from "@/components/ConsentBox";
 import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
 import {
-  BodySection, HealthSection, PlaceSection, ScheduleSection,
+  BodySection, HEALTH_QUESTIONS, HealthSection, PlaceSection, ScheduleSection,
   type BodyState, type City, type Errors, type Gym, type HealthState, type PlaceState, type ScheduleState,
 } from "@/components/client-form/sections";
 import { createClient } from "@/lib/supabase/client";
@@ -53,7 +53,8 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
   });
   const [schedule, setSchedule] = useState<ScheduleState>({ level: null, training_days: [], training_time: "18:00" });
   const [health, setHealth] = useState<HealthState>({
-    health_heart: null, health_bp: null, health_diabetes: null, health_joint: null, pain_areas: [], health_notes: "",
+    health_heart: null, health_bp: null, health_diabetes: null, health_kidney: null, health_surgery: null, health_joint: null,
+    pain_areas: [], health_notes: "",
   });
   const [consent, setConsent] = useState(false);
   const [restored, setRestored] = useState(false);
@@ -66,7 +67,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     /* eslint-disable react-hooks/set-state-in-effect -- sessionStorage танҳо дар браузер аст */
     if (d) {
       setAccount({ ...emptyAccount, ...d.account });
-      setBody(d.body); setPlace(d.place); setSchedule(d.schedule); setHealth(d.health);
+      setBody(d.body); setPlace(d.place); setSchedule(d.schedule); setHealth((h) => ({ ...h, ...d.health }));
       setRestored(true);
     }
     setStep(d ? stepFromUrl() : 0);
@@ -92,8 +93,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     new_gym_name: place.gym_id ? undefined : place.new_gym_name.trim() || undefined,
     home_equipment: place.home_equipment,
   });
-  const healthPayload = () => ({ ...health, health_heart: health.health_heart ?? undefined, health_bp: health.health_bp ?? undefined,
-    health_diabetes: health.health_diabetes ?? undefined, health_joint: health.health_joint ?? undefined });
+  const healthPayload = () => ({ ...health, ...Object.fromEntries(HEALTH_QUESTIONS.map((q) => [q.key, health[q.key] ?? undefined])) });
 
   /** Санҷиши қадами ҷорӣ дар браузер */
   function validateStep(i: number): boolean {
@@ -109,9 +109,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     const errs: Errors = {};
     for (const [prefix, r] of checks) if (!r.success && r.error) Object.assign(errs, prefixErrors(prefix, fieldErrors(r.error)));
     if (i === 4) {
-      for (const k of ["health_heart", "health_bp", "health_diabetes", "health_joint"] as const) {
-        if (health[k] === null) errs[`health.${k}`] = "Ҳа ё Не-ро интихоб кунед";
-      }
+      for (const { key } of HEALTH_QUESTIONS) if (health[key] == null) errs[`health.${key}`] = "Ҳа ё Не-ро интихоб кунед";
     }
     if (i === 2 && !place.train_location) errs["place.train_location"] = "Ҷои тренировкаро интихоб кунед";
     if (i === 3 && !schedule.level) errs["schedule.level"] = "Сатҳро интихоб кунед";
@@ -194,10 +192,10 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       {spam.field}
       <div>
         <p className="text-sm font-semibold text-brand-ink">Қадами {step + 1} аз {STEPS.length}</p>
-        <h1 className="text-2xl font-extrabold">{STEPS[step]}</h1>
+        <h1 className="page-title">{STEPS[step]}</h1>
         <div className="mt-3 flex gap-1" aria-hidden="true">
           {STEPS.map((s, i) => (
-            <span key={s} className={`h-1.5 flex-1 rounded-full transition-all duration-500 ease-premium ${i <= step ? "[background:var(--brand-grad)] shadow-[0_0_8px_rgb(22_163_74/0.5)]" : "bg-muted-strong"}`} />
+            <span key={s} className={`h-1.5 flex-1 rounded-full transition-all duration-500 ease-premium ${i <= step ? "bg-brand" : "bg-muted-strong"}`} />
           ))}
         </div>
       </div>
@@ -208,7 +206,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
 
       <Card>
         {step === 0 && <AccountSection value={account} onChange={setAccount} errors={errors} />}
-        {step === 1 && <BodySection value={body} onChange={setBody} errors={errors} />}
+        {step === 1 && <BodySection value={body} onChange={setBody} errors={errors} trainingDays={schedule.training_days.length || null} />}
         {step === 2 && <PlaceSection value={place} onChange={setPlace} errors={errors} cities={cities} gyms={gyms} />}
         {step === 3 && <ScheduleSection value={schedule} onChange={setSchedule} errors={errors} />}
         {step === 4 && <HealthSection value={health} onChange={setHealth} errors={errors} age={age} currentBmi={currentBmi} />}

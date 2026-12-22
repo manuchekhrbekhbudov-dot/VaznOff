@@ -10,13 +10,18 @@ import type { ActionResult } from "./account";
 
 const GENERIC_ERROR = "Хатогӣ рух дод. Каме баъд боз кӯшиш кунед.";
 
+const optionalNumber = (min: number, max: number, message: string) => z.preprocess(
+  (v) => (typeof v === "string" ? (v.trim() === "" ? null : Number(v.trim().replace(",", "."))) : v),
+  z.number({ error: message }).min(min, message).max(max, message).nullable(),
+).optional();
+
 const exerciseSchema = z.object({
   slug: z.string().trim().regex(/^[a-z0-9_]{3,40}$/, "Танҳо ҳарфҳои лотинии хурд, рақам ва _ (3–40)"),
   name_tj: z.string().trim().min(2, "Номро нависед").max(80),
   name_alt: z.string().trim().max(80).optional(),
   muscle_group: z.enum(["legs", "chest", "back", "shoulders", "arms", "core", "full_body"]),
   category: z.enum(["strength", "core", "cardio", "hiit"]),
-  equipment: z.enum(["gym", "dumbbell", "band", "pullup_bar", "none"]),
+  equipment: z.enum(["gym", "dumbbell", "kettlebell", "band", "pullup_bar", "rope", "bike", "none"]),
   level: z.enum(["beginner", "intermediate", "advanced"]),
   size: z.enum(["big", "small"]),
   pattern: z.enum(["squat", "hinge", "lunge", "push", "pull", "other"]),
@@ -27,6 +32,15 @@ const exerciseSchema = z.object({
   technique: z.string().trim().min(20, "Техникаро дар 2–3 ҷумла нависед").max(1500),
   video_url: z.string().trim().max(500).optional(),
   active: z.boolean(),
+  // MET танҳо бо рамзи Compendium қабул мешавад: рақами бе манбаъ ба мизоҷ нишон дода намешавад
+  met: optionalNumber(1, 25, "MET аз 1 то 25"),
+  met_code: z.string().trim().max(20).optional(),
+  muscles: z.string().trim().max(200).optional(),
+  mistake: z.string().trim().max(300).optional(),
+  easy_variant: z.string().trim().max(300).optional(),
+  home_variant: z.string().trim().max(300).optional(),
+}).superRefine((d, ctx) => {
+  if (d.met != null && !d.met_code) ctx.addIssue({ code: "custom", path: ["met_code"], message: "Рамзи Compendium-ро нависед, масалан 02054" });
 });
 export type ExerciseInput = z.input<typeof exerciseSchema>;
 
@@ -57,7 +71,13 @@ export async function saveExercise(id: number | null, input: ExerciseInput): Pro
   if (!parsed.success) return { ok: false, error: "Хатоҳоро ислоҳ кунед", fields: fieldErrors(parsed.error) };
   const video = cleanUrl(parsed.data.video_url);
   if (video === false) return { ok: false, error: "Пайванди видео бояд бо https:// оғоз шавад", fields: { video_url: "Пайванди нодуруст" } };
-  const row = { ...parsed.data, name_alt: parsed.data.name_alt || null, video_url: video };
+  const d = parsed.data;
+  const row = {
+    ...d, name_alt: d.name_alt || null, video_url: video, met: d.met ?? null, met_code: d.met_code || null,
+    muscles: d.muscles || null, mistake: d.mistake || null, easy_variant: d.easy_variant || null, home_variant: d.home_variant || null,
+    // бе манбаъ (MET ва рамзаш) машқ ба мизоҷ нишон дода намешавад
+    verified: d.met != null && !!d.met_code,
+  };
   const supabase = await createClient(); // RLS: танҳо админ менависад
   const res = id
     ? await supabase.from("exercises").update(row).eq("id", id).select("id").single()

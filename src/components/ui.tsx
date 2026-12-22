@@ -44,8 +44,8 @@ export function Field({ label, hint, error, children, htmlFor }: {
 }
 
 const inputCls =
-  "block min-h-12 w-full rounded-2xl border border-line-strong bg-surface px-4 text-base text-fg shadow-1 transition duration-200 ease-premium " +
-  "placeholder:text-fg-subtle hover:border-brand-line focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15";
+  "block min-h-12 w-full rounded-xl border border-field bg-surface px-4 text-base text-fg transition duration-200 ease-premium " +
+  "placeholder:text-fg-subtle focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/20";
 
 export function Input({ invalid, className, ...props }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   return <input {...props} aria-invalid={invalid || undefined} className={cx(inputCls, invalid && "border-danger", className)} />;
@@ -62,9 +62,9 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 /** Телефон: +992 собит, 9 рақам */
 export function PhoneInput({ invalid, onChange, ...props }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   return (
-    <div className={cx("flex min-h-12 items-center rounded-2xl border bg-surface shadow-1 transition duration-200 ease-premium hover:border-brand-line focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15",
-      invalid ? "border-danger" : "border-line-strong")}>
-      <span className="mx-1.5 shrink-0 rounded-xl bg-muted px-2 py-1 text-sm font-bold text-fg-muted min-[380px]:mx-2 min-[380px]:px-2.5">+992</span>
+    <div className={cx("flex min-h-12 items-center rounded-xl border bg-surface transition duration-200 ease-premium focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/20",
+      invalid ? "border-danger" : "border-field")}>
+      <span className="mx-1.5 shrink-0 rounded-lg bg-muted px-2 py-1 text-sm font-bold text-fg-muted min-[380px]:mx-2 min-[380px]:px-2.5">+992</span>
       <input
         {...props}
         type="tel"
@@ -79,7 +79,7 @@ export function PhoneInput({ invalid, onChange, ...props }: InputHTMLAttributes<
           onChange?.(e);
         }}
         aria-invalid={invalid || undefined}
-        className="min-h-12 w-full min-w-0 rounded-r-2xl bg-transparent pr-3 text-base outline-none placeholder:text-fg-subtle max-[379px]:placeholder:text-[13px] max-[379px]:placeholder:tracking-tight"
+        className="min-h-12 w-full min-w-0 rounded-r-xl bg-transparent pr-3 text-base outline-none placeholder:text-fg-subtle max-[379px]:placeholder:text-[13px] max-[379px]:placeholder:tracking-tight"
       />
     </div>
   );
@@ -105,7 +105,7 @@ export function Alert({ tone = "info", title, children }: {
     success: <><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.8 2.8L16.5 9.5" /></>,
   }[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("rise-in flex gap-3 rounded-2xl p-4 text-sm ring-1", cls)}>
+    <div role={tone === "error" ? "alert" : "status"} className={cx("flex gap-3 rounded-2xl p-4 text-sm ring-1", cls)}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-px shrink-0">{icon}</svg>
       <div className="min-w-0 flex-1">
         {title && <p className="font-bold">{title}</p>}
@@ -137,16 +137,16 @@ export function Choice<T extends string | number>({ options, value, onChange, mu
           aria-checked={selected(o.value)}
           onClick={() => onChange(o.value)}
           className={cx(
-            "relative min-h-12 rounded-2xl border py-2 text-center text-sm font-semibold transition duration-200 ease-premium active:scale-[0.97]",
+            "relative min-h-12 rounded-xl border py-2 text-center text-sm font-semibold transition-colors duration-150",
             columns === 7 ? "px-0 whitespace-nowrap" : "px-2",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
             selected(o.value)
-              ? "border-brand bg-brand-soft text-brand-ink shadow-[0_0_0_1px_var(--brand),0_8px_20px_-12px_rgb(22_163_74/0.8)]"
-              : "border-line-strong bg-surface text-fg shadow-1 hover:border-brand-line",
+              ? "border-brand bg-brand-soft text-brand-ink shadow-[inset_0_0_0_1px_var(--brand)]"
+              : "border-field bg-surface text-fg hover:border-brand",
           )}
         >
           {selected(o.value) && columns !== 7 && (
-            <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-brand text-white shadow-1 rise-in">
+            <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-brand text-white">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17.5 19 7" /></svg>
             </span>
           )}

@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getPlaces } from "@/lib/data/places";
 import { ageFromBirthYear } from "@/lib/health";
 import { formatPhone } from "@/lib/phone";
-import { ROLE_LABEL } from "@/lib/labels";
+import { HOME_EQUIPMENT, ROLE_LABEL } from "@/lib/labels";
+import { IconArrowRight, IconUsers } from "@/components/icons";
 import { buttonClass, Card } from "@/components/ui";
 import { TelegramConnect } from "@/components/TelegramConnect";
 import { logout } from "@/app/actions/account";
@@ -17,7 +18,7 @@ export const metadata = { title: "Профил" };
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <Card className="space-y-4">
-      <h2 className="text-lg font-bold">{title}</h2>
+      <h2 className="sec-title">{title}</h2>
       {children}
     </Card>
   );
@@ -39,11 +40,12 @@ export default async function ProfilePage() {
         },
         place: {
           city_id: cp.city_id, train_location: cp.train_location, gym_id: cp.gym_id, new_gym_name: "", gym_mode: "list",
-          home_equipment: cp.home_equipment.filter((e): e is "dumbbell" | "band" | "pullup_bar" => e !== "gym" && e !== "none"),
+          home_equipment: HOME_EQUIPMENT.filter((e) => cp.home_equipment.includes(e)),
         },
         schedule: { level: cp.level, training_days: cp.training_days, training_time: cp.training_time.slice(0, 5) },
         health: {
           health_heart: cp.health_heart, health_bp: cp.health_bp, health_diabetes: cp.health_diabetes, health_joint: cp.health_joint,
+          health_kidney: cp.health_kidney ?? false, health_surgery: cp.health_surgery ?? false,
           pain_areas: cp.pain_areas, health_notes: cp.health_notes ?? "",
         },
         weigh_day: cp.weigh_day,
@@ -61,7 +63,7 @@ export default async function ProfilePage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-extrabold">Профил</h1>
+        <h1 className="page-title">Профил</h1>
         <p className="text-fg-muted">{formatPhone(user.phone)} · {ROLE_LABEL[user.role]}</p>
       </div>
 
@@ -70,13 +72,13 @@ export default async function ProfilePage() {
       </Section>
 
       {user.role === "client" && (
-        <Link href="/profile/trainer" className="card group flex items-center gap-4 p-5 transition duration-300 ease-premium hover:-translate-y-0.5 active:scale-[.98]">
-          <span className="icon-tile" aria-hidden="true">🧑‍🏫</span>
+        <Link href="/profile/trainer" className="card flex items-center gap-4 p-5">
+          <span className="icon-tile" aria-hidden="true"><IconUsers /></span>
           <div className="min-w-0 flex-1">
             <p className="font-bold">Тренер дорам</p>
             <p className="text-sm text-fg-muted">Тренерро аз рӯйхат ёбед ё рамзи даъватро ворид кунед</p>
           </div>
-          <span className="font-bold text-brand-ink transition group-hover:translate-x-1" aria-hidden="true">→</span>
+          <IconArrowRight className="shrink-0 text-brand-ink" />
         </Link>
       )}
 
@@ -98,7 +100,7 @@ export default async function ProfilePage() {
       <Section title="Иловаи VaznOff ба экрани телефон">
         <ul className="list-disc space-y-1 pl-5 text-sm text-fg-muted">
           <li><b>Android (Chrome):</b> менюи ⋮ → «Ба экрани асосӣ илова кардан» (Add to Home screen).</li>
-          <li><b>iPhone (Safari):</b> тугмаи «Мубодила» ⬆️ → «Ба экрани Home» (Add to Home Screen).</li>
+          <li><b>iPhone (Safari):</b> тугмаи «Мубодила» → «Ба экрани Home» (Add to Home Screen).</li>
         </ul>
         <p className="text-sm text-fg-muted">Баъд VaznOff мисли барнома аз экрани телефон кушода мешавад.</p>
       </Section>

@@ -6,7 +6,9 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { defaultDays, suggestedDayCount, type Level } from "@/lib/health";
 import { getLibrary, loadTrainingState, syncStage, todayPlan } from "@/lib/data/training";
-import { addDays, type DayPlan, type PlanItem } from "@/lib/training/plan";
+import { addDays, isSafeFor, isStepEachSide, type DayPlan, type PlanItem } from "@/lib/training/plan";
+import { activeSeconds, kcalOf } from "@/lib/training/energy";
+import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT } from "@/lib/safety";
 import { adjustDays } from "@/lib/training/progress";
 import {
   exerciseRange, MAX_KG, MIN_KG, nextRepsBonus, nextWeight, weightWarning, WARNING_TEXT,
@@ -37,6 +39,8 @@ function findItem(plan: WorkoutPlan, exerciseId: number): PlanItem | null {
 export async function startWorkout(): Promise<ActionResult> {
   const { user, supabase, state } = await clientState();
   if (!state) return { ok: false, error: GENERIC_ERROR };
+  // база ҳам ҳаминро манъ мекунад (триггери workouts_medical)
+  if (state.medical.length) return { ok: false, error: `${DOCTOR_FIRST}. ${DOCTOR_FIRST_TEXT}` };
   if (state.todayRow?.status === "done") return { ok: false, error: "Тренировкаи имрӯз аллакай тамом шудааст" };
   if (state.todayRow?.started_at) return { ok: true };
   const plan = await todayPlan(state);
@@ -89,7 +93,7 @@ export async function completeExercise(input: z.input<typeof completeSchema>): P
   if (error) return { ok: false, error: GENERIC_ERROR };
 
   // Вазн ё такрори навбатӣ. Дар ҳафтаи сабук вазни асосӣ иваз намешавад.
-  let message = "Қайд шуд ✅";
+  let message = "Қайд шуд";
   const isMain = plan.sections.find((s) => s.key === "main")?.items.some((i) => i.exercise_id === exerciseId);
   if (rating && isMain && !state.deload) {
     const stored = state.weightMap[exerciseId];
@@ -150,6 +154,7 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
   const allowed = lib.substitutes.some((s) => s.exercise_id === exerciseId && s.substitute_id === substituteId);
   const sub = lib.exercises.find((e) => e.id === substituteId);
   if (!allowed || !sub) return { ok: false, error: "Ин машқ ивазкунанда нест" };
+  if (!isSafeFor(state.profile, sub)) return { ok: false, error: "Ин машқ барои шумо мувофиқ нест: бо дард ё BMI аз 30 боло ҷаҳиш мумкин нест" };
   const plan = w.plan as WorkoutPlan;
   if (findItem(plan, substituteId)) return { ok: false, error: "Ин машқ аллакай дар нақша ҳаст" };
 
@@ -160,6 +165,7 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
     const dumbbell = sub.uses_weight && sub.equipment === "dumbbell" && old.uses_weight;
     const range = dumbbell ? exerciseRange(state.profile.age, state.profile.level, sub) : null;
     const usesWeight = sub.uses_weight && plan.stage > 1;
+    const eachSide = isStepEachSide(sub.slug, old.reps);
     s.items[idx] = {
       ...old,
       exercise_id: sub.id, slug: sub.slug, name: sub.name_tj, name_alt: sub.name_alt, muscle_group: sub.muscle_group,
@@ -167,7 +173,11 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
       weight_kg: usesWeight ? (state.weightMap[sub.id]?.weight_kg ?? range?.min ?? null) : null,
       range: dumbbell && plan.stage > 1 ? range : null,
       replaced_from: old.replaced_from ?? old.name, video_url: sub.video_url, image_url: sub.image_url,
+      each_side: eachSide, muscles: sub.muscles ?? null, met: sub.met ?? null,
+      kcal: kcalOf(sub.met, state.profile.weight_kg, activeSeconds(old.sets, old.reps, eachSide)),
     };
+    s.kcal = s.items.reduce((n, i) => n + (i.kcal ?? 0), 0) || null;
+    plan.kcal = plan.sections.reduce((n, x) => n + (x.kcal ?? 0), 0) || null;
     const { error } = await supabase.from("workouts").update({ plan }).eq("id", workoutId);
     if (error) return { ok: false, error: GENERIC_ERROR };
     refresh();
@@ -189,7 +199,7 @@ export async function finishWorkout(workoutId: number, fatigue: "low" | "medium"
   const fresh = await loadTrainingState(user.id, supabase);
   const stageUp = fresh ? await syncStage(fresh, supabase) : false;
   refresh();
-  let message = "Офарин! Тренировка тамом шуд 💪";
+  let message = "Офарин! Тренировка тамом шуд.";
   if (fatigue === "high") message += " Тренировкаи навбатӣ 20% кӯтоҳтар мешавад.";
   if (stageUp) message += " Шумо ба марҳилаи нав гузаштед!";
   return { ok: true, message };

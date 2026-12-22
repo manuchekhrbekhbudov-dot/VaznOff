@@ -1,0 +1,10 @@
+/** Рақам бо вергул, мисли тоҷикӣ: 94.25 → «94,3», 94 → «94» */
+export function dec(n: number, digits = 1): string {
+  const k = 10 ** digits;
+  return String(Math.round(n * k) / k).replace(".", ",");
+}
+
+/** Рақам бо шумораи собити аломатҳо: то рақами ҷунбанда паҳнии худро иваз накунад */
+export function decFixed(n: number, digits = 1): string {
+  return n.toFixed(digits).replace(".", ",");
+}

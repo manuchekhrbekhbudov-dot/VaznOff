@@ -52,6 +52,11 @@ async function phoneTaken(admin: ReturnType<typeof createAdminClient>, phone: st
   return Boolean(data);
 }
 
+/** Сутунҳои нав танҳо ҳангоми «ҳа» фиристода мешаванд: то миграция ба база расад ҳам, сабти ном кор мекунад */
+function newHealthFlags(h: { health_kidney: boolean; health_surgery: boolean }) {
+  return { ...(h.health_kidney ? { health_kidney: true } : {}), ...(h.health_surgery ? { health_surgery: true } : {}) };
+}
+
 /** Сабти номи мизоҷ. Пас аз муваффақият браузер бо ҳамин парол ворид мешавад. */
 export async function signupClient(input: ClientSignupInput, meta?: SignupMeta): Promise<ActionResult> {
   // Аввал майдонҳо: хатои навиштан ба ҳадди «аккаунт аз як IP» ҳисоб намешавад
@@ -99,6 +104,7 @@ export async function signupClient(input: ClientSignupInput, meta?: SignupMeta):
       health_bp: health.health_bp,
       health_diabetes: health.health_diabetes,
       health_joint: health.health_joint,
+      ...newHealthFlags(health),
       pain_areas: health.health_joint ? health.pain_areas : [],
       health_notes: health.health_notes || null,
     });

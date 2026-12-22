@@ -2,29 +2,31 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getClientProfile } from "@/lib/data/client";
-import { loadTrainingState, syncStage, todayPlan } from "@/lib/data/training";
-import { Alert, buttonClass, Card } from "@/components/ui";
+import { getClientProfile, type ClientProfile } from "@/lib/data/client";
+import { getWeekMenu } from "@/lib/data/foods";
+import { loadTrainingState, syncStage, todayPlan, type TrainingState } from "@/lib/data/training";
+import { Alert, buttonClass } from "@/components/ui";
 import { ExerciseFigure } from "@/components/ExerciseFigure";
+import { PauseOffscreen } from "@/components/PauseOffscreen";
+import { WeightScale } from "@/components/WeightScale";
+import { DishArt } from "@/components/DishArt";
+import { DoctorFirst } from "@/components/DoctorFirst";
+import {
+  IconArrowRight, IconBell, IconBook, IconCheck, IconChevron, IconDumbbell, IconMoon, IconPlay, IconTelegram, IconUsers, IconWalk,
+} from "@/components/icons";
 import { LEVEL_LABEL, LOCATION_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, formatISODateTj, givenName } from "@/lib/labels";
-import { round1, todayISO } from "@/lib/health";
-import { dailyTargets } from "@/lib/nutrition";
-import { isoDow } from "@/lib/training/plan";
-import { STAGE_NAMES, STAGE_WEEKS } from "@/lib/training/plan";
-import { PASS_PERCENT } from "@/lib/training/progress";
+import { hourNow, round1 } from "@/lib/health";
+import { dec } from "@/lib/format";
+import { MEAL_LABEL, type DayMenu, type Meal, type MenuMeal } from "@/lib/nutrition";
+import { MAIN_MEALS, nextStep, type MainMeal, type NextStep } from "@/lib/today";
+import { STAGE_NAMES, STAGE_WEEKS, isoDow, weekKinds, type DayKind, type DayPlan } from "@/lib/training/plan";
+import { PASS_PERCENT, type DayMark } from "@/lib/training/progress";
 import { StartButton } from "../workout/StartButton";
-import { DeloadOffer, LevelOffer, NotificationItem } from "./HomeActions";
+import { DeloadOffer, LevelOffer, LogMealButton, NotificationItem, WeighButton } from "./HomeActions";
 
-export const metadata = { title: "Асосӣ" };
+export const metadata = { title: "Имрӯз" };
 
-const MARK_STYLE = {
-  done: "text-white [background:var(--brand-grad)] shadow-[var(--brand-glow)]",
-  missed: "bg-danger-soft text-danger-ink ring-1 ring-danger-line",
-  today: "bg-brand-soft text-brand-ink ring-2 ring-brand",
-  planned: "bg-surface text-fg ring-1 ring-line-strong",
-  rest: "bg-muted text-fg-subtle",
-} as const;
-const MARK_LABEL = { done: "иҷро шуд", missed: "гузаронида шуд", today: "имрӯз", planned: "тренировка", rest: "истироҳат" } as const;
+const SHORT_MEAL: Record<MainMeal, string> = { breakfast: "Наҳорӣ", lunch: "Нисфирӯзӣ", dinner: "Шом" };
 
 export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   const user = await requireUser(["client"]);
@@ -33,174 +35,288 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   let state = await loadTrainingState(user.id, supabase);
   if (!p || !state) redirect("/profile");
   if (await syncStage(state, supabase)) state = (await loadTrainingState(user.id, supabase))!;
-  const plan = await todayPlan(state);
-  const sp = await searchParams;
-  const today = todayISO();
-  const [{ data: notes }, { data: myGroup }, { data: eatenRows }, { data: weighedToday }] = await Promise.all([
-    supabase.from("notifications")
-      .select("id, title, body").is("read_at", null).order("created_at", { ascending: false }).limit(5),
+  const medical = p.medical.length > 0;
+  const today = state.today;
+  const [plan, sp, menu, { data: notes }, { data: myGroup }, { data: eatenRows }, { data: weighed }] = await Promise.all([
+    todayPlan(state),
+    searchParams,
+    medical ? null : getWeekMenu(user.id, p, today),
+    supabase.from("notifications").select("id, title, body").is("read_at", null).order("created_at", { ascending: false }).limit(5),
     supabase.from("group_members").select("group:trainer_groups(name)").eq("client_id", user.id).maybeSingle(),
-    supabase.from("food_logs").select("kcal").eq("client_id", user.id).eq("eaten_on", today),
+    supabase.from("food_logs").select("kcal, meal").eq("client_id", user.id).eq("eaten_on", today),
     supabase.from("weight_logs").select("id").eq("client_id", user.id).eq("log_date", today).limit(1),
   ]);
-  const kcalTarget = dailyTargets({
-    weightKg: p.currentWeight, heightCm: Number(p.height_cm), age: p.age, trainingDays: p.training_days.length,
-    weeklyPct: p.weeklyPct, goalKg: Number(p.goal_weight), maintenance: p.mode === "maintenance",
-  }).kcal;
+  const day = menu?.week.find((d) => d.date === today) ?? null;
+  const logged = new Set((eatenRows ?? []).map((r) => r.meal as Meal));
   const eaten = Math.round((eatenRows ?? []).reduce((s, r) => s + Number(r.kcal), 0));
-  const weighDay = isoDow(today) === p.weigh_day && !weighedToday?.length;
-
-  const toGo = round1(p.currentWeight - Number(p.goal_weight));
+  const weighDue = isoDow(today) === p.weigh_day && !weighed?.length;
   const row = state.todayRow;
-  const weeks = STAGE_WEEKS[state.cp.stage];
-  const check = state.stageCheck;
-  const firstSlug = plan.kind === "rest" ? null : plan.sections.find((s) => s.key === "main")?.items[0]?.slug ?? null;
+  const step = nextStep({
+    workout: medical || plan.kind === "rest" ? "none" : row?.status === "done" ? "done" : row?.started_at ? "started" : "planned",
+    weighDue, hour: hourNow(), logged, menu: !!day?.meals.some((m) => m.meal !== "snack" && m.kcal > 0),
+  });
+  const list = notes ?? [];
 
   return (
-    <div className="space-y-4">
-      <h1 className="rise-in text-[1.7rem] font-black tracking-tight">Салом, {givenName(user.full_name)}! 👋</h1>
-      {sp.finished && <Alert tone="success">Офарин! Тренировка тамом шуд 💪{state.lastFatigueHigh ? " Тренировкаи навбатӣ 20% кӯтоҳтар мешавад." : ""}</Alert>}
+    <div className="space-y-5">
+      <header className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-fg-muted">Имрӯз, {formatISODateTj(today).replace(/ \d{4}$/, "")}</p>
+          <h1 className="page-title truncate">Салом, {givenName(user.full_name)}!</h1>
+        </div>
+        {step.kind !== "weigh" && <WeighButton start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={weighDue} plain={medical} />}
+      </header>
 
-      {state.cp.level_offer && <LevelOffer label={LEVEL_LABEL[state.cp.level_offer]} />}
-      {state.deloadOffer && !row && <DeloadOffer />}
-      {state.deload && state.cp.deload_until && (
-        <Alert tone="info">Ҳафтаи сабук то {formatISODateTj(state.cp.deload_until)}: вазни гантел 20% камтар.</Alert>
+      {sp.finished && (
+        <Alert tone="success">Офарин! Тренировка тамом шуд.{state.lastFatigueHigh ? " Тренировкаи навбатӣ 20% кӯтоҳтар мешавад." : ""}</Alert>
       )}
-      {weighDay && (
-        <Alert tone="info" title="Имрӯз рӯзи вазнкашӣ ⚖️">
-          Саҳар, пеш аз хӯрок баркашед ва <Link href="/progress" className="tap font-bold underline">вазнро нависед</Link>.
-        </Alert>
+      {list.length > 0 && (
+        <a href="#payomho" className="flex min-h-11 items-center gap-2 rounded-xl bg-info-soft px-3 text-sm font-semibold text-info-ink">
+          <IconBell size={18} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{list[0].title}</span>
+          {list.length > 1 && <span className="shrink-0">+{list.length - 1}</span>}<IconChevron size={16} className="shrink-0 rotate-90" />
+        </a>
       )}
-      {(notes ?? []).map((n) => <NotificationItem key={n.id} id={n.id} title={n.title} body={n.body} />)}
+      {!medical && state.cp.level_offer && <LevelOffer label={LEVEL_LABEL[state.cp.level_offer]} />}
+      {!medical && state.deloadOffer && !row && <DeloadOffer />}
 
-      {/* Тренировкаи имрӯз */}
-      <section className="hero-brand rise-in space-y-4 p-5">
-        <p className="chip-on-brand">Имрӯз · {formatISODateTj(state.today)}</p>
-        {plan.kind === "rest" ? (
-          <div className="flex items-center gap-3">
-            <p className="flex-1 text-lg font-bold">🚶 {plan.message}</p>
-            <ExerciseFigure slug="brisk_walk" tone="onBrand" label="" className="h-24 w-28 shrink-0" />
-          </div>
-        ) : (
-          <>
-            <div className="flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <h2 className="text-2xl font-black leading-tight tracking-tight">{plan.title}</h2>
-                <div className="mt-3 flex flex-wrap gap-1.5 text-sm font-semibold">
-                  <span className="chip-on-brand">⏱ {plan.minutes} дақиқа</span>
-                  <span className="chip-on-brand">🕐 {state.cp.training_time.slice(0, 5)}</span>
-                  <span className="chip-on-brand">💪 {plan.sections.find((s) => s.key === "main")?.items.length} машқ</span>
-                </div>
-              </div>
-              {firstSlug && <ExerciseFigure slug={firstSlug} tone="onBrand" label="" className="hidden h-28 w-32 shrink-0 min-[380px]:block" />}
-            </div>
-            {row?.status === "done" ? (
-              <div className="flex items-center gap-2 rounded-2xl bg-white/15 p-3 font-bold ring-1 ring-white/30" role="status">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-white text-brand-ink">✓</span>Тренировкаи имрӯз иҷро шуд ✅
-              </div>
-            ) : row?.started_at ? (
-              <Link href="/workout" prefetch className={buttonClass("white", undefined, { shine: true })}>Давом додан</Link>
-            ) : (
-              <>
-                <StartButton label="Оғоз кардани тренировка" href="/workout" variant="white" />
-                <Link href="/workout" prefetch className="block py-2.5 text-center text-sm font-semibold text-white/85 underline underline-offset-4 hover:text-white">Аввал нақшаро дидан</Link>
-              </>
-            )}
-          </>
-        )}
-      </section>
+      {medical ? (
+        <>
+          <DoctorFirst flags={p.medical} what="home" />
+          <p className="flex items-baseline justify-between gap-3"><span className="text-fg-muted">Вазни ҳозира</span><b className="num text-2xl">{dec(p.currentWeight)} кг</b></p>
+        </>
+      ) : (
+        <>
+          <Link href="/progress" aria-label="Пешрафт" className="block rounded-xl">
+            <WeightScale start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
+          </Link>
+          <TodayWorkout plan={plan} state={state} />
+          {day && <TodayFood day={day} eaten={eaten} target={p.targets.kcal} logged={logged} />}
+        </>
+      )}
+      <MainAction step={step} day={day} today={today} p={p} tomorrow={weekKinds(state.cp.training_days, state.cp.stage)[(isoDow(today) % 7) + 1]} medical={medical} />
 
-      {/* Ҳафта */}
-      <Card className="space-y-2">
-        <h2 className="font-bold">Ин ҳафта</h2>
-        <ol className="grid grid-cols-7 gap-1.5">
-          {state.week.map((d) => (
-            <li key={d.date} className={`flex flex-col items-center gap-0.5 rounded-2xl py-2.5 text-xs font-bold transition ${MARK_STYLE[d.mark]}`}
-              aria-label={`${WEEKDAYS[d.dow - 1].long}: ${MARK_LABEL[d.mark]}`}>
-              <span>{WEEKDAYS[d.dow - 1].short}</span>
-              <span aria-hidden="true">{d.mark === "done" ? "✓" : d.mark === "missed" ? "✕" : d.mark === "rest" ? "–" : "•"}</span>
-            </li>
-          ))}
-        </ol>
-        {state.week.some((d) => d.mark === "missed") && (
-          <p className="text-sm text-fg-muted">Тренировкаи гузаронидашуда ҷамъ намешавад — барнома аз рӯзи навбатӣ муқаррарӣ идома меёбад.</p>
-        )}
-      </Card>
-
-      {/* Марҳила */}
-      <Card className="space-y-2 text-sm">
-        <h2 className="text-lg font-bold">Марҳилаи {state.cp.stage} «{STAGE_NAMES[state.cp.stage]}»</h2>
-        <p>Сатҳ: <b>{LEVEL_LABEL[state.cp.level]}</b> · {LOCATION_LABEL[state.cp.train_location]}{p.gym?.name ? ` · ${p.gym.name}` : ""}</p>
-        {weeks ? (
-          <p>
-            Ҳафтаи {Math.min(state.stageWeek, weeks)} аз {weeks}
-            {check.percent !== null && <> · иҷро: <b>{check.percent}%</b></>}
-            {check.daysLeft ? ` · то санҷиш ${check.daysLeft} рӯз` : ""}
-          </p>
-        ) : <p>Марҳилаи охирин — пешрафтро бо вазни гантел пайгирӣ кунед.</p>}
-        {weeks && <p className="text-fg-muted">Барои гузаштан ба марҳилаи навбатӣ {PASS_PERCENT}% тренировкаҳоро иҷро кунед.</p>}
-        {weeks && check.percent !== null && (
-          <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{ width: `${Math.min(100, check.percent)}%` }} /></div>
-        )}
-        <Link href="/exercises" className="tap font-semibold text-brand-ink underline">Китобхонаи машқҳо</Link>
-      </Card>
-
-      <Link href="/food" className="card group flex items-center gap-4 p-5 transition duration-300 ease-premium hover:-translate-y-0.5 active:scale-[.98]">
-        <span className="icon-tile" aria-hidden="true">🍽️</span>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">Хӯроки имрӯз: {eaten} / {kcalTarget} ккал</p>
-          <div className="progress-track mt-2" aria-hidden="true"><div className="progress-fill" style={{ width: `${Math.min(100, Math.round((eaten / kcalTarget) * 100))}%` }} /></div>
-          <p className="mt-1 text-sm text-fg-muted">{eaten ? (eaten > kcalTarget ? "Аз норм гузашт — хӯроки навбатиро сабуктар кунед" : `${kcalTarget - eaten} ккал монд`) : "Менюи имрӯзро бинед ва хӯрокро нависед"}</p>
-        </div>
-        <span className="font-bold text-brand-ink transition group-hover:translate-x-1" aria-hidden="true">→</span>
-      </Link>
-
-      <Card>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-2xl bg-muted py-3"><p className="text-xs font-semibold text-fg-subtle">Ҳозира</p><p className="text-2xl font-black tracking-tight">{round1(p.currentWeight)}</p><p className="text-xs text-fg-subtle">кг</p></div>
-          <div className="rounded-2xl bg-brand-soft py-3 ring-1 ring-brand-line"><p className="text-xs font-semibold text-brand-ink">Мақсад</p><p className="text-brand-grad text-2xl font-black tracking-tight">{Number(p.goal_weight)}</p><p className="text-xs text-fg-subtle">кг</p></div>
-          <div className="rounded-2xl bg-muted py-3"><p className="text-xs font-semibold text-fg-subtle">Монд</p><p className="text-2xl font-black tracking-tight">{toGo > 0 ? toGo : 0}</p><p className="text-xs text-fg-subtle">кг</p></div>
-        </div>
-        <div className="mt-4 space-y-1 border-t border-line pt-3 text-sm text-fg-muted">
-          <p>BMI: <b>{round1(p.currentBmi)}</b> · Мақсади ҳафтаина: <b>{p.weeklyPct}%</b> (~{round1(p.currentWeight * p.weeklyPct / 100)} кг)</p>
-          {p.eta && <p>Тахминан ба мақсад мерасед: <b>{formatDateTj(p.eta.date)}</b> ({p.eta.weeks} ҳафта)</p>}
-          <Link href="/progress" className="tap font-semibold text-brand-ink underline">График ва андозаҳо →</Link>
-        </div>
-      </Card>
-
-      {p.risks.length > 0 && (
+      {list.length > 0 && (
+        <section id="payomho" aria-labelledby="payom-h" className="card scroll-mt-20 px-4 py-3">
+          <h2 id="payom-h" className="sec-title pt-1">Паёмҳо</h2>
+          <ul className="divide-y divide-line">{list.map((n) => <NotificationItem key={n.id} id={n.id} title={n.title} body={n.body} />)}</ul>
+        </section>
+      )}
+      {!medical && <Week state={state} gym={p.gym?.name ?? null} />}
+      {!medical && <Goal p={p} />}
+      {!medical && p.risks.length > 0 && (
         <Alert tone="warn" title="Пеш аз оғоз бо духтур маслиҳат кунед">
           Сабаб: {p.risks.map((r) => RISK_LABEL[r]).join(", ")}. Барномаи шумо сабук аст: бе HIIT ва ҷаҳиш.
         </Alert>
       )}
+      <More group={myGroup?.group?.name ?? null} telegram={user.telegram_linked} />
+    </div>
+  );
+}
 
-      <Link href="/group" className="card group flex items-center gap-4 p-5 transition duration-300 ease-premium hover:-translate-y-0.5 active:scale-[.98]">
-        <span className="icon-tile" aria-hidden="true">👥</span>
+/** Машқи имрӯз: одамча машқи аввалро нишон медиҳад */
+function TodayWorkout({ plan, state }: { plan: DayPlan; state: TrainingState }) {
+  const row = state.todayRow;
+  if (plan.kind === "rest") {
+    return (
+      <section aria-labelledby="wk-h" className="card flex items-center gap-4 p-3">
+        <Figure slug="brisk_walk" />
         <div className="min-w-0 flex-1">
-          {myGroup?.group ? (
-            <>
-              <p className="text-sm text-fg-muted">Гурӯҳи ман</p>
-              <p className="truncate font-bold">{myGroup.group.name} — рейтингро бинед 🏆</p>
-            </>
-          ) : (
-            <>
-              <p className="font-semibold">Гурӯҳ ва рейтинг</p>
-              <p className="text-sm text-fg-muted">Рамзи гурӯҳро аз тренер гиред ва ҳамроҳ шавед</p>
-            </>
-          )}
+          <h2 id="wk-h" className="sec-title">Имрӯз истироҳат</h2>
+          <p className="mt-1 text-sm text-fg-muted">{plan.message}</p>
         </div>
-        <span className="font-bold text-brand-ink transition group-hover:translate-x-1" aria-hidden="true">→</span>
+      </section>
+    );
+  }
+  const main = plan.sections.find((s) => s.key === "main");
+  const slug = (main ?? plan.sections.find((s) => s.items.length))?.items[0]?.slug;
+  const done = row?.status === "done";
+  return (
+    <section aria-labelledby="wk-h">
+      <Link href="/workout" className="card flex items-center gap-4 p-3 pr-4">
+        {slug && <Figure slug={slug} still={done} />}
+        <div className="min-w-0 flex-1">
+          <h2 id="wk-h" className="sec-title">{plan.title}</h2>
+          <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-fg-muted">
+            <span>{plan.minutes} дақиқа</span>
+            {main && <span>{main.items.length} машқ</span>}
+            {plan.kcal != null && <span className="font-semibold text-energy-ink">≈ {plan.kcal} ккал</span>}
+          </p>
+          {done
+            ? <p role="status" className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-brand-ink"><IconCheck size={18} strokeWidth={2.6} /> Тренировкаи имрӯз иҷро шуд</p>
+            : <p className="mt-1 text-sm font-semibold text-brand-ink">{state.deload ? "Ҳафтаи сабук: вазн 20% камтар" : `Соати ${state.cp.training_time.slice(0, 5)}. Нақшаро дидан`}</p>}
+        </div>
+        <IconChevron size={20} className="shrink-0 text-fg-subtle" />
       </Link>
+    </section>
+  );
+}
 
-      {!user.telegram_linked && (
-        <Card className="flex items-center gap-4">
-          <span className="icon-tile" aria-hidden="true">✈️</span>
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-semibold">Telegram-ро пайваст кунед, то ёдраскуниҳоро гиред</p>
-            <Link href="/onboarding/telegram" className="tap font-bold text-brand-ink underline underline-offset-4">Пайваст кардан →</Link>
-          </div>
-        </Card>
+function Figure({ slug, still = false }: { slug: string; still?: boolean }) {
+  return (
+    <PauseOffscreen className="shrink-0">
+      <ExerciseFigure slug={slug} label="" still={still} className="fig-comic h-[92px] w-[116px] overflow-hidden rounded-xl" />
+    </PauseOffscreen>
+  );
+}
+
+/** Се хӯроки асосии имрӯз: расм, грамм ва ккал */
+function TodayFood({ day, eaten, target, logged }: { day: DayMenu; eaten: number; target: number; logged: ReadonlySet<Meal> }) {
+  const meals = MAIN_MEALS.map((k) => day.meals.find((m) => m.meal === k)).filter((m): m is MenuMeal => !!m && m.kcal > 0);
+  return (
+    <section aria-labelledby="fd-h" className="space-y-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="fd-h" className="sec-title">Хӯроки имрӯз</h2>
+        <p className="text-sm text-fg-muted"><b className="num text-base text-fg">{eaten}</b> / {target} ккал</p>
+      </div>
+      <div className="progress-track" role="progressbar" aria-label="Калорияи хӯрдашуда" aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(eaten, target)}>
+        <div className="progress-fill is-energy" style={{ width: `${Math.min(100, Math.round((eaten / target) * 100))}%` }} />
+      </div>
+      {meals.length ? (
+        <ul className="grid grid-cols-3 gap-2.5">
+          {meals.map((m) => {
+            const name = m.custom?.name ?? m.dish?.name ?? "";
+            const done = logged.has(m.meal);
+            return (
+              <li key={m.meal}>
+                <Link href={`/food#${m.meal}`} className="block rounded-xl">
+                  <span className="relative block">
+                    <DishArt slug={m.dish?.slug ?? null} name={name} image={m.dish?.image} parts={m.dish?.ingredients} label={m.dish?.label} eager className={`aspect-square w-full ${done ? "opacity-55" : ""}`} />
+                    {done && <span className="absolute inset-0 grid place-items-center"><span className="grid h-10 w-10 place-items-center rounded-full bg-brand-strong text-white"><IconCheck size={24} strokeWidth={2.6} /></span></span>}
+                  </span>
+                  <span className="mt-1.5 block text-xs font-medium text-fg-muted">{SHORT_MEAL[m.meal as MainMeal]}{done && <span className="sr-only">: хӯрда шуд</span>}</span>
+                  <span className="line-clamp-2 text-[13px] font-semibold leading-tight">{name}</span>
+                  <span className="mt-0.5 block text-xs text-fg-muted">{m.grams} г · <b className="font-semibold text-energy-ink">{m.kcal} ккал</b></span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <Link href="/food" className="tap font-semibold text-brand-ink underline">Менюи имрӯзро дидан</Link>
+      )}
+    </section>
+  );
+}
+
+const TOMORROW: Record<DayKind, string> = { strength: "Пагоҳ рӯзи қувва.", cardio: "Пагоҳ рӯзи кардио.", rest: "Пагоҳ истироҳати фаъол." };
+
+/** Як тугмаи асосӣ дар минтақаи ангушт: кори навбатии рӯз */
+function MainAction({ step, day, today, p, tomorrow, medical }: {
+  step: NextStep; day: DayMenu | null; today: string; p: ClientProfile; tomorrow: DayKind; medical: boolean;
+}) {
+  if (step.kind === "wait" || step.kind === "done") {
+    if (medical) return <Link href="/food" className={buttonClass("primary", "min-h-14 text-lg")}>Хӯрокро навиштан</Link>;
+    const all = step.kind === "done";
+    return (
+      <p className="flex items-center gap-3 rounded-2xl bg-brand-soft px-4 py-3 text-brand-ink" role="status">
+        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-strong text-white ${all ? "medal-pop" : ""}`}><IconCheck size={24} strokeWidth={2.6} /></span>
+        <span className="text-sm">
+          <b className="block text-base">{all ? "Кори имрӯз тамом" : "Ҳоло ҳама кор иҷро шуд"}</b>
+          {all ? TOMORROW[tomorrow] : `Навбатӣ: ${SHORT_MEAL[step.meal]}.`}
+        </span>
+      </p>
+    );
+  }
+  return (
+    <div className="main-action">
+      {step.kind === "start" && <StartButton label="Оғоз кардани тренировка" href="/workout" />}
+      {step.kind === "continue" && <Link href="/workout" prefetch className={buttonClass("primary", "min-h-14 text-lg")}><IconPlay size={20} fill="currentColor" /> Давом додани тренировка</Link>}
+      {step.kind === "weigh" && <WeighButton main start={p.startKg} now={p.currentWeight} goal={p.goalKg} due plain={medical} />}
+      {step.kind === "meal" && (
+        <LogMealButton key={step.meal} date={today} meal={step.meal}>{SHORT_MEAL[step.meal]}: аз меню хӯрдам{(() => {
+          const m = day?.meals.find((x) => x.meal === step.meal);
+          return m ? `, ${m.kcal} ккал` : "";
+        })()}</LogMealButton>
       )}
     </div>
+  );
+}
+
+const KIND_ICON = { strength: IconDumbbell, cardio: IconWalk, rest: IconMoon } as const;
+const KIND_LABEL: Record<DayKind, string> = { strength: "қувва", cardio: "кардио", rest: "истироҳат" };
+const MARK_STYLE: Record<DayMark, string> = {
+  done: "bg-brand-strong text-white",
+  missed: "text-fg-subtle ring-1 ring-line-strong",
+  today: "bg-surface text-fg ring-2 ring-brand",
+  planned: "bg-surface text-fg ring-1 ring-line-strong",
+  rest: "text-fg-subtle",
+};
+const MARK_LABEL: Record<DayMark, string> = { done: "иҷро шуд", missed: "гузаронида шуд", today: "имрӯз", planned: "дар нақша", rest: "истироҳат" };
+
+function Week({ state, gym }: { state: TrainingState; gym: string | null }) {
+  const weeks = STAGE_WEEKS[state.cp.stage];
+  const check = state.stageCheck;
+  return (
+    <section aria-labelledby="week-h" className="space-y-3">
+      <h2 id="week-h" className="sec-title">Ин ҳафта</h2>
+      <ol className="grid grid-cols-7 gap-1.5">
+        {state.week.map((d) => {
+          const I = d.mark === "done" ? IconCheck : KIND_ICON[d.kind];
+          return (
+            <li key={d.date} aria-label={`${WEEKDAYS[d.dow - 1].long}: ${d.kind === "rest" ? KIND_LABEL.rest : `${KIND_LABEL[d.kind]}, ${MARK_LABEL[d.mark]}`}`}
+              className={`grid justify-items-center gap-1 rounded-xl py-2 text-xs font-semibold ${MARK_STYLE[d.mark]}`}>
+              <span aria-hidden="true">{WEEKDAYS[d.dow - 1].short}</span><I size={20} />
+            </li>
+          );
+        })}
+      </ol>
+      {state.week.some((d) => d.mark === "missed") && (
+        <p className="text-sm text-fg-muted">Тренировкаи гузаронидашуда ҷамъ намешавад: барнома аз рӯзи навбатӣ муқаррарӣ идома меёбад.</p>
+      )}
+      <div className="card space-y-2 p-4 text-sm">
+        <h3 className="font-semibold">Марҳилаи {state.cp.stage} «{STAGE_NAMES[state.cp.stage]}»</h3>
+        {weeks ? (
+          <>
+            <p className="text-fg-muted">
+              Ҳафтаи {Math.min(state.stageWeek, weeks)} аз {weeks}
+              {check.percent !== null && <>, иҷро: <b className="text-fg">{check.percent}%</b></>}
+              {check.daysLeft ? `, то санҷиш ${check.daysLeft} рӯз` : ""}
+            </p>
+            {check.percent !== null && <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{ width: `${Math.min(100, check.percent)}%` }} /></div>}
+            <p className="text-fg-muted">Барои гузаштан ба марҳилаи навбатӣ {PASS_PERCENT}% тренировкаҳоро иҷро кунед.</p>
+          </>
+        ) : <p className="text-fg-muted">Марҳилаи охирин: пешрафтро бо вазни гантел пайгирӣ кунед.</p>}
+        <p className="text-fg-muted">Сатҳ: <b className="text-fg">{LEVEL_LABEL[state.cp.level]}</b>. {LOCATION_LABEL[state.cp.train_location]}{gym ? `: ${gym}` : ""}</p>
+      </div>
+    </section>
+  );
+}
+
+function Goal({ p }: { p: ClientProfile }) {
+  const lost = round1(p.startKg - p.currentWeight);
+  const left = Math.max(0, round1(p.currentWeight - p.goalKg));
+  return (
+    <section aria-labelledby="goal-h" className="card space-y-3 p-4">
+      <h2 id="goal-h" className="sec-title">Мақсад: {dec(p.goalKg)} кг</h2>
+      <dl className="grid grid-cols-3 gap-3 text-sm">
+        <div><dt className="text-fg-muted">Кам шуд</dt><dd className="num text-xl font-bold">{dec(Math.max(0, lost))} кг</dd></div>
+        <div><dt className="text-fg-muted">Монд</dt><dd className="num text-xl font-bold">{dec(left)} кг</dd></div>
+        <div><dt className="text-fg-muted">BMI</dt><dd className="num text-xl font-bold">{dec(p.currentBmi)}</dd></div>
+      </dl>
+      {p.eta && <p className="text-sm text-fg-muted">Тахминан ба мақсад мерасед: <b className="text-fg">{formatDateTj(p.eta.date)}</b> ({p.eta.weeks} ҳафта, ≈ {dec(p.weeklyKg)} кг дар ҳафта)</p>}
+      {p.goalRaised && <p className="text-sm text-warn-ink">Мақсади навишташуда хеле кам буд, бинобар ин онро то {dec(p.goalKg)} кг (BMI 18,5) баланд кардем.</p>}
+      <Link href="/progress" className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink">График ва андозаҳо <IconArrowRight size={16} /></Link>
+    </section>
+  );
+}
+
+function More({ group, telegram }: { group: string | null; telegram: boolean }) {
+  const rows = [
+    { href: "/group", icon: IconUsers, title: group ? `Гурӯҳи ${group}` : "Гурӯҳ ва рейтинг", text: group ? "Рейтингро бинед" : "Рамзи гурӯҳро аз тренер гиред ва ҳамроҳ шавед" },
+    { href: "/exercises", icon: IconBook, title: "Китобхонаи машқҳо", text: "Техника, хатоҳо ва варианти хона" },
+    ...(telegram ? [] : [{ href: "/onboarding/telegram", icon: IconTelegram, title: "Telegram-ро пайваст кунед", text: "То ёдраскуниҳоро гиред" }]),
+  ];
+  return (
+    <ul className="card divide-y divide-line px-4">
+      {rows.map((r) => (
+        <li key={r.href}>
+          <Link href={r.href} className="flex min-h-16 items-center gap-3 py-2.5">
+            <r.icon size={24} className="shrink-0 text-brand-ink" />
+            <span className="min-w-0 flex-1"><b className="block truncate font-semibold">{r.title}</b><span className="block text-sm text-fg-muted">{r.text}</span></span>
+            <IconChevron size={18} className="shrink-0 text-fg-subtle" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
