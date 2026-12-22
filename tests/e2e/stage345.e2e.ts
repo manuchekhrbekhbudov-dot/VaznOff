@@ -34,13 +34,14 @@ async function main() {
     await p.waitForURL(/\/home/);
     await p.goto(`${BASE}/progress`);
     await settled(p);
-    await p.locator("#kg").fill("абв");
-    await p.getByRole("button", { name: "Нигоҳ доштан" }).first().click();
-    await p.getByText("Вазн: рақам нависед").waitFor({ timeout: 10000 }).catch(() => {});
-    check(await p.getByText("Вазн: рақам нависед").isVisible(), "Вазн бо ҳарф қабул намешавад — хатои фаҳмо");
-    await p.locator("#kg").fill("88,4");
-    await p.getByRole("button", { name: "Нигоҳ доштан" }).first().click();
-    await p.getByText("Вазн нигоҳ дошта шуд").waitFor({ timeout: 10000 }).catch(() => {});
+    const sheet = p.locator("dialog[open]");
+    await p.getByRole("button", { name: "Вазн", exact: true }).first().click();
+    await sheet.getByLabel("Вазни имрӯза (кг)").fill("абв");
+    check(await sheet.getByText("Вазн: рақам нависед, аз 30 то 300 кг").isVisible() && await sheet.getByRole("button", { name: "Нигоҳ доштан" }).isDisabled(),
+      "Вазн бо ҳарф қабул намешавад — хатои фаҳмо");
+    await sheet.getByLabel("Вазни имрӯза (кг)").fill("88,4");
+    await sheet.getByRole("button", { name: "Нигоҳ доштан" }).click();
+    await sheet.waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
     const { data: w } = await admin.from("weight_logs").select("weight, by_trainer").eq("client_id", clientId).eq("log_date", today).single();
     check(Number(w?.weight) === 88.4 && w?.by_trainer === false, "Мизоҷ вазнро навишт (88,4 кг, вергул қабул шуд)");
     await p.locator("#m-waist").fill("95");
@@ -66,14 +67,14 @@ async function main() {
     check((menuRows ?? []).length > 0 && menuRows!.every((r) => r.from_menu), "«Аз меню хӯрдам» наҳориро навишт");
     check((menuRows ?? []).every((r) => Math.abs(Number(r.kcal) - Number((r.food as { kcal_100: number }).kcal_100) * Number(r.grams) / 100) < 1),
       "Калория дар сервер аз база ҳисоб шуд");
-    await p.locator("summary", { hasText: "Чизи дигар хӯрдам" }).nth(3).click();
+    await p.locator('section[aria-labelledby="meal-snack"] summary', { hasText: "Чизи дигар хӯрдам" }).click();
     await p.locator("#q-snack").fill("себ");
     await p.locator("ul button", { hasText: "Себ" }).first().click();
     await p.getByRole("button", { name: /Илова кардан · \d+ ккал/ }).click();
     await p.getByText("Илова шуд").first().waitFor({ timeout: 10000 }).catch(() => {});
     const { data: apple } = await admin.from("food_logs").select("kcal, grams").eq("client_id", clientId).eq("eaten_on", today).eq("meal", "snack").maybeSingle();
     check(Number(apple?.grams) === 180 && Number(apple?.kcal) === 93.6, "Себ, порсияи миёна: 180 г = 93,6 ккал");
-    await p.locator("summary", { hasText: "Чизи дигар хӯрдам" }).nth(2).click();
+    await p.locator('section[aria-labelledby="meal-dinner"] summary', { hasText: "Чизи дигар хӯрдам" }).click();
     await p.locator('section[aria-labelledby="meal-dinner"]').getByRole("tab", { name: "Бо дасти худ" }).click();
     await p.locator("#n-dinner").fill("Кабоби гӯшт");
     await p.locator("#n-dinner").locator("xpath=ancestor::form").getByRole("button", { name: "Илова кардан" }).click();
@@ -82,7 +83,7 @@ async function main() {
     await shot(p, "s3-01-food");
     await logout(p);
 
-    // 3. «Тренер дорам»
+    // 3. «Тренери ман»
     await admin.from("trainer_clients").update({ status: "ended" }).eq("client_id", clientId).in("status", ["pending", "active"]);
     await login(p, "900000001");
     await p.waitForURL(/\/home/);
@@ -117,17 +118,27 @@ async function main() {
     await p.getByText("Вазн нигоҳ дошта шуд").waitFor({ timeout: 10000 }).catch(() => {});
     const { data: tw } = await admin.from("effective_weights").select("weight, by_trainer").eq("client_id", clientId).eq("log_date", today).single();
     check(Number(tw?.weight) === 88 && tw?.by_trainer === true, "Вазни тренер асосӣ ҳисоб мешавад");
-    await p.locator("#pct").selectOption("0.8");
+    const pct = await p.locator("#pct option").nth(1).getAttribute("value");
+    await p.locator("#pct").selectOption(pct!);
     await p.getByRole("button", { name: "Нигоҳ доштан" }).nth(1).click();
-    await p.getByText("Норми калория ва барнома").waitFor({ timeout: 10000 }).catch(() => {});
+    await p.getByText("Норми калория ва барнома худкор аз нав ҳисоб мешаванд").waitFor({ timeout: 10000 }).catch(() => {});
     const { data: cp } = await admin.from("client_profiles").select("weekly_goal_pct").eq("user_id", clientId).single();
-    check(Number(cp?.weekly_goal_pct) === 0.8, "Тренер мақсади ҳафтаинаро 0,8% гузошт");
-    await p.getByRole("button", { name: /шарҳ навиштан/ }).first().click();
-    await p.getByRole("button", { name: "Офарин! 👍" }).click();
-    await p.getByRole("button", { name: "OK" }).click();
-    await p.getByText("💬 Офарин! 👍").first().waitFor({ timeout: 10000 }).catch(() => {});
-    check(await p.getByText("💬 Офарин! 👍").first().isVisible(), "Тренер ба хӯрок шарҳ навишт");
+    check(Number(cp?.weekly_goal_pct) === Number(pct), `Тренер суръати камшавиро ${pct}% гузошт`);
+    await p.getByRole("button", { name: "Шарҳ навиштан" }).first().click();
+    await p.getByRole("button", { name: "Офарин!" }).click();
+    await p.getByRole("button", { name: "Шарҳро фиристодан" }).click();
+    await p.getByText("Офарин!").first().waitFor({ timeout: 10000 }).catch(() => {});
+    check(await p.getByText("Офарин!").first().isVisible(), "Тренер ба хӯрок шарҳ навишт");
     await shot(p, "s5-02-trainer-client");
+    // Хӯроки вазнинро ба мизоҷ фиристодан мумкин нест
+    await p.locator("button[aria-expanded]").filter({ hasText: "нисфирӯзӣ" }).first().click();
+    await p.getByRole("tab", { name: "Хӯроки дигар" }).click();
+    await p.locator("#sg-n").fill("Оши палав");
+    await p.locator("#sg-cg").fill("350");
+    await p.locator("#sg-k").fill("700");
+    check(await p.getByText("Хӯроки вазнин").first().isVisible() && await p.getByRole("button", { name: "Ба мизоҷ фиристодан" }).isDisabled(),
+      "Тренер: оши палав — огоҳии сурх, фиристодан баста");
+    await shot(p, "s5-03-trainer-heavy");
     // loading.tsx ҷавобро ҷараён медиҳад, бинобар ин саҳифаи «ёфт нашуд»-ро аз рӯи матн месанҷем
     await p.goto(`${BASE}/trainer/clients/00000000-0000-0000-0000-000000000000`);
     await p.getByText("Саҳифа ёфт нашуд").first().waitFor({ timeout: 10000 }).catch(() => {});
@@ -139,7 +150,7 @@ async function main() {
     await p.waitForURL(/\/home/);
     await p.goto(`${BASE}/food`);
     await settled(p);
-    check(await p.getByText("Тренер: Офарин! 👍").first().isVisible(), "Мизоҷ шарҳи тренерро мебинад");
+    check(await p.getByText(/Тренер: ?Офарин!/).first().isVisible(), "Мизоҷ шарҳи тренерро мебинад");
     await logout(p);
     check(errors.length === 0, `Хатои JavaScript нест${errors.length ? `: ${errors[0]}` : ""}`);
   } finally {

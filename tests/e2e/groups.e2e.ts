@@ -27,7 +27,7 @@ async function main() {
     await p.waitForURL(`${BASE}/trainer`);
     await settled(p);
     await shot(p, "groups-01-trainer-home");
-    await p.getByRole("button", { name: "＋ Гурӯҳи нав кушодан" }).click();
+    await p.getByRole("button", { name: "Гурӯҳи нав кушодан" }).click();
     await p.getByRole("button", { name: "Кушодан" }).click();
     await p.getByText("Номи гурӯҳ ақаллан 2 ҳарф").first().waitFor({ timeout: 10000 }).catch(() => {});
     check(await p.getByText("Номи гурӯҳ ақаллан 2 ҳарф").first().isVisible(), "Номи холӣ — хатои фаҳмо");
@@ -55,7 +55,7 @@ async function main() {
     check(await p.getByText("Рамз 6 аломат дорад").first().isVisible(), "Рамзи кӯтоҳ — хатои фаҳмо");
     await p.goto(`${BASE}/group?code=${code.toLowerCase()}`);
     await settled(p);
-    check(await p.getByText(`Гурӯҳ: ${NAME}`).isVisible(), "Пайванд бо рамз гурӯҳро нишон медиҳад");
+    check(await p.getByText(NAME).first().isVisible(), "Пайванд бо рамз гурӯҳро нишон медиҳад");
     check(await p.locator("#code").inputValue() === code, "Рамз аз пайванд худкор пур шуд");
     await shot(p, "groups-03-client-join");
     await p.getByRole("checkbox").check();
@@ -72,7 +72,7 @@ async function main() {
     check(m?.show_in_rating === false, "Розигӣ барои рейтинг хомӯш шуд");
     await p.goto(`${BASE}/home`);
     await settled(p);
-    check(await p.getByText(`${NAME} — рейтингро бинед`).isVisible(), "/home: номи гурӯҳи мизоҷ");
+    check(await p.getByRole("link").filter({ hasText: NAME }).getByText("Рейтинги гурӯҳро бинед").isVisible(), "/home: номи гурӯҳи мизоҷ");
     await logout(p);
 
     // 4. Тренер аъзоро мебинад
@@ -81,10 +81,13 @@ async function main() {
     await p.goto(groupUrl);
     await settled(p);
     check(await p.getByRole("heading", { name: "Аъзо (1)" }).isVisible(), "Тренер: 1 аъзо");
-    check(await p.locator("a[href='tel:+992900000001']").isVisible(), "Тренер телефони мизоҷи худро мебинад");
     check(await p.getByText("Охирин тренировка").isVisible(), "Тренер: охирин тренировка");
-    check(await p.getByText("· номаш пинҳон").isVisible(), "Тренер мебинад, ки мизоҷ номашро пинҳон кардааст");
+    check(await p.getByText("номаш аз дигарон пинҳон").isVisible(), "Тренер мебинад, ки мизоҷ номашро пинҳон кардааст");
     await shot(p, "groups-05-trainer-group");
+    await p.getByRole("link").filter({ hasText: "Мизоҷи Санҷишӣ" }).first().click();
+    await p.waitForURL(/\/trainer\/clients\//);
+    await settled(p);
+    check(await p.locator("a[href='tel:+992900000001']").first().isVisible(), "Тренер телефони мизоҷи худро мебинад");
     await logout(p);
   } finally {
     await cleanup();

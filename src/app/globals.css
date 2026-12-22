@@ -294,7 +294,7 @@ body {
    =============================================================== */
 .page-title { font-family: var(--font-display); font-size: clamp(1.625rem, 1.35rem + 1.4vw, 2.125rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.025em; }
 .sec-title { font-family: var(--font-display); font-size: 1.1875rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; }
-.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.num { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
 /* Одамчаи расми машқ (на рангҳои бренд — танҳо барои расм: пӯст, либос, пойафзол) */
 :root {
