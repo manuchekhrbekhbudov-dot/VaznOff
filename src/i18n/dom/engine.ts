@@ -1,3 +1,4 @@
+import { libraryName } from "../library-name";
 import { CITY, DICT, MONTHS, UNITS } from "./dict";
 
 export type DomLocale = "ru" | "en";
@@ -14,12 +15,8 @@ const CYR = /[ӣӯқғҳҷӢӮҚҒҲҶА-Яа-яЁё]/;
 export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg: string, alt: string | null])[] = []): Translate {
   const col = locale === "ru" ? 1 : 2;
   const exact = new Map<string, string>();
-  // Номи машқ ва хӯрок аз база: name_alt = «English / Русский»
-  for (const [tg, alt] of names) {
-    if (!alt) continue;
-    const [en, ru] = alt.includes(" / ") ? alt.split(" / ", 2) : [alt, alt];
-    exact.set(norm(tg), (locale === "ru" ? ru : en).trim());
-  }
+  // Номи машқ ва хӯрок аз база
+  for (const [tg, alt] of names) if (alt) exact.set(norm(tg), libraryName(tg, alt, locale));
   const patterns: { re: RegExp; order: number[]; names: boolean[]; dst: string; weight: number }[] = [];
   for (const row of DICT) {
     const src = norm(row[0]);

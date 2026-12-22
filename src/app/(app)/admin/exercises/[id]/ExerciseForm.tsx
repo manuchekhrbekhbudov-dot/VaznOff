@@ -68,6 +68,13 @@ export function ExerciseForm({ row, all, subs }: {
     router.refresh();
   });
 
+  /** Майдон дарҳол холӣ мешавад, вагарна ҳамон файлро дубора интихоб кардан мумкин нест */
+  const pick = (input: HTMLInputElement, kind: "image" | "video") => {
+    const file = input.files?.[0];
+    input.value = "";
+    if (file) start(() => upload(file, kind));
+  };
+
   async function upload(file: File, kind: "image" | "video") {
     if (!row) return;
     setMediaMsg(null);
@@ -75,7 +82,8 @@ export function ExerciseForm({ row, all, subs }: {
     if (kind === "image" && !file.type.startsWith("image/")) { setMediaMsg({ ok: false, text: "Файли акс интихоб кунед" }); return; }
     if (kind === "video" && !["video/mp4", "video/webm"].includes(file.type)) { setMediaMsg({ ok: false, text: "Видео бояд MP4 ё WebM бошад" }); return; }
     const sb = createClient();
-    const body = kind === "image" ? await compressImage(file) : file;
+    const body = kind === "image" ? await compressImage(file).catch(() => null) : file;
+    if (!body) { setMediaMsg({ ok: false, text: "Бор кардан нашуд" }); return; }
     const ext = kind === "image" ? (body.type === "image/jpeg" ? "jpg" : "webp") : file.type === "video/webm" ? "webm" : "mp4";
     const path = `${row.slug}/${kind}-${Date.now()}.${ext}`;
     const { error } = await sb.storage.from("exercise-media").upload(path, body, { contentType: kind === "image" ? body.type : file.type });
@@ -108,11 +116,11 @@ export function ExerciseForm({ row, all, subs }: {
           )}
           <Field label="Бор кардани акс (худкор фишурда мешавад)" htmlFor="ex-img-file">
             <input id="ex-img-file" type="file" accept="image/*" className={FILE}
-              onChange={(e) => e.target.files?.[0] && start(() => upload(e.target.files![0], "image"))} />
+              onChange={(e) => pick(e.target, "image")} />
           </Field>
           <Field label="Бор кардани видео (MP4 ё WebM, то 50 МБ)" htmlFor="ex-vid-file">
             <input id="ex-vid-file" type="file" accept="video/mp4,video/webm" className={FILE}
-              onChange={(e) => e.target.files?.[0] && start(() => upload(e.target.files![0], "video"))} />
+              onChange={(e) => pick(e.target, "video")} />
           </Field>
           {pending && <p className="text-sm text-fg-muted">Бор шуда истодааст…</p>}
           {mediaMsg && <Alert tone={mediaMsg.ok ? "success" : "error"}>{mediaMsg.text}</Alert>}

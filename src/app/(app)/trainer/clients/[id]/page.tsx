@@ -10,6 +10,7 @@ import { todayISO } from "@/lib/health";
 import { LEVEL_LABEL, RISK_LABEL, WEEKDAYS, formatISODateTj } from "@/lib/labels";
 import { MEAL_LABEL, foodHeavyReasons, indexFoods, mondayOf, type DayMenu, type FoodRow, type Meal } from "@/lib/nutrition";
 import { formatPhone } from "@/lib/phone";
+import { photoUrl } from "@/lib/photo";
 import { MEASURE_KEYS, MEASURE_LABEL, measureDeltas, weightInsights } from "@/lib/progress";
 import { addDays, isoDow, weekKinds } from "@/lib/training/plan";
 import { DONE_OR_STOPPED, dayMark } from "@/lib/training/progress";
@@ -17,6 +18,7 @@ import { Alert, buttonClass } from "@/components/ui";
 import { BackLink } from "@/components/BackLink";
 import { DishArt } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
+import { Photo } from "@/components/Photo";
 import { WeightChart } from "@/components/WeightChart";
 import { WeightScale } from "@/components/WeightScale";
 import { MARK_LABEL, MARK_STYLE } from "@/components/day-mark";
@@ -106,9 +108,6 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
   const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today, medical });
   const pace = paces(p);
 
-  const paths = (logs ?? []).map((f) => f.photo_path).filter((x): x is string => !!x);
-  const signed = paths.length ? (await supabase.storage.from("food-photos").createSignedUrls(paths, 3600)).data ?? [] : [];
-  const url = (path: string | null) => (path ? signed.find((s) => s.path === path)?.signedUrl ?? null : null);
   const byDay = Array.from({ length: 7 }, (_, i) => addDays(today, -i)).map((date) => {
     const rows = (logs ?? []).filter((f) => f.eaten_on === date);
     return { date, rows, kcal: Math.round(rows.reduce((s, r) => s + Number(r.kcal), 0)) };
@@ -201,12 +200,11 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
             )}
             <ul className="divide-y divide-line">
               {d.rows.map((r) => {
-                const u = url(r.photo_path);
+                const u = photoUrl("food-photos", r.photo_path);
                 return (
                   <li key={r.id} className="space-y-1.5 py-3 text-sm">
                     <div className="flex items-center gap-3">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {u && <a href={u} target="_blank" rel="noreferrer" className="shrink-0"><img src={u} alt="Акси табақ" className="h-14 w-14 rounded-xl object-cover" /></a>}
+                      {u && <a href={u} target="_blank" rel="noreferrer" className="shrink-0"><Photo bucket="food-photos" path={r.photo_path} alt="Акси табақ" className="h-14 w-14 rounded-xl object-cover" /></a>}
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold">{(r.food as { name_tj: string } | null)?.name_tj ?? r.custom_name ?? "Хӯрок"}</p>
                         <p className="text-fg-muted">{MEAL_LABEL[r.meal as Meal]}{r.grams ? `, ${Math.round(Number(r.grams))} г` : ""}, {Math.round(Number(r.kcal))} ккал{r.from_menu ? ", аз меню" : ""}</p>

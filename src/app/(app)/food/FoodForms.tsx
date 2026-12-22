@@ -186,6 +186,7 @@ export function LogActions({ id, userId, hasPhoto }: { id: number; userId: strin
         <IconCamera size={20} />
         <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={async (e) => {
           const file = e.target.files?.[0];
+          e.target.value = ""; // вагарна ҳамон аксро дубора интихоб кардан мумкин нест
           if (!file) return;
           setBusy(true);
           try {

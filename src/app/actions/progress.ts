@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { todayISO } from "@/lib/health";
+import { isPhotoPath } from "@/lib/photo";
 import { notifyFastLoss } from "@/lib/data/notify";
 import { fieldErrors } from "@/lib/validation";
 import type { ActionResult } from "./account";
@@ -115,7 +116,7 @@ const BUCKET = "progress-photos";
 
 export async function saveProgressPhoto(input: { front_path?: string | null; side_path?: string | null }): Promise<ActionResult> {
   const user = await requireUser(["client"]);
-  const ok = (p?: string | null) => p == null || new RegExp(`^${user.id}/[\\w.-]+\\.(jpg|webp)$`).test(p);
+  const ok = (p?: string | null) => p == null || isPhotoPath(p, user.id);
   if (!ok(input.front_path) || !ok(input.side_path) || (!input.front_path && !input.side_path)) {
     return { ok: false, error: "Ақаллан як акс бор кунед" };
   }

@@ -1,3 +1,5 @@
+import { shortName } from "@/lib/labels";
+
 /** Рейтинги гурӯҳ: танҳо шумораи тренировкаҳои иҷрошуда. Вазн, килои партофта ва телефон дар ин ҷо нест. */
 export type LeaderRow = {
   client_id: string; full_name: string; is_me: boolean; show_in_rating: boolean;
@@ -5,13 +7,6 @@ export type LeaderRow = {
 };
 
 const PLACE = ["bg-brand-strong text-white", "bg-brand-soft text-brand-ink ring-1 ring-brand-line", "bg-brand-soft text-brand-ink ring-1 ring-brand-line"];
-
-/** «Алиев Фирдавс» → «Фирдавс А.»: дар рейтинг насаби пурра лозим нест */
-function shortName(full: string): string {
-  const parts = full.trim().split(/\s+/);
-  if (parts.length < 2) return parts[0] ?? "";
-  return `${parts[1]} ${parts[0][0]}.`;
-}
 
 export function Leaderboard({ rows, viewer }: { rows: LeaderRow[]; viewer: "client" | "trainer" }) {
   if (!rows.length) return <p className="card p-4 text-sm text-fg-muted">Ҳоло дар гурӯҳ касе нест.</p>;

@@ -65,6 +65,22 @@ async function main() {
     check(await card.getByRole("img", { name: /^Намунаи машқ: / }).isVisible(), "Машқ одамчаи намуна дорад");
     check(await card.getByText(/Тавсия барои шумо: \d+–\d+ кг/).isVisible(), "Диапазони тавсияшуда дар паҳлӯ");
     const slug = await card.getAttribute("data-exercise");
+    // Ҳангоми scroll тугмаи калони давр аз зери панели болоӣ мегузарад, на аз болои он
+    const covered = await p.getByRole("button", { name: "Ҳолам бад шуд" }).evaluate(async (b) => {
+      const bad: number[] = [];
+      for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight; y += 12) {
+        scrollTo({ top: y, behavior: "instant" });
+        await new Promise(requestAnimationFrame);
+        const r = b.getBoundingClientRect();
+        for (const x of [r.left + 4, r.left + r.width / 2, r.right - 4]) {
+          const top = document.elementFromPoint(x, r.top + r.height / 2);
+          if (!top || !b.contains(top)) { bad.push(y); break; }
+        }
+      }
+      scrollTo({ top: 0, behavior: "instant" });
+      return bad;
+    });
+    check(!covered.length, `«Ҳолам бад шуд» ҳангоми scroll ҳеҷ гоҳ пӯшида намешавад ${covered.slice(0, 5).join(", ")}`);
     const { data: ex } = await admin.from("exercises").select("id").eq("slug", slug!).single();
 
     // Вазни хеле вазнин → огоҳӣ ва «Не»

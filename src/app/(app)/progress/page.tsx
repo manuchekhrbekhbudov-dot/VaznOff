@@ -13,6 +13,7 @@ import {
   weightInsights, workoutStreak, type BadgeArt, type MeasureKey,
 } from "@/lib/progress";
 import { Alert } from "@/components/ui";
+import { Photo } from "@/components/Photo";
 import { WeightChart } from "@/components/WeightChart";
 import { WeightScale } from "@/components/WeightScale";
 import {
@@ -62,12 +63,6 @@ export default async function ProgressPage() {
   const sleepBad = sleepWarning((daily ?? []).map((d) => ({ day: d.day, sleep: d.sleep_hours == null ? null : Number(d.sleep_hours) })));
   const weighToday = isoDow(today) === p.weigh_day && !(own ?? []).some((w) => w.log_date === today && !w.by_trainer);
 
-  // аксҳо: пайвандҳои муваққатӣ (1 соат), танҳо барои худи мизоҷ
-  const paths = (photos ?? []).flatMap((ph) => [ph.front_path, ph.side_path]).filter((x): x is string => !!x);
-  const signed = paths.length
-    ? (await supabase.storage.from("progress-photos").createSignedUrls(paths, 3600)).data ?? []
-    : [];
-  const url = (path: string | null) => (path ? signed.find((s) => s.path === path)?.signedUrl ?? null : null);
   const pair = photos?.length ? (photos.length > 1 ? [photos[0], photos[photos.length - 1]] : [photos[0]]) : [];
   const photoAge = photos?.length ? daysBetween(photos[photos.length - 1].taken_on, today) : null;
 
@@ -153,9 +148,8 @@ export default async function ProgressPage() {
             {pair.map((ph, i) => (
               <figure key={ph.id} className="space-y-2">
                 <figcaption className="text-sm"><b className="block">{i === 0 ? "Аввал" : "Ҳозир"}</b><span className="text-fg-muted">{formatISODateTj(ph.taken_on)}</span></figcaption>
-                {[ph.front_path, ph.side_path].map((path) => url(path) && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={path} src={url(path)!} alt={`Акси ${i === 0 ? "аввал" : "охирин"}`} className="aspect-[3/4] w-full rounded-2xl object-cover" />
+                {[ph.front_path, ph.side_path].map((path) => path && (
+                  <Photo key={path} bucket="progress-photos" path={path} alt={`Акси ${i === 0 ? "аввал" : "охирин"}`} className="aspect-[3/4] w-full rounded-2xl bg-muted object-cover" />
                 ))}
                 <DeletePhotoButton id={ph.id} />
               </figure>

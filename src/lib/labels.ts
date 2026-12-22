@@ -31,20 +31,23 @@ export function formatDateTj(d: Date): string {
   return `${get("day")} ${MONTHS[get("month") - 1]} ${get("year")}`;
 }
 
-/** Номи шахс барои салом: «Насаб Ном» → «Ном» */
 /** Насаби тоҷикӣ/русӣ: Раҳимов, Каримова, Назарзода, Ҳасанзод … */
 const SURNAME = /(ов|ова|ев|ева|ёв|ёва|зода|зод|иён|ович|овна|евич|евна)$/i;
 
-/**
- * Номи шахс барои салом: «Фаррух Раҳимов» ва «Раҳимов Фаррух» → «Фаррух».
- * Агар насаб маълум набошад — калимаи дуюм (тартиби «Насаб Ном»).
- */
-export function givenName(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/);
-  if (parts.length < 2) return parts[0];
-  if (SURNAME.test(parts[0]) && !SURNAME.test(parts[1])) return parts[1];
-  if (SURNAME.test(parts[1]) && !SURNAME.test(parts[0])) return parts[0];
-  return parts[1];
+/** [ном, насаб]. Майдон «Ном ва насаб» аст, пас калимаи аввал ном аст, агар он насаби маълум набошад («Раҳимов Фаррух»). */
+function nameParts(fullName: string): [name: string, surname?: string] {
+  const [a, b] = fullName.trim().split(/\s+/);
+  if (!b) return [a];
+  return SURNAME.test(a) && !SURNAME.test(b) ? [b, a] : [a, b];
+}
+
+/** Номи шахс барои салом: «Фаррух Раҳимов» ва «Раҳимов Фаррух» → «Фаррух» */
+export const givenName = (fullName: string): string => nameParts(fullName)[0];
+
+/** Барои рейтинги гурӯҳ насаби пурра лозим нест: «Фаррух Раҳимов» → «Фаррух Р.» */
+export function shortName(fullName: string): string {
+  const [name, surname] = nameParts(fullName);
+  return surname ? `${name} ${surname[0]}.` : name;
 }
 
 /** «2026-12-21» → «21 декабр 2026» (санаи бе вақт) */

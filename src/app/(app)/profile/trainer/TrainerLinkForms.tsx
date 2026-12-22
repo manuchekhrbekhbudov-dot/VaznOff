@@ -24,7 +24,7 @@ export function CodeSearch() {
         <Field label="Рамзи даъвати тренер" htmlFor="tcode" error={err ?? undefined} hint="Рамзро аз худи тренер пурсед">
           <div className="flex gap-2">
             <Input id="tcode" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters"
-              autoComplete="off" placeholder="масалан AB12CD" invalid={!!err} className="font-mono text-lg tracking-widest" />
+              autoComplete="off" placeholder="масалан AB12CD" invalid={!!err} className="font-mono text-lg tracking-widest placeholder:font-sans placeholder:text-base placeholder:tracking-normal" />
             <Button type="submit" loading={pending} className="w-auto shrink-0 px-5" disabled={code.trim().length < 4}>Ёфтан</Button>
           </div>
         </Field>

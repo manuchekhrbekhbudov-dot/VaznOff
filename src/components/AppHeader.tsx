@@ -10,8 +10,8 @@ function HeaderBar({ user }: { user: CurrentUser | null }) {
   return (
     <HeaderShell>
       <Link href={user ? homePathFor(user.role) : "/"} aria-label="VaznOff"
-        className="shrink-0 origin-left rounded-sm transition-transform duration-300 ease-premium group-data-[scrolled]/header:scale-90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-        <Logo size={32} />
+        className="flex min-h-11 shrink-0 items-center rounded-sm active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        <span className="flex origin-left transition-transform duration-300 ease-premium group-data-[scrolled]/header:scale-90"><Logo size={32} /></span>
       </Link>
       {user?.status === "active" && <DesktopNav role={user.role} />}
       <div className="ml-auto flex items-center gap-0.5">
