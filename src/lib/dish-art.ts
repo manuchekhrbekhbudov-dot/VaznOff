@@ -236,8 +236,16 @@ function soup(s: Sheet, o: ArtInput, rnd: () => number): string {
   return out + herbs(s, o.parts, [[70, 62, -30], [136, 72, 20], [66, 134, 40], [132, 138, -15]]);
 }
 
+/** Овсянкаи хушк + об дар рецепт = шавлаи овсянка дар расм (на шӯрбо) */
+function porridge(o: ArtInput): ArtInput {
+  const g = (slug: string) => o.parts.find((p) => p.slug === slug)?.grams ?? 0;
+  if (g("oats_dry") < 40 || g("water") < 100) return o;
+  return { ...o, parts: [{ slug: "oats_cooked", grams: g("oats_dry") + g("water") }, ...o.parts.filter((p) => p.slug !== "oats_dry" && p.slug !== "water")] };
+}
+
 /** `prefix` — танҳо вақте SVG дохили саҳифа гузошта мешавад: id-ҳои ду расм якхела нашаванд */
-export function dishSvg(o: ArtInput, prefix = ""): string {
+export function dishSvg(input: ArtInput, prefix = ""): string {
+  const o = porridge(input);
   const s = sheet(prefix);
   const rnd = rng(o.slug);
   const main = o.parts.filter((p) => !HIDDEN.has(p.slug));

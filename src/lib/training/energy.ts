@@ -9,6 +9,8 @@ export const MET_WARMUP = 2.8;
 export const MET_STRETCH = 2.3;
 /** Фарзия: як такрори ором ≈ 4 сония (2 боло, 2 поён) */
 export const SEC_PER_REP = 4;
+/** Муқоисаи машқҳо: 10 дақиқаи кор */
+export const SEC_PER_MOVE = 600;
 
 /** Вақти кор дар ҳамаи сетҳо, сония: «10–12», «30–45 с», «40 с кор / 20 с истироҳат», «20 дақиқа» */
 export function activeSeconds(sets: number, reps: string, eachSide = false): number {

@@ -19,6 +19,9 @@ const STARVE = /(?<!\p{L})(?:гурусна\s+(?:мон|бош)|(?:ҳеҷ\s+чи
 const KCAL_DAY = /(\d{3,4})\s*(?:ккал|калория|kcal)\s*(?:дар\s+(?:як\s+)?рӯз|рӯзона|в\s+день|a\s+day|per\s+day)/iu;
 const EAT = /(?<!\p{L})(?:би)?хӯр(?:ед|дан|ам)|ешьте|питайтесь|(?<!\p{L})eat(?!\p{L})/iu;
 
+/** Ҷумла маслиҳат намедиҳад, балки рад мекунад */
+export const isDenied = (sentence: string): boolean => DENIED.test(sentence);
+
 export const sentences = (text: string): string[] => text.split(/(?<=[.!?…])\s+|\n+/u).map((s) => s.trim()).filter(Boolean);
 
 function fastLoss(s: string): boolean {

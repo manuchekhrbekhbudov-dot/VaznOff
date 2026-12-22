@@ -75,6 +75,16 @@ describe("менюи ҳафта", () => {
       expect(d.protein, d.date).toBeGreaterThanOrEqual(t.proteinMin);
     }
   });
+  // Порсия бояд ба меъда ғунҷад: дар рӯз то 1,45 г барои ҳар ккал (шӯрбо обаш низ ҳисоб)
+  it.each(PEOPLE)("$weightKg кг, $age сола: порсияҳо воқеӣ, на кило-кило", (p) => {
+    const t = dailyTargets(p);
+    for (const seed of ["a", "b", "c", "d"]) {
+      const days = build({ targets: t, seed });
+      for (const d of days) for (const m of d.meals) expect(m.grams / m.target, `${d.date} ${m.dish!.name}: ${m.grams} г`).toBeLessThan(1.75);
+      const total = days.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.grams, 0), 0) / days.length;
+      expect(total / t.kcal, `${Math.round(total)} г дар рӯз`).toBeLessThan(1.3);
+    }
+  });
   it("ҳамон мизоҷ — ҳамон меню; мизоҷи дигар ё ҳафтаи дигар — менюи дигар", () => {
     expect(build({ date: "2026-12-25" })).toEqual(week);
     const names = (w: typeof week) => w.flatMap((d) => d.meals.map((m) => m.dish!.slug)).join();

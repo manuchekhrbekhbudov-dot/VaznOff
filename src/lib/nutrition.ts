@@ -87,7 +87,7 @@ export function countText(mult: number, label: string | null): string | null {
 const roundGrams = (g: number) => (g < 2 ? r1(g) : g < 20 ? Math.round(g) : Math.round(g / 5) * 5);
 
 function ingredientHint(f: FoodRow, grams: number): string | null {
-  if (f.slug === "salt") return grams < 1.1 ? "≈ ⅛ қошуқи хурд" : "≈ ¼ қошуқи хурд";
+  if (f.slug === "salt") return grams < 0.5 ? "дар нӯги корд" : grams < 1.1 ? "≈ ⅛ қошуқи хурд" : "≈ ¼ қошуқи хурд";
   if (f.slug === "water") return null;
   if (f.raw_factor && f.raw_label) return `≈ ${roundGrams(grams * n(f.raw_factor))} г ${f.raw_label}`;
   const text = countText(grams / n(f.portion_g), f.portion_label);
@@ -131,7 +131,7 @@ export function menuPool(foods: readonly FoodRow[], meal?: Meal): FoodRow[] {
 
 // ---------------------------------------------------------------- порция барои норми вақти хӯрок
 
-const STEP = 0.05;
+const STEP = 0.02;
 const MAX_MULT = 2;
 /** Агар як табақ кофӣ набошад: чизи оддии ҷудогона, то табақ аз ҳад калон ва шӯр нашавад */
 const SIDES: Record<Meal, { slug: string; min: number; max: number }[]> = {

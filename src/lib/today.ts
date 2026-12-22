@@ -7,6 +7,11 @@ export type MainMeal = (typeof MAIN_MEALS)[number];
 /** Аз кадом соат вақти ҳамин хӯрок аст */
 const FROM_HOUR: Record<MainMeal, number> = { breakfast: 5, lunch: 11, dinner: 17 };
 
+/** Хӯроки асосии ҳамин соат (шабона — наҳорӣ) */
+export function mealAt(hour: number): MainMeal {
+  return hour >= FROM_HOUR.dinner ? "dinner" : hour >= FROM_HOUR.lunch ? "lunch" : "breakfast";
+}
+
 export type NextStep =
   | { kind: "start" } | { kind: "continue" } | { kind: "weigh" }
   | { kind: "meal"; meal: MainMeal }

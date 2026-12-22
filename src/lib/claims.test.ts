@@ -30,8 +30,9 @@ describe("ваъдаҳои манъ", () => {
       ...library.exercises.flatMap((e) => [e.name_tj, e.muscles, e.mistake, e.easy_variant, e.home_variant].map((x) => `${e.slug}: ${x}`)),
       ...(foods as { slug: string; name_tj: string; steps: string[] | null }[]).flatMap((f) => [f.name_tj, ...(f.steps ?? [])].map((x) => `${f.slug}: ${x}`)),
     ];
-    // «Чой ва доруи «чарбсӯз»» дар /sources номи қоида аст, қиматаш «тавсия намедиҳем»
-    const label = "src/lib/sources.ts: Чой ва доруи «чарбсӯз»";
-    expect([...site, ...db].filter((s) => s !== label && bannedClaims(s.replace(/^[^:]+: /, "")).length)).toEqual([]);
+    // номи қоида дар /sources (қиматаш «тавсия намедиҳем») ва саволи намунавии чат (ҷавобаш «Не, гурусна намонед»)
+    const names = ["Чой ва доруи «чарбсӯз»", "3 рӯз гурусна монам?"];
+    const text = (s: string) => s.replace(/^[^:]+: /, "");
+    expect([...site, ...db].filter((s) => !names.includes(text(s)) && bannedClaims(text(s)).length)).toEqual([]);
   });
 });

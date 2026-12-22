@@ -25,6 +25,8 @@ export function uiStrings(cwd = process.cwd()) {
       if (SKIP.some((r) => r.test(rel))) continue;
       const src = ts.createSourceFile(f, fs.readFileSync(f, "utf8"), ts.ScriptTarget.Latest, true, f.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const visit = (n) => {
+        // stem("…"), word("…") дар chat.ts: калимаҳо барои шинохтани савол, на матни экран
+        if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && ["stem", "word"].includes(n.expression.text)) return;
         let t = null;
         if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) t = n.text;
         else if (ts.isTemplateExpression(n)) t = n.head.text + n.templateSpans.map((s, i) => `{${i}}${s.literal.text}`).join("");
