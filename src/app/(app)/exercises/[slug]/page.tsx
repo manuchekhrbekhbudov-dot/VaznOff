@@ -77,7 +77,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
         <h1 className="text-2xl font-extrabold">{e.name_tj}</h1>
         {e.name_alt && <p className="text-fg-subtle">{e.name_alt}</p>}
       </div>
-      <ExerciseCoach sets={coach.sets} reps={coach.reps} restSec={coach.rest}>
+      <ExerciseCoach sets={coach.sets} reps={coach.reps} restSec={coach.rest} storeKey={`coach:${e.slug}`}>
         {e.video_url ? (
           <video src={e.video_url} controls playsInline preload="metadata" className="w-full rounded-2xl bg-black" />
         ) : e.image_url ? (

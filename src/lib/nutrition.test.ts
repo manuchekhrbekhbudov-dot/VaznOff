@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import foodsJson from "../../tests/fixtures/foods.json";
 import {
+  searchFoods,
   KCAL_FLOOR, activityFactor, multText, portionText, alternatives, bmrMale, buildWeekMenu, dailyTargets, eatingAdvice, menuPool, type FoodRow,
 } from "./nutrition";
 
@@ -114,5 +115,18 @@ describe("маслиҳатҳо", () => {
   });
   it("субҳ кам хӯрдан огоҳӣ намедиҳад", () => {
     expect(eatingAdvice({ eaten: 400, target: 1710, byMeal: by(400, 0, 0, 0), mealTargets: meals, dinnerLogged: false, hour: 10 })).toEqual([]);
+  });
+});
+
+describe("ҷустуҷӯи хӯрок", () => {
+  const foods = [
+    { name: "Мош (хушк)", alt: "Mung beans / Маш" }, { name: "Картошка (хом)", alt: "Potato" },
+    { name: "Оши палав (оддӣ)", alt: "Plov / Плов" }, { name: "Шӯрбо", alt: "Soup" }, { name: "Тухми мурғ", alt: "Egg" },
+  ];
+  it("номе, ки бо калима сар мешавад, аввал", () => {
+    expect(searchFoods(foods, "ош").map((f) => f.name)).toEqual(["Оши палав (оддӣ)", "Мош (хушк)", "Картошка (хом)"]);
+    expect(searchFoods(foods, "плов").map((f) => f.name)).toEqual(["Оши палав (оддӣ)"]);
+    expect(searchFoods(foods, "мурғ")[0].name).toBe("Тухми мурғ");
+    expect(searchFoods(foods, "  ")).toEqual([]);
   });
 });

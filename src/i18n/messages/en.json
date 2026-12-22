@@ -80,7 +80,14 @@
     "errMany": "Too many attempts. Please try again a little later.",
     "errWrong": "Wrong phone number or password",
     "registered": "Account created. Now log in.",
-    "reset": "Password updated. Now log in."
+    "reset": "Password updated. Now log in.",
+    "current": "You are signed in as {name} ({role})",
+    "continue": "Continue",
+    "logout": "Sign out",
+    "other": "Or sign in to another profile:",
+    "roleAdmin": "admin",
+    "roleTrainer": "trainer",
+    "roleClient": "client"
   },
   "signup": {
     "title": "Sign up",
