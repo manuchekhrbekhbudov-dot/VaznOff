@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, Button, buttonClass, Card, Choice } from "@/components/ui";
+import { Alert, Button, Card, Choice } from "@/components/ui";
 import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 import type { PlanItem, PlanSection } from "@/lib/training/plan";
 import { weightWarning, WARNING_TEXT } from "@/lib/training/dumbbell";
@@ -17,7 +17,7 @@ function mmss(sec: number) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-/** Таймер: барои қисм (дақиқа) ё истироҳат (сония) */
+/** Таймер: барои қисм (дақиқа) ё истироҳат (сония) — бо доираи пешрафт */
 function Timer({ seconds, label, compact }: { seconds: number; label: string; compact?: boolean }) {
   const [left, setLeft] = useState(seconds);
   const [running, setRunning] = useState(false);
@@ -30,19 +30,45 @@ function Timer({ seconds, label, compact }: { seconds: number; label: string; co
     return () => clearInterval(t);
   }, [running]);
   const done = left === 0;
+  const C = 2 * Math.PI * 20;
   return (
-    <div className={`flex items-center gap-2 ${compact ? "" : "rounded-2xl bg-canvas p-2"}`}>
-      <span className={`min-w-16 text-center font-mono text-lg font-bold tabular-nums ${done ? "text-brand-ink" : ""}`} aria-live="polite">
-        {done ? "✓ Тамом" : mmss(left)}
+    <div className={`wk-timer ${running ? "is-running" : ""} ${done ? "is-done" : ""} ${compact ? "is-compact" : ""}`}>
+      <span className="wk-ring" aria-hidden="true">
+        <svg viewBox="0 0 48 48">
+          <circle className="bg" cx="24" cy="24" r="20" />
+          <circle className="fg" cx="24" cy="24" r="20" strokeDasharray={C} strokeDashoffset={C * (1 - left / seconds)} />
+        </svg>
       </span>
-      <button type="button" onClick={() => (done ? (setLeft(seconds), setRunning(true)) : setRunning(!running))}
-        className={buttonClass("secondary", "min-h-11 w-auto px-3 text-sm tabular-nums")}>
+      <span className="wk-time font-mono" aria-live="polite">{done ? "✓ Тамом" : mmss(left)}</span>
+      <button type="button" onClick={() => (done ? (setLeft(seconds), setRunning(true)) : setRunning(!running))} className="wk-tbtn">
+        <span className="ico" aria-hidden="true">{running ? "❚❚" : done ? "↻" : "▶"}</span>
         {running ? "Ист" : done ? "Аз нав" : label}
       </button>
       {!running && left !== seconds && !done && (
-        <button type="button" onClick={() => setLeft(seconds)} className="min-h-11 px-2 text-sm text-fg-subtle underline">Аз нав</button>
+        <button type="button" onClick={() => setLeft(seconds)} className="wk-chip px-3" aria-label="Аз нав">↻</button>
       )}
     </div>
+  );
+}
+
+const SECTION_ICON: Record<string, string> = { warmup: "🔥", main: "💪", hiit: "⚡", cardio: "🏃", cooldown: "🧘" };
+
+const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
+/** Конфетти пас аз «Иҷро кардам» */
+function Burst() {
+  return (
+    <span className="wk-burst" aria-hidden="true">
+      {Array.from({ length: 14 }, (_, i) => {
+        const a = (i / 14) * Math.PI * 2;
+        const d = 60 + (i % 3) * 22;
+        return <i key={i} style={{ "--x": `${Math.round(Math.cos(a) * d)}px`, "--y": `${Math.round(Math.sin(a) * d - 20)}px`, "--r": `${(i % 2 ? 1 : -1) * (180 + i * 25)}deg`, animationDelay: `${(i % 4) * 25}ms` } as React.CSSProperties} />;
+      })}
+    </span>
   );
 }
 
@@ -57,8 +83,8 @@ function itemLine(item: PlanItem, section: PlanSection) {
   return parts.join(" — ");
 }
 
-function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMessage }: {
-  item: PlanItem; section: PlanSection; workoutId: number; logged?: Logged[number]; subs: SubOption[];
+function ExerciseCard({ item, index, section, workoutId, logged, subs, testWeek, onMessage }: {
+  item: PlanItem; index: number; section: PlanSection; workoutId: number; logged?: Logged[number]; subs: SubOption[];
   testWeek: boolean; onMessage: (m: { ok: boolean; text: string }) => void;
 }) {
   const [pending, start] = useTransition();
@@ -67,6 +93,7 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
   const [asking, setAsking] = useState(false);
   const [failedTest, setFailedTest] = useState(false);
   const [showSubs, setShowSubs] = useState(false);
+  const [justDone, setJustDone] = useState(false);
   const isMain = section.key === "main";
   const done = !!logged;
   const warn = weight != null && item.range ? weightWarning(weight, item.range) : null;
@@ -90,23 +117,26 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
   const complete = (rating: "easy" | "ok" | "hard" | null) => start(async () => {
     const r = await completeExercise({ workoutId, exerciseId: item.exercise_id, weight, rating, failedTest });
     onMessage(r.ok ? { ok: true, text: `${item.name}: ${r.message}` } : { ok: false, text: r.error });
+    if (r.ok) setJustDone(true);
     setAsking(false);
   });
 
   return (
-    <div className={`space-y-3 rounded-[20px] p-3 ring-1 transition duration-300 ease-premium ${done ? "bg-brand-soft ring-brand-line" : "bg-surface shadow-1 ring-line"}`} data-exercise={item.slug}>
+    <div className={`wk-ex rise-in space-y-3 ${done ? "is-done" : ""}`} style={{ animationDelay: `${Math.min(index, 6) * 60}ms` }} data-exercise={item.slug}>
+      {justDone && done && <Burst />}
+      <span className="wk-num" aria-hidden="true">{done ? "✓" : index + 1}</span>
       <div className="flex gap-3">
         <Link href={`/exercises/${item.slug}`} aria-label={`Чӣ тавр иҷро кардан: ${item.name}`}
-          className="flex h-18 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-center text-[11px] leading-tight text-fg-subtle ring-brand focus-visible:ring-2">
+          className="wk-thumb flex h-20 w-24 shrink-0 items-center justify-center bg-muted text-center text-[11px] leading-tight text-fg-subtle ring-brand focus-visible:ring-2">
           {/* аксҳо аз захираи худи мо, ҳангоми бор кардан фишурда мешаванд */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {item.image_url ? <img src={item.image_url} alt="" className="h-full w-full object-cover" />
             : hasExerciseFigure(item.slug) ? <ExerciseFigure slug={item.slug} label={`Намунаи машқ: ${item.name}`} className="fig-stage h-full w-full p-0.5" />
             : "Акс ҳоло нест"}
         </Link>
-        <div className="min-w-0 flex-1">
-          <p className="font-bold leading-snug">{done && "✅ "}{item.name}{item.name_alt && <span className="font-normal text-fg-subtle"> ({item.name_alt})</span>}</p>
-          <p className="text-sm text-fg-muted">{itemLine({ ...item, weight_kg: weight }, section)}</p>
+        <div className="min-w-0 flex-1 self-center">
+          <p className="font-bold leading-snug">{item.name}{item.name_alt && <span className="font-normal text-fg-subtle"> ({item.name_alt})</span>}</p>
+          <p className="mt-0.5 text-sm text-fg-muted">{itemLine({ ...item, weight_kg: weight }, section)}</p>
           {item.replaced_from && <p className="text-xs text-warn-ink">Ба ҷои «{item.replaced_from}»</p>}
         </div>
       </div>
@@ -116,19 +146,18 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
 
       {item.uses_weight && !done && (
         <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <button type="button" aria-label="Вазнро кам кардан" disabled={pending}
-              onClick={() => changeWeight((weight ?? item.range?.min ?? 10) - 1)}
-              className={buttonClass("secondary", "min-h-11 w-11 min-w-11 px-0 text-xl")}>−</button>
-            <input type="number" inputMode="decimal" step="0.5" min={1} max={150} aria-label={`Вазн барои ${item.name}`}
-              value={weight ?? ""} placeholder="кг"
-              onChange={(e) => setWeight(e.target.value === "" ? null : Number(e.target.value))}
-              onBlur={(e) => e.target.value !== "" && changeWeight(Number(e.target.value))}
-              className="min-h-11 w-20 rounded-2xl border border-line-strong bg-surface text-center text-base font-black tabular-nums shadow-1 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15" />
-            <button type="button" aria-label="Вазнро зиёд кардан" disabled={pending}
-              onClick={() => changeWeight((weight ?? item.range?.min ?? 10) + 1)}
-              className={buttonClass("secondary", "min-h-11 w-11 min-w-11 px-0 text-xl")}>+</button>
-            <span className="text-sm text-fg-muted">кг{item.dumbbell ? " (ҳар даст)" : ""}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="wk-stepper">
+              <button type="button" aria-label="Вазнро кам кардан" disabled={pending}
+                onClick={() => changeWeight((weight ?? item.range?.min ?? 10) - 1)}>−</button>
+              <input type="number" inputMode="decimal" step="0.5" min={1} max={150} aria-label={`Вазн барои ${item.name}`}
+                value={weight ?? ""} placeholder="кг"
+                onChange={(e) => setWeight(e.target.value === "" ? null : Number(e.target.value))}
+                onBlur={(e) => e.target.value !== "" && changeWeight(Number(e.target.value))} />
+              <button type="button" aria-label="Вазнро зиёд кардан" disabled={pending}
+                onClick={() => changeWeight((weight ?? item.range?.min ?? 10) + 1)}>+</button>
+            </div>
+            <span className="text-sm font-semibold text-fg-muted">кг{item.dumbbell ? " (ҳар даст)" : ""}</span>
           </div>
           {item.range && <p className="text-xs text-fg-subtle">Тавсия барои шумо: {item.range.min}–{item.range.max} кг</p>}
           {confirmHeavy && weight != null && (
@@ -144,46 +173,51 @@ function ExerciseCard({ item, section, workoutId, logged, subs, testWeek, onMess
       )}
 
       {done ? (
-        <p className="text-sm font-semibold text-brand-ink">Иҷро шуд{logged?.weight ? ` · ${logged.weight} кг` : ""}</p>
+        <p className="wk-done-badge"><span className="tick"><CheckIcon /></span>Иҷро шуд{logged?.weight ? ` · ${logged.weight} кг` : ""}</p>
       ) : asking ? (
         <div className="space-y-2">
           <p className="font-semibold">Чӣ хел буд?</p>
           {testWeek && item.dumbbell && (
             <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input type="checkbox" checked={failedTest} onChange={(e) => setFailedTest(e.target.checked)} className="h-5 w-5" />
+              <input type="checkbox" checked={failedTest} onChange={(e) => setFailedTest(e.target.checked)} className="h-5 w-5 accent-[var(--brand)]" />
               12 маротиба бо техникаи дуруст бардошта натавонистам
             </label>
           )}
           <div className="grid grid-cols-3 gap-2">
             {([["easy", "Осон"], ["ok", "Мӯътадил"], ["hard", "Душвор"]] as const).map(([v, l]) => (
-              <button key={v} type="button" disabled={pending} onClick={() => complete(v)}
-                className={buttonClass("secondary", "px-2", { full: true })}><span aria-hidden="true">{{ easy: "😌", ok: "🙂", hard: "🥵" }[v]}</span> {l}</button>
+              <button key={v} type="button" disabled={pending} onClick={() => complete(v)} className="wk-rate">
+                <span className="emo" aria-hidden="true">{{ easy: "😌", ok: "🙂", hard: "🥵" }[v]}</span>{l}
+              </button>
             ))}
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button className="w-auto min-w-36 flex-1 whitespace-nowrap px-4" disabled={pending} onClick={() => (isMain ? setAsking(true) : complete(null))}>Иҷро кардам</Button>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Button className="wk-do w-auto min-w-36 flex-1 whitespace-nowrap px-4" loading={pending} disabled={pending} onClick={() => (isMain ? setAsking(true) : complete(null))}>
+            <CheckIcon /> Иҷро кардам
+          </Button>
           {section.format === "sets" && <Timer seconds={item.rest_sec} label="Истироҳат" compact />}
         </div>
       )}
 
       {!done && subs.length > 0 && (
         <div>
-          <button type="button" onClick={() => setShowSubs(!showSubs)} className="min-h-11 text-sm font-semibold text-fg-muted underline">
+          <button type="button" onClick={() => setShowSubs(!showSubs)} className="wk-chip" aria-expanded={showSubs}>
+            <span aria-hidden="true">{showSubs ? "✕" : "⇄"}</span>
             {showSubs ? "Пӯшидан" : "Иваз кардан (дард ё асбоб нест)"}
           </button>
           {showSubs && (
-            <div className="mt-1 grid gap-2">
+            <div className="mt-1 grid gap-2 pt-1">
               {subs.map((s) => (
                 <button key={s.id} type="button" disabled={pending}
                   onClick={() => start(async () => {
                     const r = await swapExercise(workoutId, item.exercise_id, s.id);
                     onMessage(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
                     setShowSubs(false);
-                                })}
-                  className="min-h-11 rounded-2xl bg-canvas px-3 text-left text-sm ring-1 ring-line transition hover:ring-brand-line active:scale-[0.99]">
-                  {s.name}{s.pain && <span className="text-fg-subtle"> · ҳангоми дарди {s.pain}</span>}
+                  })}
+                  className="rise-in flex min-h-11 items-center gap-2 rounded-2xl bg-canvas px-3 text-left text-sm ring-1 ring-line transition hover:ring-brand-line active:scale-[0.99]">
+                  <span aria-hidden="true" className="text-brand-ink">⇄</span>
+                  <span>{s.name}{s.pain && <span className="text-fg-subtle"> · ҳангоми дарди {s.pain}</span>}</span>
                 </button>
               ))}
             </div>
@@ -205,50 +239,72 @@ export function WorkoutView({ workoutId, sections, logged, subs, testWeek }: {
   const total = sections.reduce((n, s) => n + s.items.length, 0);
   const doneCount = Object.keys(logged).length;
 
+  const pct = Math.round((doneCount / Math.max(1, total)) * 100);
+  const C = 2 * Math.PI * 16;
+  const allDone = total > 0 && doneCount === total;
+
   return (
     <div className="space-y-4">
-      <div className="glass sticky top-14 z-10 -mx-4 border-b border-line px-4 py-2.5">
-        <div className="flex items-center justify-between text-sm font-semibold">
-          <span>Иҷро шуд: {doneCount} аз {total}</span>
-          <span className="text-brand-ink tabular-nums">{Math.round((doneCount / Math.max(1, total)) * 100)}%</span>
-        </div>
-        <div className="progress-track mt-1.5" role="progressbar" aria-label="Пешрафти тренировка" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
-          <div className="progress-fill" style={{ width: `${(doneCount / Math.max(1, total)) * 100}%` }} />
+      <div className="glass sticky top-14 z-10 -mx-4 flex items-center gap-3 border-b border-line px-4 py-2.5">
+        <span className="wk-pct" aria-hidden="true">
+          <svg viewBox="0 0 40 40">
+            <circle className="bg" cx="20" cy="20" r="16" />
+            <circle className="fg" cx="20" cy="20" r="16" strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} />
+          </svg>
+          <span>{pct}%</span>
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between text-sm font-semibold">
+            <span>Иҷро шуд: {doneCount} аз {total}</span>
+            {allDone && <span className="text-brand-ink">🎉</span>}
+          </div>
+          <div className="progress-track mt-1.5" role="progressbar" aria-label="Пешрафти тренировка" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
+            <div className="progress-fill" style={{ width: `${pct}%` }} />
+          </div>
         </div>
       </div>
-      {msg && <Alert tone={msg.ok ? "success" : "error"}>{msg.text}</Alert>}
+      {msg && <div key={msg.text} className="rise-in"><Alert tone={msg.ok ? "success" : "error"}>{msg.text}</Alert></div>}
 
-      {sections.map((s) => (
-        <Card key={s.key} className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">{s.title} <span className="font-normal text-fg-subtle">· {s.minutes} дақиқа</span></h2>
+      {sections.map((s, si) => (
+        <Card key={s.key} className="rise-in space-y-4" style={{ animationDelay: `${si * 70}ms` }}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className={`wk-sec-ico is-${s.key}`} aria-hidden="true">{SECTION_ICON[s.key] ?? "•"}</span>
+              <h2 className="text-lg font-bold leading-tight">{s.title} <span className="block text-sm font-medium text-fg-subtle">{s.minutes} дақиқа</span></h2>
+            </div>
             <Timer seconds={s.minutes * 60} label="Оғоз" />
           </div>
-          {s.note && <p className="text-sm text-fg-muted">{s.note}</p>}
+          {s.note && <p className="rounded-2xl bg-canvas px-3 py-2 text-sm text-fg-muted">{s.note}</p>}
           {s.steps.length > 0 && (
-            <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">{s.steps.map((t) => <li key={t}>{t}</li>)}</ol>
+            <ol className="wk-steps">{s.steps.map((t) => <li key={t}>{t}</li>)}</ol>
           )}
-          {s.items.map((i) => (
-            <ExerciseCard key={i.exercise_id} item={i} section={s} workoutId={workoutId} logged={logged[i.exercise_id]}
+          {s.items.map((i, idx) => (
+            <ExerciseCard key={i.exercise_id} item={i} index={idx} section={s} workoutId={workoutId} logged={logged[i.exercise_id]}
               subs={subs[i.exercise_id] ?? []} testWeek={testWeek} onMessage={setMsg} />
           ))}
         </Card>
       ))}
 
-      <Card className="space-y-3">
+      <Card className={`space-y-3 ${allDone ? "ring-2 ring-brand" : ""}`}>
         {!finishing ? (
-          <Button onClick={() => setFinishing(true)}>Тренировка тамом шуд</Button>
+          <Button className={allDone ? "btn-shine btn-pulse" : ""} onClick={() => setFinishing(true)}>
+            <span aria-hidden="true">🏁</span> Тренировка тамом шуд
+          </Button>
         ) : (
-          <>
+          <div className="rise-in space-y-3">
             <p className="font-bold">Чӣ қадар хаста шудед?</p>
             <Choice name="Хастагӣ" columns={3} value={fatigue} onChange={setFatigue}
-              options={[{ value: "low", label: "Кам" }, { value: "medium", label: "Мӯътадил" }, { value: "high", label: "Хеле" }]} />
-            <Button disabled={!fatigue || pending} onClick={() => start(async () => {
+              options={[
+                { value: "low", label: <><span aria-hidden="true" className="block text-xl">😊</span>Кам</> },
+                { value: "medium", label: <><span aria-hidden="true" className="block text-xl">😅</span>Мӯътадил</> },
+                { value: "high", label: <><span aria-hidden="true" className="block text-xl">😫</span>Хеле</> },
+              ]} />
+            <Button loading={pending} disabled={!fatigue || pending} onClick={() => start(async () => {
               const r = await finishWorkout(workoutId, fatigue!);
               if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
               router.push("/home?finished=1");
             })}>Нигоҳ доштан</Button>
-          </>
+          </div>
         )}
       </Card>
     </div>

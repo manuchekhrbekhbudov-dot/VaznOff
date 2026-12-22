@@ -995,6 +995,7 @@ export const DICT: readonly Row[] = [
   ["Навиштаҳои шумо барқарор шуданд. Барои бехатарӣ паролро боз нависед.", "Ваши данные восстановлены. В целях безопасности введите пароль ещё раз.", "Your entries were restored. For security, please enter your password again."],
   ["Telegram пайваст нест ё рамз намеояд? Ба админ нависед — ӯ ёрӣ медиҳад.", "Telegram не подключён или код не приходит? Напишите администратору — он поможет.", "Telegram not connected or no code arriving? Message the admin — they will help."],
   ["✈️ Навиштан ба админ дар Telegram", "✈️ Написать администратору в Telegram", "✈️ Message the admin on Telegram"],
+  ["{0} машқ · {1} қисм", "{0} упр. · {1} части", "{0} exercises · {1} parts"],
   ["{0}: {1}", "{0}: {1}", "{0}: {1}"],
 ];
 
