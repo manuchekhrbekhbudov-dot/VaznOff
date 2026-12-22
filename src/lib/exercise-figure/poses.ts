@@ -377,4 +377,103 @@ export const FIGURES: Record<string, Figure> = {
       s({ torso: 172, armN: [30, 80], armF: [-25, 15], legN: [-18, -30], legF: [30, 10] }),
     ],
   },
+  // ---------------- ГАРМКУНӢ ВА КАШИШ (қадамҳои тренировка) ----------------
+  wu_march: {
+    dur: 1.3,
+    pause: 0.1,
+    fix: "hip",
+    frames: [
+      s({ armN: [-30, 30], armF: [30, 100], legN: [70, -20], legF: [0, 0], footN: 50 }),
+      s({ armN: [30, 100], armF: [-30, 30], legN: [0, 0], legF: [70, -20], footF: 50 }),
+    ],
+  },
+  wu_arm_circles: {
+    view: "front",
+    dur: 2.4,
+    pause: 0,
+    fix: "hip",
+    frames: [
+      { torso: 180, armN: [12, 12], armF: [12, 12], legN: [6, 6], legF: [6, 6] },
+      { torso: 180, armN: [90, 90], armF: [90, 90], legN: [6, 6], legF: [6, 6] },
+      { torso: 180, armN: [168, 168], armF: [168, 168], legN: [6, 6], legF: [6, 6] },
+      { torso: 180, armN: [90, 90], armF: [90, 90], legN: [6, 6], legF: [6, 6] },
+    ],
+  },
+  wu_hip_circles: {
+    view: "front",
+    dur: 2.4,
+    pause: 0,
+    fix: "aN",
+    frames: [
+      { torso: 172, armN: [40, -40], armF: [40, -40], legN: [10, 10], legF: [10, 10] },
+      { torso: 188, armN: [40, -40], armF: [40, -40], legN: [10, 10], legF: [10, 10] },
+    ],
+  },
+  wu_wall_push: {
+    fix: "tN",
+    props: [{ t: "wall", front: true }],
+    frames: [
+      s({ torso: 160, head: 165, ...arms([96, 96], 2), ...legs([-18, -18], 0) }),
+      { ...s({ torso: 150, head: 155, ...legs([-26, -26], 0) }), armN: [-60, 110], armF: [-62, 108], keep: ["armN", "armF"] },
+    ],
+  },
+  wu_leg_swings: {
+    fix: "aF",
+    dur: 1.6,
+    pause: 0.05,
+    frames: [
+      s({ armN: [60, 60], armF: [-6, -6], legN: [55, 55], footN: 70 }),
+      s({ armN: [60, 60], armF: [-6, -6], legN: [-30, -30], footN: 10 }),
+    ],
+  },
+  cd_walk: {
+    dur: 2.4,
+    pause: 0,
+    fix: "hip",
+    frames: [
+      s({ armN: [-18, -8], armF: [18, 26], legN: [18, 8], legF: [-14, -26] }),
+      s({ armN: [18, 26], armF: [-18, -8], legN: [-14, -26], legF: [18, 8] }),
+    ],
+  },
+  cd_hamstring: {
+    fix: "aF",
+    dur: 4,
+    pause: 0.5,
+    frames: [
+      s({ legN: [30, 30], footN: 100, legF: [-4, -4], ...arms([4, 4]) }),
+      s({ torso: 128, head: 120, legN: [30, 30], footN: 100, legF: [-4, -6], ...arms([40, 40]) }),
+    ],
+  },
+  cd_quad: {
+    fix: "aN",
+    dur: 4,
+    pause: 0.5,
+    frames: [
+      s({ legN: [0, 0], legF: [0, 0], armN: [60, 60], armF: [-8, -8] }),
+      s({ legN: [0, 0], legF: [-8, -170], footF: -150, armN: [60, 60], armF: [-35, -10] }),
+    ],
+  },
+  cd_chest: {
+    dur: 4,
+    pause: 0.5,
+    frames: [
+      s({ armN: [-60, -60], armF: [-4, -4] }),
+      s({ torso: 176, armN: [-96, -96], armF: [-4, -4] }),
+    ],
+  },
+  cd_shoulder: {
+    view: "front",
+    dur: 4,
+    pause: 0.5,
+    fix: "hip",
+    frames: [
+      { torso: 180, armN: [10, 10], armF: [10, 8], legN: [6, 6], legF: [6, 6] },
+      { torso: 180, armN: [-86, -86], armF: [-40, -120], legN: [6, 6], legF: [6, 6] },
+    ],
+  },
+  cd_child: {
+    hold: true,
+    fix: "kN",
+    frames: [{ torso: 74, head: 64, armN: [70, 70], armF: [68, 68], legN: [40, -90], legF: [38, -92], footN: -90, footF: -90 }],
+  },
 };

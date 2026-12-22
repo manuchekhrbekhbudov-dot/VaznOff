@@ -38,7 +38,7 @@ export type Prop =
   | { t: "bench"; under: JointName[]; minW?: number }
   | { t: "box"; under: JointName }
   | { t: "bar"; low?: boolean }
-  | { t: "wall" }
+  | { t: "wall"; front?: boolean }
   | { t: "cable"; to: [number, number] }
   | { t: "footplate"; angle: number }
   | { t: "seat"; under: JointName; back?: number }
@@ -261,7 +261,8 @@ function build(fig: Figure): Ctx {
   for (const pr of fig.props ?? []) {
     if (pr.t === "band" && Array.isArray(pr.from)) xs.push(keys[0].pose.sh[0] + pr.from[0]);
     if (pr.t === "cable") xs.push(keys[0].pose.sh[0] + pr.to[0]);
-    if (pr.t === "wall") xs.push(Math.min(keys[0].pose.hip[0], keys[0].pose.sh[0]) - 22);
+    if (pr.t === "wall" && !pr.front) xs.push(Math.min(keys[0].pose.hip[0], keys[0].pose.sh[0]) - 22);
+    if (pr.t === "wall" && pr.front) xs.push(Math.max(keys[0].pose.wN[0], keys[0].pose.wF[0]) + 14);
   }
   const dx = Math.round(VIEW.w / 2 - (Math.min(...xs) + Math.max(...xs)) / 2);
   const out = (s: Solved) => ({ frame: s.frame, pose: shiftPose(s.pose, dx, 0) });
@@ -493,6 +494,12 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
         break;
       }
       case "wall": {
+        if (pr.front) {
+          // девор дар пеши одам (кафҳо ба он такя мекунанд)
+          const x = Math.max(k0.wN[0], k0.wF[0]) + 4;
+          back += `<rect x="${fmt(x)}" y="12" width="9" height="${G - 12}" rx="2" ${fl(C.eq)}/>`;
+          break;
+        }
         const x = Math.min(k0.hip[0], k0.sh[0]) - 8;
         back += `<rect x="${fmt(x - 9)}" y="12" width="9" height="${G - 12}" rx="2" ${fl(C.eq)}/>`;
         break;

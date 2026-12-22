@@ -8,6 +8,8 @@ import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 import type { PlanItem, PlanSection } from "@/lib/training/plan";
 import { weightWarning, WARNING_TEXT } from "@/lib/training/dumbbell";
 import { claimTimer, releaseTimer } from "@/components/timer-bus";
+import { PauseOffscreen } from "@/components/PauseOffscreen";
+import { stepFigure } from "@/lib/training/step-figures";
 import { completeExercise, finishWorkout, setExerciseWeight, swapExercise } from "@/app/actions/training";
 
 export type SubOption = { id: number; name: string; pain: string | null };
@@ -280,7 +282,21 @@ export function WorkoutView({ workoutId, sections, logged, subs, testWeek }: {
           </div>
           {s.note && <p className="rounded-2xl bg-canvas px-3 py-2 text-sm text-fg-muted">{s.note}</p>}
           {s.steps.length > 0 && (
-            <ol className="wk-steps">{s.steps.map((t) => <li key={t}>{t}</li>)}</ol>
+            <PauseOffscreen>
+              <ol className="wk-steps has-fig">
+                {s.steps.map((t) => {
+                  const fig = stepFigure(t);
+                  return (
+                    <li key={t}>
+                      {fig && hasExerciseFigure(fig) && (
+                        <ExerciseFigure slug={fig} label="" className="fig-stage h-14 w-[72px] shrink-0 rounded-xl ring-1 ring-line" />
+                      )}
+                      <span className="self-center">{t}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </PauseOffscreen>
           )}
           {s.items.map((i, idx) => (
             <ExerciseCard key={i.exercise_id} item={i} index={idx} section={s} workoutId={workoutId} logged={logged[i.exercise_id]}
