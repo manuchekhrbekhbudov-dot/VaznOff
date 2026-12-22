@@ -6,8 +6,8 @@ const RULES: [RegExp, string][] = [
   [/^Қадамзании ҷойгир/, "wu_march"],
   [/^Чархзании гардан/, "wu_arm_circles"],
   [/^Чархзании кос/, "wu_hip_circles"],
-  [/glute bridge/, "glute_bridge"],
-  [/^Squat бе вазн/, "squat_bw"],
+  [/^Кӯпрук аз кос|glute bridge/, "glute_bridge"],
+  [/^Нишасту хез|^Squat бе вазн/, "squat_bw"],
   [/^Тела додан аз девор/, "wu_wall_push"],
   [/^Тоб додани пойҳо/, "wu_leg_swings"],
   [/^Қадамзании ором/, "cd_walk"],
@@ -25,7 +25,7 @@ export function stepFigure(step: string): string | null {
 
 /**
  * «Чӣ тавр иҷро кунем» барои ҳаракатҳои гармкунӣ ва кашиш (дар экрани калони одамча).
- * Squat ва glute bridge дар китобхона техникаи худро доранд.
+ * «Нишасту хез» ва «Кӯпрук аз кос» дар китобхона техникаи худро доранд.
  */
 export const STEP_HOW: Record<string, string[]> = {
   wu_march: [

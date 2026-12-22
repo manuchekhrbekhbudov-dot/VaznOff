@@ -27,7 +27,7 @@ async function warmupMoves() {
     { title: "Гармкунӣ", note: "Пеш аз машқ, 10 дақиқа", steps: warmupSteps({ pain_areas: [] }) },
     { title: "Кашиш", note: "Пас аз машқ, 10 дақиқа", steps: COOLDOWN_STEPS },
   ];
-  // squat ва glute bridge дар китобхона техникаи худро доранд
+  // «Нишасту хез» ва «Кӯпрук аз кос» дар китобхона техникаи худро доранд
   const libSlugs = blocks.flatMap((b) => b.steps.map(stepFigure)).filter((x): x is string => !!x && !STEP_HOW[x]);
   const supabase = await createClient();
   const { data } = await supabase.from("exercises").select("slug, technique").in("slug", libSlugs);

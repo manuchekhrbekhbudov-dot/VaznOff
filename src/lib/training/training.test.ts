@@ -188,7 +188,12 @@ describe("хона, дард ва саломатӣ (қисмҳои 2, 7, 8)", ()
     const items = main(w).items;
     for (const i of items) expect(bySlug(i.slug).stresses).not.toContain("knee");
     expect(items.some((i) => i.replaced_from)).toBe(true);
-    expect(w.sections[0].steps.join(" ")).not.toContain("Squat");
+    expect(w.sections[0].steps.join(" ")).not.toContain("Нишасту хез");
+    expect(w.sections[0].steps.join(" ")).toContain("Кӯпрук аз кос");
+    // бе дарди зону — нишасту хез; калимаи англисӣ нест
+    const ok = workout({ stage: 2 }).sections[0].steps.join(" ");
+    expect(ok).toContain("Нишасту хез");
+    expect(ok).not.toMatch(/[A-Za-z]/);
   });
   it("барномаи сабук: бе HIIT ва ҷаҳиш", () => {
     const w = workout({ stage: 4, level: "advanced", light: true, location: "gym", training_days: [1, 3, 5] });
