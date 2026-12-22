@@ -77,28 +77,29 @@ export function shouldOfferDeload(opts: {
 }
 
 export type DayMark = "done" | "missed" | "today" | "planned" | "rest";
+export type MarkedDay = { date: string; dow: number; mark: DayMark; kind: DayKind };
+type MarkOptions = { today: string; days: number[]; doneDates: string[]; startDate: string; kinds?: Record<number, DayKind> };
 
 /**
- * Ҳафтаи ҷорӣ (душанбе–якшанбе) барои нишон додан. Рӯзи кардиое, ки мизоҷ худаш интихоб накардааст,
- * тавсия аст: иҷро нашавад ҳам, «гузаронида шуд» ҳисоб намешавад.
+ * Ҳолати як рӯз. Рӯзи кардиое, ки мизоҷ худаш интихоб накардааст, тавсия аст:
+ * иҷро нашавад ҳам, «гузаронида шуд» ҳисоб намешавад.
  */
-export function weekMarks(opts: {
-  today: string; days: number[]; doneDates: string[]; startDate: string; kinds?: Record<number, DayKind>;
-}): { date: string; dow: number; mark: DayMark; kind: DayKind }[] {
-  const monday = addDays(opts.today, 1 - isoDow(opts.today));
-  const done = new Set(opts.doneDates);
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(monday, i);
-    const dow = i + 1;
-    const own = opts.days.includes(dow);
-    const kind: DayKind = opts.kinds?.[dow] ?? (own ? "strength" : "rest");
-    let mark: DayMark;
-    if (done.has(date)) mark = "done";
-    else if (kind === "rest") mark = "rest";
-    else if (!own) mark = date === opts.today ? "today" : date > opts.today ? "planned" : "rest";
-    else if (date === opts.today) mark = "today";
-    else if (daysBetween(date, opts.today) > 0) mark = daysBetween(opts.startDate, date) >= 0 ? "missed" : "rest";
-    else mark = "planned";
-    return { date, dow, mark, kind };
-  });
+export function dayMark(date: string, o: MarkOptions): MarkedDay {
+  const dow = isoDow(date);
+  const own = o.days.includes(dow);
+  const kind: DayKind = o.kinds?.[dow] ?? (own ? "strength" : "rest");
+  let mark: DayMark;
+  if (o.doneDates.includes(date)) mark = "done";
+  else if (kind === "rest") mark = "rest";
+  else if (!own) mark = date === o.today ? "today" : date > o.today ? "planned" : "rest";
+  else if (date === o.today) mark = "today";
+  else if (daysBetween(date, o.today) > 0) mark = daysBetween(o.startDate, date) >= 0 ? "missed" : "rest";
+  else mark = "planned";
+  return { date, dow, mark, kind };
+}
+
+/** Ҳафтаи ҷорӣ (душанбе–якшанбе) барои нишон додан */
+export function weekMarks(o: MarkOptions): MarkedDay[] {
+  const monday = addDays(o.today, 1 - isoDow(o.today));
+  return Array.from({ length: 7 }, (_, i) => dayMark(addDays(monday, i), o));
 }

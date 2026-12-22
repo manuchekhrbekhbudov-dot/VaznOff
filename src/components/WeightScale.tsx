@@ -10,10 +10,12 @@ import { ScaleBar } from "./ScaleBar";
  * Ҳангоми кушодан ва ҳангоми иваз шудани вазн ақрабак мисли тарозуи ҳақиқӣ каме меларзад ва меистад.
  * Бо prefers-reduced-motion ҳаракат нест.
  */
-export function WeightScale({ start, now, goal, size = "md", settle = true, bare = false, className = "" }: {
+export function WeightScale({ start, now, goal, size = "md", settle = true, bare = false, side = false, className = "" }: {
   start: number; now: number; goal: number; size?: "sm" | "md" | "lg"; settle?: boolean;
   /** танҳо шкала ва ақрабак, бе рақами калон (вақте рақам дар майдони навиштан аст) */
-  bare?: boolean; className?: string;
+  bare?: boolean;
+  /** дар тарафи рости рақам ҷой барои тугма мемонад: рақам ба он намерасад */
+  side?: boolean; className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const num = useRef<HTMLSpanElement>(null);
@@ -50,10 +52,10 @@ export function WeightScale({ start, now, goal, size = "md", settle = true, bare
   }, [now, start, goal, settle]);
 
   return (
-    <div ref={box} role="img" className={`scale scale-${size} ${className}`} style={{ "--p": pct } as React.CSSProperties}
+    <div ref={box} role="img" className={`scale scale-${size} ${side ? "scale-side" : ""} ${className}`} style={{ "--p": pct } as React.CSSProperties}
       aria-label={`Вазни ҳозира ${dec(now)} кг. Аз ${dec(start)} кг то мақсад ${dec(goal)} кг.`}>
       <div aria-hidden="true">
-        {!bare && <div className="scale-now"><span ref={num}>{decFixed(now)}</span><small>кг</small></div>}
+        {!bare && <div className="scale-room"><div className="scale-now"><span ref={num}>{decFixed(now)}</span><small>кг</small></div></div>}
         <ScaleBar ticks={ticks} text={dec} />
       </div>
     </div>

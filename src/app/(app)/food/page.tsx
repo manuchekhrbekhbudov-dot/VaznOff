@@ -173,6 +173,8 @@ function Summary({ p, day, isToday, eaten, protein, dinnerLogged }: {
 }) {
   const t = p.targets;
   const left = t.kcal - eaten;
+  // хӯроки тренер, ки дар рӯйхат нест: танҳо грамм ва ккал маълум аст
+  const unknown = day.meals.find((m) => m.custom)?.custom?.name;
   return (
     <>
       <section aria-label="Калорияи рӯз" className="card p-5">
@@ -195,7 +197,7 @@ function Summary({ p, day, isToday, eaten, protein, dinnerLogged }: {
           <Meter label="Сабзавот, мева" value={String(day.produce)} unit="г" goal={`аз ${PRODUCE_MIN_G} г`} ok={day.produce >= PRODUCE_MIN_G} />
           <Meter label="Намак" value={`≈ ${num(day.salt)}`} unit="г" goal={`то ${SALT_MAX_G} г`} ok={day.salt <= SALT_MAX_G} />
         </dl>
-        <p className="mt-2 text-xs text-fg-subtle">Ин се рақам дар менюи рӯз аст.</p>
+        <p className="mt-2 text-xs text-fg-subtle">Ин се рақам дар менюи рӯз аст.{unknown && ` Хӯроки «${unknown}» ба ҳисоб нест: таркибаш маълум нест.`}</p>
       </section>
       {p.pace.bonus > 0 && t.bonus > 0 && (
         <Alert tone="info" title={`Норм ${t.bonus} ккал зиёд шуд`}>Ду ҳафта пай дар пай вазн зиёда аз 1 кг кам шуд. Барои саломатӣ калорияро зиёд кардем.</Alert>

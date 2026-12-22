@@ -1,28 +1,78 @@
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getClientProfile } from "@/lib/data/client";
-import { round1, todayISO } from "@/lib/health";
-import { addDays, isoDow } from "@/lib/training/plan";
+import { getClientProfile, type ClientProfile } from "@/lib/data/client";
+import { getWeekMenu } from "@/lib/data/foods";
+import { dailyTargets, paceChoices, plannedDeficit, weeklyLossKg } from "@/lib/energy";
+import { dec } from "@/lib/format";
+import { todayISO } from "@/lib/health";
 import { LEVEL_LABEL, RISK_LABEL, WEEKDAYS, formatISODateTj } from "@/lib/labels";
+import { MEAL_LABEL, foodHeavyReasons, indexFoods, mondayOf, type DayMenu, type FoodRow, type Meal } from "@/lib/nutrition";
 import { formatPhone } from "@/lib/phone";
-import { dailyTargets, MEAL_LABEL, type Meal } from "@/lib/nutrition";
-import { goalProgress, MEASURE_KEYS, MEASURE_LABEL, measureDeltas, weightInsights } from "@/lib/progress";
-import { weeklyGoalPct, bmi } from "@/lib/health";
-import { Alert, Card } from "@/components/ui";
-import { WeightChart } from "@/components/WeightChart";
-import { CommentForm, PlanForm, RemoveClientButton, TrainerWeightForm } from "../../ClientForms";
+import { MEASURE_KEYS, MEASURE_LABEL, measureDeltas, weightInsights } from "@/lib/progress";
+import { addDays, isoDow, weekKinds } from "@/lib/training/plan";
+import { dayMark } from "@/lib/training/progress";
+import { Alert, buttonClass } from "@/components/ui";
 import { BackLink } from "@/components/BackLink";
+import { DishArt } from "@/components/DishArt";
+import { DoctorFirst } from "@/components/DoctorFirst";
+import { WeightChart } from "@/components/WeightChart";
+import { WeightScale } from "@/components/WeightScale";
+import { MARK_LABEL, MARK_STYLE } from "@/components/day-mark";
+import { IconChat, IconChevron, IconLock, IconPhone } from "@/components/icons";
+import { CommentForm, PlanForm, RemoveClientButton, TrainerWeightForm, type PaceChoice } from "../../ClientForms";
+import { SuggestFood, type FoodOption, type MenuDay } from "../../SuggestFood";
 
 export const metadata = { title: "Мизоҷ" };
 
-const STATUS_STYLE = {
-  done: "text-white [background:var(--brand-grad)]",
-  missed: "bg-danger-soft text-danger-ink ring-1 ring-danger-line",
-  today: "bg-warn-soft text-warn-ink ring-2 ring-warn-line",
-  planned: "bg-surface ring-1 ring-line-strong",
-  rest: "bg-muted text-fg-subtle",
-} as const;
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="card space-y-4 p-4 min-[400px]:p-5">
+      <h2 id={id} className="sec-title">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** Рӯзҳои меню барои тренер: аз имрӯз то охири ҳафтаи оянда */
+function menuDays(week: DayMenu[], today: string): MenuDay[] {
+  return week.filter((d) => d.date >= today).map((d) => ({
+    date: d.date,
+    label: d.date === today ? "Имрӯз" : `${WEEKDAYS[isoDow(d.date) - 1].short} ${Number(d.date.slice(8))}`,
+    slots: d.meals.map((m) => {
+      const name = m.custom?.name ?? m.dish?.name ?? null;
+      return {
+        meal: m.meal, name, kcal: m.kcal, grams: m.grams, mine: m.source === "trainer",
+        art: name && <DishArt slug={m.dish?.slug ?? null} name={name} image={m.dish?.image} parts={m.dish?.ingredients} label={m.dish?.label} className="h-12 w-12" />,
+      };
+    }),
+  }));
+}
+
+function foodOptions(foods: FoodRow[], dayKcal: number): FoodOption[] {
+  const index = indexFoods(foods);
+  return foods.filter((f) => f.kcal_100 != null && f.slug !== "water" && f.category !== "other").map((f) => {
+    const kcal100 = Number(f.kcal_100), portion = Number(f.portion_g);
+    return {
+      id: f.id, name: f.name_tj, alt: f.name_alt ?? null, meals: f.meal_tags, onMenu: !!f.on_menu, kcal100, portion,
+      reasons: foodHeavyReasons(f, (kcal100 * portion) / 100, portion, dayKcal, index).filter((r) => r !== "big"),
+    };
+  });
+}
+
+/** Суръати муқаррарӣ ва онҳое, ки тренер гузошта метавонад, бо норми воқеии ҳамин мизоҷ */
+function paces(p: ClientProfile): { value: string; choices: PaceChoice[] } {
+  const base = { weightKg: p.currentWeight, heightCm: Number(p.height_cm), age: p.age, trainingDays: p.training_days.length, goalKg: p.goalKg, bonus: p.pace.bonus };
+  const at = (value: string, trainerPct: number | null): PaceChoice => {
+    const t = dailyTargets({ ...base, trainerPct });
+    return { value, weeklyKg: weeklyLossKg(t.deficit), kcal: t.kcal };
+  };
+  const list = paceChoices(p.currentWeight);
+  const set = p.weekly_goal_pct == null ? null : Number(p.weekly_goal_pct);
+  const current = set == null ? null : list.find((c) => c.deficit === plannedDeficit(p.currentWeight, set));
+  return { value: current ? String(current.pct) : "auto", choices: [at("auto", null), ...list.map((c) => at(String(c.pct), c.pct))] };
+}
 
 export default async function TrainerClientPage({ params }: PageProps<"/trainer/clients/[id]">) {
   const user = await requireUser(["trainer"]);
@@ -38,124 +88,130 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
     supabase.from("profiles").select("full_name, phone").eq("id", id).single(),
   ]);
   if (!p || !prof) notFound();
+  const medical = p.medical.length > 0;
   const today = todayISO();
-  const from = addDays(today, -6);
-  const monday = addDays(today, 1 - isoDow(today));
-  const [{ data: weights }, { data: foods }, { data: ms }, { data: wk }, { data: daily }] = await Promise.all([
-    supabase.from("effective_weights").select("log_date, weight").eq("client_id", id).order("log_date"),
+  const monday = mondayOf(today);
+  const [menus, { data: logs }, { data: ms }, { data: done }, { data: daily }] = await Promise.all([
+    medical ? null : Promise.all([getWeekMenu(id, p, today), getWeekMenu(id, p, addDays(monday, 7))]),
     supabase.from("food_logs").select("id, eaten_on, meal, custom_name, grams, kcal, photo_path, trainer_comment, from_menu, food:foods(name_tj)")
-      .eq("client_id", id).gte("eaten_on", from).order("eaten_on", { ascending: false }).order("created_at"),
+      .eq("client_id", id).gte("eaten_on", addDays(today, -6)).order("eaten_on", { ascending: false }).order("created_at"),
     supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", id).order("measured_on"),
-    supabase.from("workouts").select("workout_date, status").eq("client_id", id).gte("workout_date", addDays(monday, -21)).lte("workout_date", addDays(monday, 6)),
-    supabase.from("daily_metrics").select("day, sleep_hours, steps").eq("client_id", id).gte("day", from).order("day", { ascending: false }),
+    supabase.from("workouts").select("workout_date").eq("client_id", id).eq("status", "done").gte("workout_date", addDays(monday, -21)),
+    supabase.from("daily_metrics").select("day, sleep_hours, steps").eq("client_id", id).gte("day", addDays(today, -6)).order("day", { ascending: false }),
   ]);
 
-  const startDate = p.created_at.slice(0, 10);
-  const start = Number(p.start_weight), goal = Number(p.goal_weight);
-  const points = [{ date: startDate, kg: start }, ...(weights ?? []).filter((w) => w.log_date > startDate).map((w) => ({ date: w.log_date, kg: Number(w.weight) }))];
-  const prog = goalProgress(start, p.currentWeight, goal);
-  const targets = dailyTargets({
-    weightKg: p.currentWeight, heightCm: Number(p.height_cm), age: p.age, trainingDays: p.training_days.length,
-    weeklyPct: p.weeklyPct, goalKg: goal, maintenance: p.mode === "maintenance",
-  });
+  const t = p.targets;
   const measures = (ms ?? []).map((m) => ({ date: m.measured_on, waist: m.waist, chest: m.chest, arm: m.arm, thigh: m.thigh, neck: m.neck }));
   const deltas = measureDeltas(measures);
-  const insights = weightInsights({ weights: points, measures, startDate, weeklyPct: p.weeklyPct, today });
+  const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today });
+  const pace = paces(p);
 
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, -i));
-  const byDay = days.map((d) => {
-    const rows = (foods ?? []).filter((f) => f.eaten_on === d);
-    return { date: d, rows, kcal: Math.round(rows.reduce((s, r) => s + Number(r.kcal), 0)) };
-  });
-  const paths = (foods ?? []).map((f) => f.photo_path).filter((x): x is string => !!x);
+  const paths = (logs ?? []).map((f) => f.photo_path).filter((x): x is string => !!x);
   const signed = paths.length ? (await supabase.storage.from("food-photos").createSignedUrls(paths, 3600)).data ?? [] : [];
   const url = (path: string | null) => (path ? signed.find((s) => s.path === path)?.signedUrl ?? null : null);
+  const byDay = Array.from({ length: 7 }, (_, i) => addDays(today, -i)).map((date) => {
+    const rows = (logs ?? []).filter((f) => f.eaten_on === date);
+    return { date, rows, kcal: Math.round(rows.reduce((s, r) => s + Number(r.kcal), 0)) };
+  }).filter((d) => d.rows.length);
 
-  // тақвими 4 ҳафта (танҳо дидан)
-  const weeks = [-21, -14, -7, 0].map((off) => Array.from({ length: 7 }, (_, i) => addDays(monday, off + i)));
-  const mark = (d: string) => {
-    const row = (wk ?? []).find((w) => w.workout_date === d);
-    if (row?.status === "done") return "done";
-    if (d === today && p.training_days.includes(isoDow(d))) return "today";
-    if (row?.status === "missed" || (d < today && p.training_days.includes(isoDow(d)) && d >= startDate)) return "missed";
-    return p.training_days.includes(isoDow(d)) ? "planned" : "rest";
-  };
-  const autoPct = weeklyGoalPct(bmi(p.currentWeight, Number(p.height_cm)), null);
+  const marks = { today, days: p.training_days, doneDates: (done ?? []).map((w) => w.workout_date), startDate: p.startDate, kinds: weekKinds(p.training_days, p.stage) };
+  const calendar = Array.from({ length: 28 }, (_, i) => dayMark(addDays(monday, i - 21), marks));
 
   return (
     <div className="space-y-5">
       <BackLink href="/trainer">Мизоҷони ман</BackLink>
 
-      <section className="hero-brand rise-in rounded-3xl p-5">
-        <p className="muted-on-brand text-sm font-semibold">Мизоҷ</p>
-        <h1 className="mt-1 text-2xl font-extrabold">{prof.full_name}</h1>
-        <a href={`tel:${prof.phone}`} className="tap muted-on-brand text-sm underline">📞 {formatPhone(prof.phone)}</a>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <span className="chip-on-brand">⚖️ {round1(p.currentWeight)} кг → {goal} кг</span>
-          <span className="chip-on-brand">{prog.lost > 0 ? `−${prog.lost}` : "0"} кг · {prog.pct}%</span>
-          <span className="chip-on-brand">{p.age} сол · {Number(p.height_cm)} см · BMI {round1(p.currentBmi)}</span>
-          <span className="chip-on-brand">{LEVEL_LABEL[p.level]}</span>
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="page-title">{prof.full_name}</h1>
+          <p className="mt-1 text-sm text-fg-muted">{p.age} сол, {dec(Number(p.height_cm))} см, BMI {dec(p.currentBmi)}</p>
+          <p className="text-sm text-fg-muted">Сатҳ: {LEVEL_LABEL[p.level]}</p>
+          <p className="text-sm font-semibold">{formatPhone(prof.phone)}</p>
         </div>
-      </section>
+        <a href={`tel:${prof.phone}`} className={buttonClass("secondary", "w-auto shrink-0", { small: true })}><IconPhone size={20} /> Занг</a>
+      </header>
 
-      {p.risks.length > 0 && <Alert tone="warn" title="Саломатӣ">{p.risks.map((r) => RISK_LABEL[r]).join(", ")}{p.health_notes ? ` · ${p.health_notes}` : ""}</Alert>}
-      {insights.map((i) => <Alert key={i.title} tone={i.tone} title={i.title}>{i.text}</Alert>)}
+      {medical
+        ? <DoctorFirst flags={p.medical} what="home" trainer />
+        : <WeightScale start={p.startKg} now={p.currentWeight} goal={p.goalKg} />}
+      {(p.risks.length > 0 || p.health_notes) && (
+        <Alert tone="warn" title="Саломатӣ">
+          {p.risks.map((r) => RISK_LABEL[r]).join(", ")}{p.health_notes && <span className="block">Навиштааст: {p.health_notes}</span>}
+        </Alert>
+      )}
+      {!medical && t.bonus > 0 && (
+        <Alert tone="warn" title={`Норм худкор ${t.bonus} ккал зиёд шуд`}>Ду ҳафта пай дар пай вазн зиёда аз 1 кг кам шуд. Бо мизоҷ гап занед: шояд аз меню камтар мехӯрад.</Alert>
+      )}
+      {insights.map((i) => <Alert key={i.title} tone={i.tone} title={i.title} />)}
 
-      <Card className="space-y-4">
-        <h2 className="text-lg font-bold">Вазн</h2>
-        <WeightChart points={points} goal={goal} />
+      <Section id="w-h" title="Вазн">
+        {medical && <p>Вазни ҳозира: <b className="num text-2xl">{dec(p.currentWeight)} кг</b></p>}
+        {p.weights.length > 1
+          ? <WeightChart points={p.weights} goal={medical ? null : p.goalKg} />
+          : <p className="text-sm text-fg-muted">Ҳоло танҳо вазни аввал ҳаст: {dec(p.startKg)} кг.</p>}
         <TrainerWeightForm clientId={id} />
-      </Card>
+      </Section>
 
-      <Card className="space-y-3">
-        <h2 className="text-lg font-bold">Мақсад ва барнома</h2>
-        <p className="text-sm text-fg-muted">Ҳозир: <b className="text-fg">{p.weeklyPct}%</b> дар ҳафта (~{round1(p.currentWeight * p.weeklyPct / 100)} кг) · норми калория <b className="text-fg">{targets.kcal} ккал</b> · сафеда {targets.protein} г</p>
-        <PlanForm clientId={id} pct={p.weekly_goal_pct == null ? null : Number(p.weekly_goal_pct)} level={p.level} autoPct={autoPct} />
-      </Card>
+      {menus && (
+        <Section id="m-h" title="Менюи мизоҷ">
+          <p className="text-sm text-fg-muted">Хӯрокеро, ки иваз кардан мехоҳед, интихоб кунед. Норми рӯз: <b className="text-fg">{t.kcal} ккал</b>, сафеда {t.proteinMin}–{t.proteinMax} г.</p>
+          <SuggestFood clientId={id} dayKcal={t.kcal} foods={foodOptions(menus[0].foods, t.kcal)} days={menuDays([...menus[0].week, ...menus[1].week], today)} />
+        </Section>
+      )}
 
-      <Card className="space-y-3">
-        <h2 className="text-lg font-bold">Тренировкаҳо (4 ҳафта)</h2>
-        <p className="text-sm text-fg-muted">Рӯзҳо: {p.training_days.map((d) => WEEKDAYS[d - 1].short).join(", ")} · соати {p.training_time.slice(0, 5)}</p>
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-fg-subtle">{WEEKDAYS.map((w) => <span key={w.n}>{w.short}</span>)}</div>
-        {weeks.map((w, i) => (
-          <ol key={i} className="grid grid-cols-7 gap-1">
-            {w.map((d) => {
-              const m = mark(d);
-              return (
-                <li key={d} title={formatISODateTj(d)} className={`grid h-10 place-items-center rounded-xl text-xs font-bold ${STATUS_STYLE[m]}`}>
-                  {d.slice(8)}
-                </li>
-              );
-            })}
+      {!medical && (
+        <Section id="g-h" title="Мақсад ва барнома">
+          <PlanForm clientId={id} pace={pace.value} choices={pace.choices} level={p.level} />
+        </Section>
+      )}
+
+      <Section id="t-h" title="Тренировкаҳо">
+        <p className="text-sm text-fg-muted">{p.training_days.map((d) => WEEKDAYS[d - 1].long.toLowerCase()).join(", ")}, соати {p.training_time.slice(0, 5)}</p>
+        <div className="space-y-1.5">
+          <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-fg-muted" aria-hidden="true">{WEEKDAYS.map((w) => <span key={w.n}>{w.short}</span>)}</div>
+          <ol className="grid grid-cols-7 gap-1.5" aria-label="4 ҳафтаи охир">
+            {calendar.map((d) => (
+              <li key={d.date} aria-label={`${formatISODateTj(d.date)}: ${MARK_LABEL[d.mark]}`} aria-current={d.date === today ? "date" : undefined}
+                className={`grid h-10 place-items-center rounded-lg text-sm font-semibold ${MARK_STYLE[d.mark]} ${d.mark === "missed" ? "line-through" : ""} ${d.date === today && d.mark !== "done" ? "!text-fg ring-2 ring-brand" : ""}`}>
+                {Number(d.date.slice(8))}
+              </li>
+            ))}
           </ol>
-        ))}
-        <p className="text-xs text-fg-subtle">🟩 иҷро шуд · 🟨 имрӯз · 🟥 иҷро нашуд</p>
-      </Card>
+        </div>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-fg-muted">
+          <li className="flex items-center gap-1.5"><span className="h-4 w-4 rounded bg-brand-strong" /> иҷро шуд</li>
+          <li className="flex items-center gap-1.5"><span className="h-4 w-4 rounded ring-1 ring-line-strong" /> дар нақша</li>
+          <li className="flex items-center gap-1.5"><s className="font-semibold">12</s> гузаронида шуд</li>
+        </ul>
+      </Section>
 
-      <Card className="space-y-3">
-        <h2 className="text-lg font-bold">Хӯрок (7 рӯз) · норм {targets.kcal} ккал</h2>
-        {byDay.every((d) => !d.rows.length) && <p className="text-sm text-fg-muted">Мизоҷ ҳоло хӯрок нанавиштааст.</p>}
-        {byDay.filter((d) => d.rows.length).map((d) => (
-          <details key={d.date} open={d.date === today || d.date === byDay.find((x) => x.rows.length)?.date} className="rounded-2xl ring-1 ring-line">
-            <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 px-4 text-sm font-semibold">
+      <Section id="f-h" title="Чӣ хӯрд: 7 рӯзи охир">
+        {!byDay.length && <p className="text-sm text-fg-muted">Мизоҷ ҳоло хӯрок нанавиштааст.</p>}
+        {byDay.map((d, i) => (
+          <details key={d.date} open={i === 0} className="group border-t border-line first-of-type:border-t-0">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 font-semibold">
               <span>{d.date === today ? "Имрӯз" : formatISODateTj(d.date)}</span>
-              <span className={d.kcal > targets.kcal + 50 ? "text-warn-ink" : d.kcal < 1500 ? "text-danger-ink" : "text-brand-ink"}>{d.kcal} ккал</span>
+              <span className="flex items-center gap-2">{d.kcal} ккал <IconChevron size={18} className="text-fg-subtle transition-transform group-open:rotate-90" /></span>
             </summary>
-            <ul className="divide-y divide-line px-4 pb-2">
+            {!medical && (
+              <div className="progress-track" role="progressbar" aria-label="Калорияи хӯрдашуда" aria-valuemin={0} aria-valuemax={t.kcal} aria-valuenow={Math.min(d.kcal, t.kcal)}>
+                <div className="progress-fill is-energy" style={{ width: `${Math.min(100, Math.round((d.kcal / t.kcal) * 100))}%` }} />
+              </div>
+            )}
+            <ul className="divide-y divide-line">
               {d.rows.map((r) => {
-                const food = r.food as { name_tj: string } | null;
                 const u = url(r.photo_path);
                 return (
-                  <li key={r.id} className="py-2 text-sm">
-                    <div className="flex items-center gap-2">
+                  <li key={r.id} className="space-y-1.5 py-3 text-sm">
+                    <div className="flex items-center gap-3">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {u && <a href={u} target="_blank" rel="noreferrer"><img src={u} alt="Акси табақ" className="h-14 w-14 rounded-xl object-cover ring-1 ring-line" /></a>}
+                      {u && <a href={u} target="_blank" rel="noreferrer" className="shrink-0"><img src={u} alt="Акси табақ" className="h-14 w-14 rounded-xl object-cover" /></a>}
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold">{food?.name_tj ?? r.custom_name}</p>
-                        <p className="text-xs text-fg-subtle">{MEAL_LABEL[r.meal as Meal]} · {r.grams ? `${Math.round(Number(r.grams))} г · ` : ""}{Math.round(Number(r.kcal))} ккал{r.from_menu ? " · аз меню" : ""}</p>
+                        <p className="font-semibold">{(r.food as { name_tj: string } | null)?.name_tj ?? r.custom_name ?? "Хӯрок"}</p>
+                        <p className="text-fg-muted">{MEAL_LABEL[r.meal as Meal]}{r.grams ? `, ${Math.round(Number(r.grams))} г` : ""}, {Math.round(Number(r.kcal))} ккал{r.from_menu ? ", аз меню" : ""}</p>
                       </div>
                     </div>
-                    {r.trainer_comment && <p className="mt-1 rounded-xl bg-info-soft px-3 py-1.5 text-info-ink">💬 {r.trainer_comment}</p>}
+                    {r.trainer_comment && <p className="flex gap-2 rounded-lg bg-info-soft px-3 py-2 text-info-ink"><IconChat size={18} className="mt-px shrink-0" /><span>{r.trainer_comment}</span></p>}
                     <CommentForm logId={r.id} initial={r.trainer_comment} />
                   </li>
                 );
@@ -163,31 +219,43 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
             </ul>
           </details>
         ))}
-      </Card>
+      </Section>
 
-      <Card className="space-y-3">
-        <h2 className="text-lg font-bold">Андозаҳо</h2>
-        {Object.keys(deltas).length === 0 ? <p className="text-sm text-fg-muted">Ҳоло андоза нест.</p> : (
-          <div className="grid grid-cols-3 gap-2 text-center sm:grid-cols-5">
-            {MEASURE_KEYS.filter((k) => deltas[k]).map((k) => (
-              <div key={k} className="rounded-2xl bg-muted p-2.5">
-                <p className="text-xs text-fg-subtle">{MEASURE_LABEL[k]}</p>
-                <p className="text-lg font-extrabold">{deltas[k]!.last}</p>
-                <p className="text-xs font-bold text-fg-muted">{deltas[k]!.diff > 0 ? "+" : deltas[k]!.diff < 0 ? "−" : ""}{Math.abs(deltas[k]!.diff)} см</p>
-              </div>
-            ))}
-          </div>
+      <Section id="a-h" title="Андозаҳо, хоб ва қадамҳо">
+        {!Object.keys(deltas).length && !daily?.length && <p className="text-sm text-fg-muted">Мизоҷ ҳоло чизе нанавиштааст.</p>}
+        {Object.keys(deltas).length > 0 && (
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-fg-muted"><th scope="col" className="py-1 font-medium">Андоза</th><th scope="col" className="py-1 text-right font-medium">Ҳозир</th><th scope="col" className="py-1 text-right font-medium">Аз аввал</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {MEASURE_KEYS.filter((k) => deltas[k]).map((k) => {
+                const d = deltas[k]!;
+                return (
+                  <tr key={k}><th scope="row" className="py-2 text-left font-medium">{MEASURE_LABEL[k]}</th><td className="py-2 text-right font-semibold">{dec(d.last)} см</td>
+                    <td className="py-2 text-right text-fg-muted">{d.diff === 0 ? "бе тағйир" : `${d.diff > 0 ? "+" : "−"}${dec(Math.abs(d.diff))} см`}</td></tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
         {(daily ?? []).length > 0 && (
-          <p className="text-sm text-fg-muted">Хоб ва қадамҳо: {(daily ?? []).slice(0, 7).map((d) => `${WEEKDAYS[isoDow(d.day) - 1].short} ${d.sleep_hours ?? "—"}с/${d.steps ?? "—"}`).join(" · ")}</p>
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-fg-muted"><th scope="col" className="py-1 font-medium">Рӯз</th><th scope="col" className="py-1 text-right font-medium">Хоб</th><th scope="col" className="py-1 text-right font-medium">Қадамҳо</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {daily!.map((d) => (
+                <tr key={d.day}><th scope="row" className="py-2 text-left font-medium">{formatISODateTj(d.day)}</th>
+                  <td className="py-2 text-right font-semibold">{d.sleep_hours == null ? "–" : `${dec(Number(d.sleep_hours))} соат`}</td>
+                  <td className="py-2 text-right font-semibold">{d.steps ?? "–"}</td></tr>
+              ))}
+            </tbody>
+          </table>
         )}
-        <p className="text-xs text-fg-subtle">🔒 Аксҳои «пеш ва баъд»-и мизоҷ танҳо барои худи ӯ намоёнанд.</p>
-      </Card>
+        <p className="flex gap-2 text-sm text-fg-muted"><IconLock size={18} className="mt-px shrink-0" /> <span>Аксҳои «пеш ва баъд» танҳо барои худи мизоҷ намоёнанд.</span></p>
+      </Section>
 
-      <Card className="space-y-2">
+      <div className="space-y-3 border-t border-line pt-5">
         <p className="text-sm text-fg-muted">Мизоҷи шумо аз {formatISODateTj((link.responded_at ?? link.created_at).slice(0, 10))}</p>
         <RemoveClientButton clientId={id} name={prof.full_name} />
-      </Card>
+      </div>
     </div>
   );
 }

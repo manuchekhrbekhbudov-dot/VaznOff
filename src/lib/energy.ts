@@ -39,6 +39,16 @@ export function plannedDeficit(weightKg: number, trainerPct?: number | null): nu
   return Math.round(Math.min(MAX_DEFICIT, Math.max(MIN_DEFICIT, wanted)));
 }
 
+/** Суръатҳое, ки тренер интихоб карда метавонад: танҳо онҳое, ки камбудашон аз ҳам фарқ дорад */
+export function paceChoices(weightKg: number): { pct: number; deficit: number; weeklyKg: number }[] {
+  const out: { pct: number; deficit: number; weeklyKg: number }[] = [];
+  for (let i = 5; i <= 15; i++) {
+    const deficit = plannedDeficit(weightKg, i / 10);
+    if (!out.some((x) => x.deficit === deficit)) out.push({ pct: i / 10, deficit, weeklyKg: weeklyLossKg(deficit) });
+  }
+  return out;
+}
+
 /** Камбуди ккал/рӯз → кг дар ҳафта */
 export function weeklyLossKg(deficit: number): number {
   return Math.round(((deficit * 7) / KCAL_PER_KG_FAT) * 100) / 100;

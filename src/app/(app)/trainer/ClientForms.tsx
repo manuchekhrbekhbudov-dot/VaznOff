@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Field, Input, Select } from "@/components/ui";
 import { Msg, useAction } from "@/components/useAction";
+import { IconChat, IconSend } from "@/components/icons";
+import { dec } from "@/lib/format";
 import { commentFood, removeClient, respondRequest, trainerLogWeight, trainerSetPlan } from "@/app/actions/trainer";
 
 export function RespondButtons({ linkId }: { linkId: number }) {
@@ -33,33 +35,34 @@ export function TrainerWeightForm({ clientId }: { clientId: string }) {
   );
 }
 
-export function PlanForm({ clientId, pct, level, autoPct }: { clientId: string; pct: number | null; level: string; autoPct: number }) {
+export type PaceChoice = { value: string; weeklyKg: number; kcal: number };
+
+export function PlanForm({ clientId, pace, choices, level }: { clientId: string; pace: string; choices: PaceChoice[]; level: string }) {
   const a = useAction();
-  const [p, setP] = useState(pct == null ? "auto" : String(pct));
+  const [p, setP] = useState(pace);
   const [lv, setLv] = useState(level);
   return (
     <form noValidate className="space-y-3" onSubmit={(e) => { e.preventDefault(); a.run(() => trainerSetPlan(clientId, { pct: p, level: lv as "beginner" })); }}>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Мақсади ҳафтаина" htmlFor="pct" error={a.errors.pct} hint={`Худкор аз рӯи BMI: ${autoPct}%`}>
-          <Select id="pct" value={p} onChange={(e) => setP(e.target.value)}>
-            <option value="auto">Худкор</option>
-            {[0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5].map((v) => <option key={v} value={String(v)}>{String(v).replace(".", ",")}%</option>)}
-          </Select>
-        </Field>
-        <Field label="Сатҳи тренировка" htmlFor="lvl" error={a.errors.level}>
-          <Select id="lvl" value={lv} onChange={(e) => setLv(e.target.value)}>
-            <option value="beginner">Навомӯз</option>
-            <option value="intermediate">Миёна</option>
-            <option value="advanced">Пешрафта</option>
-          </Select>
-        </Field>
-      </div>
-      <p className="text-xs text-fg-subtle">Норми калория ҳамеша дар доираи бехатар мемонад: камбуд 300–1000 ккал, на камтар аз 1500 ккал дар рӯз.</p>
-      <Button type="submit" loading={a.pending}>Нигоҳ доштан</Button>
+      <Field label="Суръати камшавӣ" htmlFor="pct" error={a.errors.pct} hint="Муқаррарӣ: камбуд 500 ккал. Дигар суръатҳо дар доираи 300–750 ккал. Норм ҳеҷ гоҳ аз 1500 ккал кам намешавад.">
+        <Select id="pct" value={p} onChange={(e) => setP(e.target.value)}>
+          {choices.map((c) => <option key={c.value} value={c.value}>{c.value === "auto" ? `Муқаррарӣ, ${c.kcal} ккал` : `≈ ${dec(c.weeklyKg, 2)} кг/ҳафта, ${c.kcal} ккал`}</option>)}
+        </Select>
+      </Field>
+      <Field label="Сатҳи тренировка" htmlFor="lvl" error={a.errors.level}>
+        <Select id="lvl" value={lv} onChange={(e) => setLv(e.target.value)}>
+          <option value="beginner">Навомӯз</option>
+          <option value="intermediate">Миёна</option>
+          <option value="advanced">Пешрафта</option>
+        </Select>
+      </Field>
+      <Button type="submit" variant="secondary" loading={a.pending}>Нигоҳ доштан</Button>
       <Msg m={a.msg} />
     </form>
   );
 }
+
+/** Ҷавобҳои тайёр: рӯҳбаландӣ ё як қадами оянда, на танбеҳ */
+const QUICK = ["Офарин!", "Сабзавот илова кунед", "Сафеда илова кунед", "Хӯроки навбатӣ аз рӯи меню"];
 
 export function CommentForm({ logId, initial }: { logId: number; initial: string | null }) {
   const a = useAction();
@@ -67,21 +70,21 @@ export function CommentForm({ logId, initial }: { logId: number; initial: string
   const [text, setText] = useState(initial ?? "");
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="tap text-xs font-semibold text-brand-ink underline">
-        {initial ? "шарҳро иваз кардан" : "💬 шарҳ навиштан"}
+      <button type="button" onClick={() => setOpen(true)} className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink">
+        <IconChat size={16} /> {initial ? "Шарҳро иваз кардан" : "Шарҳ навиштан"}
       </button>
     );
   }
   return (
     <form noValidate className="mt-2 space-y-2" onSubmit={(e) => { e.preventDefault(); a.run(() => commentFood(logId, { text }), () => setOpen(false)); }}>
       <div className="flex flex-wrap gap-1.5">
-        {["Офарин! 👍", "Нон зиёд аст", "Сабзавот илова кунед", "Порсия калон аст"].map((q) => (
-          <button key={q} type="button" onClick={() => setText(q)} className="min-h-9 rounded-full bg-muted px-3 text-xs font-semibold hover:bg-brand-soft">{q}</button>
+        {QUICK.map((q) => (
+          <button key={q} type="button" onClick={() => setText(q)} className="min-h-11 rounded-xl bg-muted px-3 text-sm font-semibold hover:bg-brand-soft">{q}</button>
         ))}
       </div>
       <div className="flex gap-2">
         <Input aria-label="Шарҳ" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Шарҳ барои мизоҷ" />
-        <Button type="submit" loading={a.pending} className="w-auto shrink-0 px-4">OK</Button>
+        <Button type="submit" loading={a.pending} className="w-auto shrink-0 px-4" aria-label="Шарҳро фиристодан">{!a.pending && <IconSend size={20} />}</Button>
       </div>
       <Msg m={a.msg} />
     </form>
@@ -93,7 +96,7 @@ export function RemoveClientButton({ clientId, name }: { clientId: string; name:
   const router = useRouter();
   return (
     <div className="space-y-2">
-      <Button variant="danger" loading={a.pending}
+      <Button variant="secondary" className="btn-sm w-auto !text-danger-ink" loading={a.pending}
         onClick={() => { if (confirm(`${name}-ро аз рӯйхат хориҷ кунем? Маълумоти ӯ нест намешавад, аммо шумо дигар онро намебинед.`)) a.run(() => removeClient(clientId), () => router.push("/trainer")); }}>
         Аз рӯйхат хориҷ кардан
       </Button>

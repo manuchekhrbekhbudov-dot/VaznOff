@@ -128,7 +128,7 @@ export async function saveProgressPhoto(input: { front_path?: string | null; sid
     return { ok: false, error: GENERIC_ERROR };
   }
   refresh();
-  return { ok: true, message: "Аксҳо нигоҳ дошта шуданд. Онҳоро танҳо шумо мебинед 🔒" };
+  return { ok: true, message: "Аксҳо нигоҳ дошта шуданд. Онҳоро танҳо шумо мебинед" };
 }
 
 export async function deleteProgressPhoto(id: number): Promise<ActionResult> {

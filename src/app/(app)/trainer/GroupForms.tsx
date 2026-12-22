@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Field, Input, Textarea } from "@/components/ui";
+import { IconCheck, IconPlus } from "@/components/icons";
 import { createGroup, removeMember, setGroupArchived, updateGroup } from "@/app/actions/groups";
 
 /** Формаи «Гурӯҳи нав» ва таҳрири гурӯҳ */
@@ -16,7 +17,7 @@ export function GroupForm({ group }: { group?: { id: number; name: string; descr
   const [pending, start] = useTransition();
 
   if (!open) {
-    return <Button onClick={() => setOpen(true)}>＋ Гурӯҳи нав кушодан</Button>;
+    return <Button variant="secondary" onClick={() => setOpen(true)}><IconPlus size={20} /> Гурӯҳи нав кушодан</Button>;
   }
 
   const submit = (e: React.FormEvent) => {
@@ -36,7 +37,7 @@ export function GroupForm({ group }: { group?: { id: number; name: string; descr
 
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
-      <Field label="Номи гурӯҳ" htmlFor="g-name" error={errors.name} hint="Масалан: «Гурӯҳи субҳ — 3 рӯз»">
+      <Field label="Номи гурӯҳ" htmlFor="g-name" error={errors.name} hint="Масалан: «Гурӯҳи субҳ, 3 рӯз»">
         <Input id="g-name" value={name} maxLength={60} invalid={!!errors.name}
           onChange={(e) => setName(e.target.value)} placeholder="Номи гурӯҳ" />
       </Field>
@@ -57,13 +58,13 @@ export function GroupForm({ group }: { group?: { id: number; name: string; descr
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
   return (
-    <Button type="button" variant="glass" className="w-auto" onClick={async () => {
+    <Button type="button" variant="secondary" className="btn-sm w-auto" aria-live="polite" onClick={async () => {
       try {
         await navigator.clipboard.writeText(text);
         setDone(true);
         setTimeout(() => setDone(false), 2000);
       } catch { /* браузер иҷозат надод */ }
-    }}>{done ? "Нусха шуд ✓" : label}</Button>
+    }}>{done ? <><IconCheck size={18} /> Нусха шуд</> : label}</Button>
   );
 }
 
@@ -95,7 +96,7 @@ export function RemoveMemberButton({ groupId, clientId, name }: { groupId: numbe
         if (!confirm(`${name}-ро аз гурӯҳ хориҷ кунем? Ӯ мизоҷи шумо мемонад.`)) return;
         start(async () => { await removeMember(groupId, clientId); router.refresh(); });
       }}
-      className="min-h-11 rounded-xl px-3 text-sm font-semibold text-danger-ink ring-1 ring-line transition hover:bg-danger-soft active:scale-95 disabled:opacity-50">
+      className="-mr-2 min-h-11 shrink-0 rounded-xl px-2 text-sm font-semibold text-danger-ink hover:bg-danger-soft disabled:opacity-50">
       {pending ? "…" : "Хориҷ"}
     </button>
   );

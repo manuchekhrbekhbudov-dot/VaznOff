@@ -1,8 +1,9 @@
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Alert, Card } from "@/components/ui";
-import { IconUsers } from "@/components/icons";
+import { Alert } from "@/components/ui";
+import { ExerciseFigure } from "@/components/ExerciseFigure";
 import { Leaderboard, type LeaderRow } from "@/components/Leaderboard";
+import { PauseOffscreen } from "@/components/PauseOffscreen";
 import { JoinForm, LeaveButton, RatingToggle } from "./GroupClient";
 
 export const metadata = { title: "Гурӯҳ" };
@@ -24,18 +25,20 @@ export default async function GroupPage({ searchParams }: PageProps<"/group">) {
     const g = preview?.[0];
     return (
       <div className="space-y-5">
-        <section className="hero-brand rise-in rounded-3xl p-5">
-          <span className="chip-on-brand">👥 Гурӯҳ</span>
-          <h1 className="mt-2 text-2xl font-extrabold">Бо дигарон якҷоя машқ кунед</h1>
-          <p className="muted-on-brand mt-1 text-sm">Тренератон рамзи гурӯҳро медиҳад. Ҳамроҳ шавед, тренер пешрафти шуморо мебинад ва дар рейтинги гурӯҳ рақобат мекунед.</p>
-        </section>
+        <PauseOffscreen className="fig-comic flex justify-center overflow-hidden rounded-[20px]">
+          {["db_curl", "squat_bw", "db_shoulder_press"].map((s) => <ExerciseFigure key={s} slug={s} label="" className="-mx-5 h-36 w-1/3 min-w-[8.5rem]" />)}
+        </PauseOffscreen>
+        <div>
+          <h1 className="page-title">Бо дигарон якҷоя машқ кунед</h1>
+          <p className="mt-2 text-fg-muted">Тренератон рамзи гурӯҳро медиҳад. Ӯ пешрафти шуморо мебинад, ва дар рейтинг онҳое пешанд, ки тренировкаро бештар иҷро кардаанд.</p>
+        </div>
         {g && (
-          <Alert tone="success" title={`Гурӯҳ: ${g.name}`}>
-            Тренер: {g.trainer_name} · {g.members} аъзо{g.description ? ` · ${g.description}` : ""}
+          <Alert tone="success" title={g.name}>
+            Тренер: {g.trainer_name}, {g.members} аъзо{g.description && <span className="block">{g.description}</span>}
           </Alert>
         )}
         {code.length === 6 && !g && <Alert tone="warn">Гурӯҳ бо рамзи {code} ёфт нашуд. Рамзро аз тренер боз пурсед.</Alert>}
-        <Card><JoinForm initialCode={code} /></Card>
+        <section className="card p-4 min-[400px]:p-5"><JoinForm initialCode={code} /></section>
       </div>
     );
   }
@@ -50,27 +53,26 @@ export default async function GroupPage({ searchParams }: PageProps<"/group">) {
 
   return (
     <div className="space-y-5">
-      <section className="hero-brand rise-in rounded-3xl p-5">
-        <span className="chip-on-brand">👥 Гурӯҳи ман</span>
-        <h1 className="mt-2 text-2xl font-extrabold">{group.name}</h1>
-        {group.description && <p className="muted-on-brand mt-1 text-sm">{group.description}</p>}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {trainer?.full_name && <span className="chip-on-brand">🧑‍🏫 {trainer.full_name}</span>}
-          {me >= 0 && <span className="chip-on-brand">🏆 Ҷойи {me + 1}</span>}
-          {me >= 0 && <span className="chip-on-brand">✅ {rows[me].month_done} дар ин моҳ</span>}
-        </div>
-      </section>
+      <div>
+        <h1 className="page-title">{group.name}</h1>
+        {trainer?.full_name && <p className="mt-1 text-fg-muted">Тренер: {trainer.full_name}</p>}
+        {group.description && <p className="mt-1 text-fg-muted">{group.description}</p>}
+      </div>
+      {me >= 0 && (
+        <dl className="flex gap-8 text-sm">
+          <div><dd className="num text-4xl font-extrabold leading-none">{me + 1}</dd><dt className="mt-1 text-fg-muted">ҷои шумо</dt></div>
+          <div><dd className="num text-4xl font-extrabold leading-none">{rows[me].month_done}</dd><dt className="mt-1 text-fg-muted">тренировка дар ин моҳ</dt></div>
+        </dl>
+      )}
 
       <section className="space-y-3" aria-labelledby="r-h">
-        <h2 id="r-h" className="flex items-center gap-2 text-xl font-extrabold"><IconUsers size={22} /> Рейтинги гурӯҳ</h2>
-        <p className="text-sm text-fg-muted">Тренировкаҳои иҷрошуда дар ин моҳ ва ҳафта. Танҳо номи онҳое, ки розӣ шудаанд.</p>
+        <h2 id="r-h" className="sec-title">Рейтинги гурӯҳ</h2>
+        <p className="text-sm text-fg-muted">Танҳо тренировкаҳои иҷрошуда ҳисоб мешаванд, на килои партофта. Номи онҳое намоён аст, ки розӣ шудаанд.</p>
         <Leaderboard rows={rows} viewer="client" />
       </section>
 
-      <Card className="space-y-3">
-        <RatingToggle initial={member.show_in_rating} />
-        <LeaveButton />
-      </Card>
+      <RatingToggle initial={member.show_in_rating} />
+      <LeaveButton />
     </div>
   );
 }

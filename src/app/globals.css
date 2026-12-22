@@ -463,6 +463,7 @@ a.card, button.card { transition: box-shadow 180ms var(--ease); }
    --p — роҳи гузашта, 0..100
    =============================================================== */
 .scale { --p: 0; --scale-h: 2rem; position: relative; }
+.scale-side .scale-room { margin-right: 6.5rem; }
 .scale-now {
   position: relative; display: inline-flex; align-items: baseline; gap: 0.25em; white-space: nowrap;
   left: calc(var(--p) * 1%); transform: translateX(calc(var(--p) * -1%));

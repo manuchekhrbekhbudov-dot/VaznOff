@@ -11,6 +11,7 @@ import { PauseOffscreen } from "@/components/PauseOffscreen";
 import { WeightScale } from "@/components/WeightScale";
 import { DishArt } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
+import { MARK_LABEL, MARK_STYLE } from "@/components/day-mark";
 import {
   IconArrowRight, IconBell, IconBook, IconCheck, IconChevron, IconDumbbell, IconMoon, IconPlay, IconTelegram, IconUsers, IconWalk,
 } from "@/components/icons";
@@ -20,7 +21,7 @@ import { dec } from "@/lib/format";
 import type { DayMenu, Meal, MenuMeal } from "@/lib/nutrition";
 import { MAIN_MEALS, nextStep, type MainMeal, type NextStep } from "@/lib/today";
 import { STAGE_NAMES, STAGE_WEEKS, isoDow, weekKinds, type DayKind, type DayPlan } from "@/lib/training/plan";
-import { PASS_PERCENT, type DayMark } from "@/lib/training/progress";
+import { PASS_PERCENT } from "@/lib/training/progress";
 import { StartButton } from "../workout/StartButton";
 import { DeloadOffer, LevelOffer, LogMealButton, NotificationItem, WeighButton } from "./HomeActions";
 
@@ -88,7 +89,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
         <>
           <div className="relative">
             <Link href="/progress" aria-label="Пешрафт" className="block rounded-xl">
-              <WeightScale start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
+              <WeightScale side={step.kind !== "weigh"} start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
             </Link>
             {step.kind !== "weigh" && <div className="absolute right-0 top-1.5"><WeighButton start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={weighDue} /></div>}
           </div>
@@ -237,14 +238,6 @@ function MainAction({ step, day, today, p, tomorrow, medical }: {
 
 const KIND_ICON = { strength: IconDumbbell, cardio: IconWalk, rest: IconMoon } as const;
 const KIND_LABEL: Record<DayKind, string> = { strength: "қувва", cardio: "кардио", rest: "истироҳат" };
-const MARK_STYLE: Record<DayMark, string> = {
-  done: "bg-brand-strong text-white",
-  missed: "text-fg-subtle ring-1 ring-line-strong",
-  today: "bg-surface text-fg",
-  planned: "bg-surface text-fg ring-1 ring-line-strong",
-  rest: "text-fg-subtle",
-};
-const MARK_LABEL: Record<DayMark, string> = { done: "иҷро шуд", missed: "гузаронида шуд", today: "имрӯз", planned: "дар нақша", rest: "истироҳат" };
 
 function Week({ state, gym }: { state: TrainingState; gym: string | null }) {
   const weeks = STAGE_WEEKS[state.cp.stage];

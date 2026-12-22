@@ -6,35 +6,19 @@ import { Msg, useAction } from "@/components/useAction";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/compress-image";
 import {
-  deleteProgressPhoto, deleteWeight, logWeight, saveDailyMetrics, saveMeasurements, saveProgressPhoto,
+  deleteProgressPhoto, deleteWeight, saveDailyMetrics, saveMeasurements, saveProgressPhoto,
 } from "@/app/actions/progress";
+import { IconCamera, IconCheck, IconLock, IconRuler, IconTrash } from "@/components/icons";
+import { dec } from "@/lib/format";
 import { MEASURE_HINT, MEASURE_KEYS, MEASURE_LABEL, type MeasureKey } from "@/lib/progress";
 
 // ---------------------------------------------------------------- вазн
-export function WeightForm({ isWeighDay, lastKg }: { isWeighDay: boolean; lastKg: number }) {
-  const a = useAction();
-  const [kg, setKg] = useState("");
-  return (
-    <form noValidate className="space-y-3" onSubmit={(e) => { e.preventDefault(); a.run(() => logWeight({ kg }), () => setKg("")); }}>
-      <Field label="Вазни имрӯза (кг)" htmlFor="kg" error={a.errors.kg}
-        hint={isWeighDay ? "Имрӯз рӯзи вазнкашӣ аст: саҳар, пеш аз хӯрок баркашед" : `Охирин вазн: ${lastKg} кг`}>
-        <div className="flex gap-2">
-          <Input id="kg" inputMode="decimal" placeholder={String(lastKg).replace(".", ",")} value={kg} invalid={!!a.errors.kg}
-            onChange={(e) => setKg(e.target.value)} className="text-lg font-bold" />
-          <Button type="submit" loading={a.pending} className="w-auto shrink-0 px-6">Нигоҳ доштан</Button>
-        </div>
-      </Field>
-      <Msg m={a.msg} />
-    </form>
-  );
-}
-
 export function DeleteWeightButton({ id }: { id: number }) {
   const a = useAction();
   return (
     <button type="button" disabled={a.pending} aria-label="Ин вазнро нест кардан"
       onClick={() => { if (confirm("Ин вазнро нест кунем?")) a.run(() => deleteWeight(id)); }}
-      className="grid min-h-11 min-w-11 place-items-center rounded-xl text-fg-subtle transition hover:bg-danger-soft hover:text-danger-ink active:scale-90">✕</button>
+      className="grid h-11 w-11 place-items-center rounded-xl text-fg-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink"><IconTrash size={20} /></button>
   );
 }
 
@@ -53,7 +37,8 @@ const BANDS: Record<MeasureKey, Band> = {
   waist: { cx: 160, cy: 140, rx: 36, rot: 0, side: "r", ly: 150 },
   thigh: { cx: 141.5, cy: 214, rx: 16.5, rot: 0, side: "l", ly: 214 },
 };
-const TAPE = "#f59e0b";
+/** Лентаи фаъол: кабуд, зеро зард танҳо барои хӯрок ва энергия аст */
+const TAPE = "#0284c7";
 
 export function MeasureGuide({ active, values, last, onPick }: {
   active: MeasureKey | null;
@@ -63,9 +48,9 @@ export function MeasureGuide({ active, values, last, onPick }: {
 }) {
   const shown = (k: MeasureKey) => {
     const v = values[k]?.trim().replace(",", ".");
-    if (v && Number.isFinite(Number(v))) return { text: `${Number(v)} см`, fresh: true };
-    if (last[k] != null) return { text: `${last[k]} см`, fresh: false };
-    return { text: "— см", fresh: false };
+    if (v && Number.isFinite(Number(v))) return { text: `${dec(Number(v))} см`, fresh: true };
+    if (last[k] != null) return { text: `${dec(last[k]!)} см`, fresh: false };
+    return { text: "– см", fresh: false };
   };
   return (
     <svg viewBox="0 0 320 306" className="mx-auto block h-auto w-full max-w-sm select-none" role="img"
@@ -118,7 +103,7 @@ export function MeasureGuide({ active, values, last, onPick }: {
                 const n = Math.max(2, Math.round(b.rx / 5));
                 const t = Math.PI * (i + 1) / (n + 1);
                 const x = b.cx - b.rx * Math.cos(t), y = b.cy + ry * Math.sin(t);
-                return <line key={i} x1={x} x2={x} y1={y - 2.2} y2={y + 2.2} stroke="#78350f" strokeWidth="0.9" />;
+                return <line key={i} x1={x} x2={x} y1={y - 2.2} y2={y + 2.2} stroke="#082f49" strokeWidth="0.9" />;
               })}
             </g>
             {/* хати ишора ва ном */}
@@ -126,9 +111,9 @@ export function MeasureGuide({ active, values, last, onPick }: {
               strokeWidth={on ? 1.6 : 1} strokeDasharray={on ? undefined : "2 2"} />
             <circle cx={edgeX} cy={b.cy} r={on ? 2.6 : 1.8} fill={on ? TAPE : "var(--fg-subtle)"} />
             <rect x={b.side === "l" ? 2 : 242} y={b.ly - 18} width="76" height="34" rx="9"
-              fill={on ? "rgb(245 158 11 / 0.16)" : "transparent"} stroke={on ? TAPE : "transparent"} strokeWidth="1.2" />
+              fill={on ? "var(--info-soft)" : "transparent"} stroke={on ? TAPE : "transparent"} strokeWidth="1.2" />
             <text x={labelX} y={b.ly - 4} textAnchor={b.side === "l" ? "start" : "end"} fontSize="11.5" fontWeight="700"
-              fill={on ? "var(--warn-ink)" : "var(--fg-muted)"}>{MEASURE_LABEL[k]}</text>
+              fill={on ? "var(--info-ink)" : "var(--fg-muted)"}>{MEASURE_LABEL[k]}</text>
             <text x={labelX} y={b.ly + 11} textAnchor={b.side === "l" ? "start" : "end"} fontSize="14" fontWeight="800"
               fill={s.fresh ? "var(--fg)" : "var(--fg-subtle)"}>{s.text}</text>
           </g>
@@ -150,26 +135,26 @@ export function MeasureForm({ due, inDays, last }: { due: boolean; inDays: numbe
   return (
     <form noValidate className="space-y-3" onSubmit={(e) => { e.preventDefault(); a.run(() => saveMeasurements(vals), () => setVals(empty)); }}>
       {due
-        ? <Alert tone="info" title="Вақти андозагирӣ">Ҳар 2 ҳафта бо сантиметр чен кунед — ин нишон медиҳад, ки чарб меравад, ҳатто агар вазн истода бошад.</Alert>
+        ? <Alert tone="info" title="Вақти андозагирӣ">Ҳар 2 ҳафта бо сантиметр чен кунед: андоза пешрафтро нишон медиҳад, ҳатто агар вазн истода бошад.</Alert>
         : <p className="text-sm text-fg-muted">Андозагирии навбатӣ пас аз {inDays} рӯз. Агар хоҳед, ҳоло ҳам навишта метавонед.</p>}
       <div className="fig-stage rounded-2xl px-1 py-2 ring-1 ring-line">
         <MeasureGuide active={focus} values={vals} last={last} onPick={pick} />
         {focus && (
-          <p className="mx-3 mt-1 rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn-ink ring-1 ring-warn-line" aria-live="polite">
-            📏 <b>{MEASURE_LABEL[focus]}:</b> {MEASURE_HINT[focus]}
+          <p className="mx-3 mt-1 flex gap-2 rounded-xl bg-info-soft px-3 py-2 text-sm text-info-ink" aria-live="polite">
+            <IconRuler size={18} className="mt-px shrink-0" /><span><b>{MEASURE_LABEL[focus]}:</b> {MEASURE_HINT[focus]}</span>
           </p>
         )}
       </div>
       <div className="grid grid-cols-2 gap-x-3 gap-y-2">
         {MEASURE_KEYS.map((k) => (
           <div key={k} className={k === "neck" ? "col-span-2" : undefined}>
-            <label htmlFor={`m-${k}`} className={`flex items-baseline justify-between gap-2 text-sm font-semibold ${focus === k ? "text-warn-ink" : ""}`}>
+            <label htmlFor={`m-${k}`} className={`flex items-baseline justify-between gap-2 text-sm font-semibold ${focus === k ? "text-info-ink" : ""}`}>
               <span>{MEASURE_LABEL[k]}</span>
-              {last[k] != null && <span className="text-xs font-normal text-fg-subtle">охирин {last[k]}</span>}
+              {last[k] != null && <span className="text-xs font-normal text-fg-subtle">охирин {dec(last[k]!)}</span>}
             </label>
             <Input id={`m-${k}`} inputMode="decimal" placeholder="см" value={vals[k]} invalid={!!a.errors[k]}
               onFocus={() => setFocus(k)} onChange={(e) => setVals({ ...vals, [k]: e.target.value })}
-              className={`min-h-11 ${focus === k ? "ring-2 ring-warn-line" : ""}`} />
+              className="min-h-11" />
             {a.errors[k] && <p role="alert" className="text-xs font-medium text-danger-ink">{a.errors[k]}</p>}
           </div>
         ))}
@@ -188,10 +173,10 @@ export function DailyForm({ sleep, steps }: { sleep: number | null; steps: numbe
   return (
     <form noValidate className="space-y-3" onSubmit={(e) => { e.preventDefault(); a.run(() => saveDailyMetrics({ sleep: s, steps: st })); }}>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="😴 Хоб (соат)" htmlFor="sleep" error={a.errors.sleep} hint="Мақсад: 7–9">
+        <Field label="Хоб (соат)" htmlFor="sleep" error={a.errors.sleep} hint="Мақсад: 7–9">
           <Input id="sleep" inputMode="decimal" placeholder="7,5" value={s} invalid={!!a.errors.sleep} onChange={(e) => setS(e.target.value)} />
         </Field>
-        <Field label="👣 Қадамҳо" htmlFor="steps" error={a.errors.steps} hint="Мақсад: 8–10 ҳазор">
+        <Field label="Қадамҳо" htmlFor="steps" error={a.errors.steps} hint="Мақсад: 8–10 ҳазор">
           <Input id="steps" inputMode="numeric" placeholder="8000" value={st} invalid={!!a.errors.steps} onChange={(e) => setSt(e.target.value.replace(/\D/g, ""))} />
         </Field>
       </div>
@@ -232,15 +217,15 @@ export function PhotoUpload({ userId }: { userId: string }) {
     }}>
       <div className="grid grid-cols-2 gap-3">
         {([["front", "Рӯ ба рӯ", front, setFront], ["side", "Аз паҳлӯ", side, setSide]] as const).map(([k, label, f, set]) => (
-          <label key={k} className="fig-stage flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl p-3 text-center ring-1 ring-line transition hover:ring-brand-line">
-            <span className="text-2xl" aria-hidden="true">{f ? "✅" : "📷"}</span>
+          <label key={k} className={`flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 text-center transition-colors focus-within:border-brand ${f ? "border-brand bg-brand-soft" : "border-dashed border-line-strong hover:border-brand"}`}>
+            {f ? <IconCheck size={28} strokeWidth={2.4} className="text-brand-ink" /> : <IconCamera size={28} className="text-fg-subtle" />}
             <span className="text-sm font-bold">{label}</span>
             <span className="max-w-full truncate text-xs text-fg-subtle">{f ? f.name : "Интихоб кунед"}</span>
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => set(e.target.files?.[0] ?? null)} />
           </label>
         ))}
       </div>
-      <p className="text-xs text-fg-muted">🔒 Аксҳоро танҳо шумо мебинед — на тренер, на админ. Пеш аз бор шудан фишурда мешаванд.</p>
+      <p className="flex gap-2 text-sm text-fg-muted"><IconLock size={18} className="mt-px shrink-0" /> <span>Аксҳоро танҳо шумо мебинед: на тренер, на админ.</span></p>
       <Msg m={a.msg} />
       <Button type="submit" loading={busy || a.pending} disabled={!front && !side}>Аксҳоро бор кардан</Button>
     </form>
@@ -250,7 +235,7 @@ export function PhotoUpload({ userId }: { userId: string }) {
 export function DeletePhotoButton({ id }: { id: number }) {
   const a = useAction();
   return (
-    <Button variant="secondary" className="w-auto" loading={a.pending}
+    <Button variant="secondary" className="btn-sm w-auto" loading={a.pending}
       onClick={() => { if (confirm("Ин аксҳоро тамоман нест кунем?")) a.run(() => deleteProgressPhoto(id)); }}>Нест кардан</Button>
   );
 }
