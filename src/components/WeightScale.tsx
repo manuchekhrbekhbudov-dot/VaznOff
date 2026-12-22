@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { dec, decFixed } from "@/lib/format";
-import { scaleMarks, scalePercent, scaleTicks } from "@/lib/scale";
+import { scalePercent, scaleTicks } from "@/lib/scale";
+import { ScaleBar } from "./ScaleBar";
 
 /**
  * «Хати тарозу» — шкалаи тарозу аз вазни аввал то мақсад. Рақами калон ва ақрабак рӯи он меистанд.
@@ -18,7 +19,6 @@ export function WeightScale({ start, now, goal, size = "md", settle = true, bare
   const num = useRef<HTMLSpanElement>(null);
   const shown = useRef(now);
   const ticks = useMemo(() => scaleTicks(start, goal), [start, goal]);
-  const marks = useMemo(() => scaleMarks(ticks), [ticks]);
   const pct = scalePercent(start, now, goal);
 
   useEffect(() => {
@@ -49,25 +49,12 @@ export function WeightScale({ start, now, goal, size = "md", settle = true, bare
     return () => cancelAnimationFrame(raf);
   }, [now, start, goal, settle]);
 
-  const lines = ticks.map((t) => (
-    <line key={t.at} x1={t.at * 10} x2={t.at * 10} y1={0} y2={t.major ? 100 : 58} className={t.major ? "is-major" : undefined} />
-  ));
   return (
     <div ref={box} role="img" className={`scale scale-${size} ${className}`} style={{ "--p": pct } as React.CSSProperties}
       aria-label={`Вазни ҳозира ${dec(now)} кг. Аз ${dec(start)} кг то мақсад ${dec(goal)} кг.`}>
       <div aria-hidden="true">
         {!bare && <div className="scale-now"><span ref={num}>{decFixed(now)}</span><small>кг</small></div>}
-        <div className="scale-bar">
-          <svg viewBox="0 0 1000 100" preserveAspectRatio="none" className="scale-ticks">{lines}</svg>
-          <svg viewBox="0 0 1000 100" preserveAspectRatio="none" className="scale-ticks past is-past">{lines}</svg>
-          <span className="scale-base" />
-          <svg viewBox="0 0 22 14" className="scale-needle">
-            <path d="M3 2.5 11 10.5 19 2.5" fill="none" stroke="currentColor" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-        <div className="scale-marks">
-          {marks.map((m, i) => <span key={m.at} style={i > 0 && i < marks.length - 1 ? { left: `${m.at}%` } : undefined}>{dec(m.kg)}</span>)}
-        </div>
+        <ScaleBar ticks={ticks} text={dec} />
       </div>
     </div>
   );

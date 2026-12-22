@@ -17,7 +17,7 @@ import {
 import { LEVEL_LABEL, LOCATION_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, formatISODateTj, givenName } from "@/lib/labels";
 import { hourNow, round1 } from "@/lib/health";
 import { dec } from "@/lib/format";
-import { MEAL_LABEL, type DayMenu, type Meal, type MenuMeal } from "@/lib/nutrition";
+import type { DayMenu, Meal, MenuMeal } from "@/lib/nutrition";
 import { MAIN_MEALS, nextStep, type MainMeal, type NextStep } from "@/lib/today";
 import { STAGE_NAMES, STAGE_WEEKS, isoDow, weekKinds, type DayKind, type DayPlan } from "@/lib/training/plan";
 import { PASS_PERCENT, type DayMark } from "@/lib/training/progress";
@@ -58,13 +58,10 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   const list = notes ?? [];
 
   return (
-    <div className="space-y-5">
-      <header className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-fg-muted">Имрӯз, {formatISODateTj(today).replace(/ \d{4}$/, "")}</p>
-          <h1 className="page-title truncate">Салом, {givenName(user.full_name)}!</h1>
-        </div>
-        {step.kind !== "weigh" && <WeighButton start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={weighDue} plain={medical} />}
+    <div className="space-y-4">
+      <header className="-mt-3 flex items-baseline justify-between gap-3">
+        <h1 className="min-w-0 truncate font-display text-lg font-bold">Салом, {givenName(user.full_name)}!</h1>
+        <p className="shrink-0 text-sm text-fg-muted">{WEEKDAYS[isoDow(today) - 1].long.toLowerCase()}, {formatISODateTj(today).replace(/ \d{4}$/, "")}</p>
       </header>
 
       {sp.finished && (
@@ -82,13 +79,19 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
       {medical ? (
         <>
           <DoctorFirst flags={p.medical} what="home" />
-          <p className="flex items-baseline justify-between gap-3"><span className="text-fg-muted">Вазни ҳозира</span><b className="num text-2xl">{dec(p.currentWeight)} кг</b></p>
+          <div className="flex items-center justify-between gap-3">
+            <p><span className="block text-sm text-fg-muted">Вазни ҳозира</span><b className="num text-2xl">{dec(p.currentWeight)} кг</b></p>
+            {step.kind !== "weigh" && <WeighButton start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={weighDue} plain />}
+          </div>
         </>
       ) : (
         <>
-          <Link href="/progress" aria-label="Пешрафт" className="block rounded-xl">
-            <WeightScale start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
-          </Link>
+          <div className="relative">
+            <Link href="/progress" aria-label="Пешрафт" className="block rounded-xl">
+              <WeightScale start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
+            </Link>
+            {step.kind !== "weigh" && <div className="absolute right-0 top-1.5"><WeighButton start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={weighDue} /></div>}
+          </div>
           <TodayWorkout plan={plan} state={state} />
           {day && <TodayFood day={day} eaten={eaten} target={p.targets.kcal} logged={logged} />}
         </>
@@ -132,20 +135,20 @@ function TodayWorkout({ plan, state }: { plan: DayPlan; state: TrainingState }) 
   const done = row?.status === "done";
   return (
     <section aria-labelledby="wk-h">
-      <Link href="/workout" className="card flex items-center gap-4 p-3 pr-4">
+      <Link href="/workout" className="card flex items-center gap-4 p-3">
         {slug && <Figure slug={slug} still={done} />}
         <div className="min-w-0 flex-1">
           <h2 id="wk-h" className="sec-title">{plan.title}</h2>
-          <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-fg-muted">
-            <span>{plan.minutes} дақиқа</span>
-            {main && <span>{main.items.length} машқ</span>}
+          <p className="mt-0.5 text-sm text-fg-muted">
+            <span className="block">{done ? `${plan.minutes} дақиқа` : `Соати ${state.cp.training_time.slice(0, 5)}, ${plan.minutes} дақиқа`}</span>
+            <span>{plan.sections.reduce((n, s) => n + s.items.length, 0)} машқ</span>
+            {main && plan.kcal != null && ", "}
             {plan.kcal != null && <span className="font-semibold text-energy-ink">≈ {plan.kcal} ккал</span>}
           </p>
           {done
-            ? <p role="status" className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-brand-ink"><IconCheck size={18} strokeWidth={2.6} /> Тренировкаи имрӯз иҷро шуд</p>
-            : <p className="mt-1 text-sm font-semibold text-brand-ink">{state.deload ? "Ҳафтаи сабук: вазн 20% камтар" : `Соати ${state.cp.training_time.slice(0, 5)}. Нақшаро дидан`}</p>}
+            ? <p role="status" className="mt-1 flex items-start gap-1.5 text-sm font-semibold text-brand-ink"><IconCheck size={18} strokeWidth={2.6} className="mt-px shrink-0" /> Тренировкаи имрӯз иҷро шуд</p>
+            : <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-brand-ink">{state.deload ? "Ҳафтаи сабук: вазн 20% камтар" : "Нақшаро дидан"} <IconChevron size={16} className="shrink-0" /></p>}
         </div>
-        <IconChevron size={20} className="shrink-0 text-fg-subtle" />
       </Link>
     </section>
   );
@@ -198,6 +201,7 @@ function TodayFood({ day, eaten, target, logged }: { day: DayMenu; eaten: number
   );
 }
 
+const ATE: Record<MainMeal, string> = { breakfast: "Наҳориро хӯрдам", lunch: "Нисфирӯзиро хӯрдам", dinner: "Шомро хӯрдам" };
 const TOMORROW: Record<DayKind, string> = { strength: "Пагоҳ рӯзи қувва.", cardio: "Пагоҳ рӯзи кардио.", rest: "Пагоҳ истироҳати фаъол." };
 
 /** Як тугмаи асосӣ дар минтақаи ангушт: кори навбатии рӯз */
@@ -223,10 +227,9 @@ function MainAction({ step, day, today, p, tomorrow, medical }: {
       {step.kind === "continue" && <Link href="/workout" prefetch className={buttonClass("primary", "min-h-14 text-lg")}><IconPlay size={20} fill="currentColor" /> Давом додани тренировка</Link>}
       {step.kind === "weigh" && <WeighButton main start={p.startKg} now={p.currentWeight} goal={p.goalKg} due plain={medical} />}
       {step.kind === "meal" && (
-        <LogMealButton key={step.meal} date={today} meal={step.meal}>{SHORT_MEAL[step.meal]}: аз меню хӯрдам{(() => {
-          const m = day?.meals.find((x) => x.meal === step.meal);
-          return m ? `, ${m.kcal} ккал` : "";
-        })()}</LogMealButton>
+        <LogMealButton key={step.meal} date={today} meal={step.meal}>
+          {ATE[step.meal]} <span className="font-medium">{`≈ ${day?.meals.find((x) => x.meal === step.meal)?.kcal ?? 0} ккал`}</span>
+        </LogMealButton>
       )}
     </div>
   );
@@ -237,7 +240,7 @@ const KIND_LABEL: Record<DayKind, string> = { strength: "қувва", cardio: "�
 const MARK_STYLE: Record<DayMark, string> = {
   done: "bg-brand-strong text-white",
   missed: "text-fg-subtle ring-1 ring-line-strong",
-  today: "bg-surface text-fg ring-2 ring-brand",
+  today: "bg-surface text-fg",
   planned: "bg-surface text-fg ring-1 ring-line-strong",
   rest: "text-fg-subtle",
 };
@@ -253,8 +256,9 @@ function Week({ state, gym }: { state: TrainingState; gym: string | null }) {
         {state.week.map((d) => {
           const I = d.mark === "done" ? IconCheck : KIND_ICON[d.kind];
           return (
-            <li key={d.date} aria-label={`${WEEKDAYS[d.dow - 1].long}: ${d.kind === "rest" ? KIND_LABEL.rest : `${KIND_LABEL[d.kind]}, ${MARK_LABEL[d.mark]}`}`}
-              className={`grid justify-items-center gap-1 rounded-xl py-2 text-xs font-semibold ${MARK_STYLE[d.mark]}`}>
+            <li key={d.date} aria-current={d.date === state.today ? "date" : undefined}
+              aria-label={`${WEEKDAYS[d.dow - 1].long}: ${d.kind === "rest" ? KIND_LABEL.rest : `${KIND_LABEL[d.kind]}, ${MARK_LABEL[d.mark]}`}`}
+              className={`grid justify-items-center gap-1 rounded-xl py-2 text-xs font-semibold ${MARK_STYLE[d.mark]} ${d.date === state.today && d.mark !== "done" ? "!text-fg ring-2 ring-brand" : ""}`}>
               <span aria-hidden="true">{WEEKDAYS[d.dow - 1].short}</span><I size={20} />
             </li>
           );

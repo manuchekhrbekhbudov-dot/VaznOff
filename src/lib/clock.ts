@@ -83,3 +83,63 @@ export function isCoachState(v: unknown): v is CoachState {
     && Number.isFinite(s.base) && s.base >= 0
     && (s.at === null || Number.isFinite(s.at));
 }
+
+/* ── Давра ва HIIT: рӯйхати порчаҳо (кор, истироҳат, кор …) аз рӯи як соат ── */
+
+/** item — рақами машқ (аз 0); round — давр (аз 1) */
+export type Segment = { item: number; round: number; phase: "work" | "rest"; ms: number };
+/** base — мс-и гузашта то оғози охирин; at — лаҳзаи оғоз, null — истодааст */
+export type RunState = { base: number; at: number | null };
+
+/** «40 с кор / 20 с истироҳат» → { work: 40, rest: 20 } */
+export function workRest(reps: string): { work: number; rest: number } | null {
+  const m = reps.match(/^(\d+)\s*с\s+кор\s*\/\s*(\d+)\s*с(?!\p{L})/u);
+  return m ? { work: Number(m[1]), rest: Number(m[2]) } : null;
+}
+
+/** Ҳамаи порчаҳои давра. between — истироҳат байни даврҳо. Пас аз машқи охирин истироҳат нест. */
+export function intervalSegments(items: number, rounds: number, work: number, rest: number, between = rest): Segment[] {
+  const out: Segment[] = [];
+  for (let round = 1; round <= rounds; round++) {
+    for (let item = 0; item < items; item++) {
+      out.push({ item, round, phase: "work", ms: work * 1000 });
+      const last = item === items - 1;
+      if (last && round === rounds) break;
+      out.push({ item, round, phase: "rest", ms: (last ? between : rest) * 1000 });
+    }
+  }
+  return out;
+}
+
+export const runIdle: RunState = { base: 0, at: null };
+export const runMs = (s: RunState, now: number): number => s.base + (s.at == null ? 0 : Math.max(0, now - s.at));
+export const runResume = (s: RunState, now: number): RunState => (s.at != null ? s : { ...s, at: now });
+export const runPause = (s: RunState, now: number): RunState => (s.at == null ? s : { base: runMs(s, now), at: null });
+
+/** Порчаи ҳозира ва вақти боқимондаи он; null — давра тамом шуд */
+export function segmentAt(segs: readonly Segment[], ms: number): { index: number; leftMs: number } | null {
+  let end = 0;
+  for (let index = 0; index < segs.length; index++) {
+    end += segs[index].ms;
+    if (ms < end) return { index, leftMs: end - ms };
+  }
+  return null;
+}
+
+/** Гузаштан ба порчаи навбатӣ */
+export function runSkip(segs: readonly Segment[], s: RunState, now: number): RunState {
+  const cur = segmentAt(segs, runMs(s, now));
+  const base = runMs(s, now) + (cur?.leftMs ?? 0);
+  return { base, at: s.at == null ? null : now };
+}
+
+export function isRunState(v: unknown, totalMs: number): v is RunState {
+  if (!v || typeof v !== "object") return false;
+  const s = v as RunState;
+  return Number.isFinite(s.base) && s.base >= 0 && s.base <= totalMs && (s.at === null || Number.isFinite(s.at));
+}
+
+/** 75 → «1:15» */
+export function mmss(sec: number): string {
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+}

@@ -4,117 +4,157 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getLibrary, loadTrainingState, todayPlan } from "@/lib/data/training";
 import { PAIN_LABEL, LEVEL_LABEL } from "@/lib/labels";
-import { STAGE_NAMES } from "@/lib/training/plan";
+import { availableEquipment, isSafeFor, isoDow, STAGE_NAMES, weekKinds, type DayKind, type DayPlan } from "@/lib/training/plan";
+import { itemLine } from "@/lib/training/text";
+import { techniqueSteps } from "@/lib/training/technique";
+import { EMERGENCY_NUMBER } from "@/lib/safety";
 import { Alert, buttonClass } from "@/components/ui";
+import { DoctorFirst } from "@/components/DoctorFirst";
+import { ExerciseFigure } from "@/components/ExerciseFigure";
+import type { ExerciseText } from "@/components/ExerciseInfo";
+import { ExerciseThumb } from "@/components/ExerciseThumb";
+import { PauseOffscreen } from "@/components/PauseOffscreen";
+import { SectionIcon } from "@/components/SectionIcon";
+import { IconArrowRight, IconCheck } from "@/components/icons";
 import { WorkoutView, type SubOption } from "./WorkoutView";
 import { StartButton } from "./StartButton";
-import { techniqueSteps } from "@/lib/training/technique";
-
-const SECTION_ICON: Record<string, string> = { warmup: "🔥", main: "💪", hiit: "⚡", cardio: "🏃", cooldown: "🧘" };
 
 export const metadata = { title: "Тренировкаи имрӯз" };
+
+type Workout = Extract<DayPlan, { kind: "workout" }>;
+const NEXT_KIND: Record<DayKind, string> = { strength: "Пагоҳ рӯзи қувва.", cardio: "Пагоҳ рӯзи кардио.", rest: "Пагоҳ истироҳати фаъол." };
 
 export default async function WorkoutPage() {
   const user = await requireUser(["client"]);
   const supabase = await createClient();
   const state = await loadTrainingState(user.id, supabase);
   if (!state) redirect("/profile");
+
+  if (state.medical.length) {
+    return (
+      <div className="space-y-4">
+        <h1 className="page-title">Тренировка</h1>
+        <DoctorFirst flags={state.medical} what="workout" />
+      </div>
+    );
+  }
   const plan = await todayPlan(state);
+  const tomorrow = weekKinds(state.cp.training_days, state.cp.stage)[(isoDow(state.today) % 7) + 1];
 
   if (plan.kind === "rest") {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-extrabold">Тренировкаи имрӯз</h1>
-        <section className="hero-brand rise-in space-y-3 p-6 text-center">
-          <span className="wk-trophy wk-float" aria-hidden="true">🚶</span>
-          <p className="text-lg font-bold">{plan.message}</p>
-        </section>
-        <Link href="/home" className={buttonClass("secondary")}>Ба саҳифаи асосӣ</Link>
+        <h1 className="page-title">Имрӯз истироҳат</h1>
+        <PauseOffscreen><ExerciseFigure slug="brisk_walk" label="" className="fig-comic aspect-[16/11] w-full overflow-hidden rounded-[20px] p-2" /></PauseOffscreen>
+        <p className="text-lg">{plan.message}. {NEXT_KIND[tomorrow]}</p>
+        <Link href="/exercises?g=warm" className={buttonClass("secondary")}>Ҳаракатҳои кашиш <IconArrowRight size={20} /></Link>
       </div>
     );
   }
 
   const row = state.todayRow;
-  const exerciseCount = plan.sections.reduce((n, s) => n + s.items.length, 0);
-  const header = (
-    <div className="space-y-3">
-      <section className="hero-brand rise-in p-5">
-        <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
-          <span className="chip-on-brand">Марҳилаи {plan.stage} «{STAGE_NAMES[plan.stage]}»</span>
-          <span className="chip-on-brand">{LEVEL_LABEL[plan.level]}</span>
-          <span className="chip-on-brand"><span aria-hidden="true">⏱</span> {plan.minutes} дақиқа</span>
-        </div>
-        <h1 className="mt-3 text-2xl font-extrabold leading-tight">{plan.title}</h1>
-        <p className="muted-on-brand mt-1 text-sm">{`${exerciseCount} машқ · ${plan.sections.length} қисм`}</p>
-      </section>
-      {plan.light && <Alert tone="warn">Барномаи сабук: бе HIIT ва ҷаҳиш. Агар дард ҳис кунед, қатъ кунед.</Alert>}
-      {plan.deload && <Alert tone="info">Ҳафтаи сабук: вазни гантел 20% камтар.</Alert>}
-      {plan.fatigueCut && <Alert tone="info">Дафъаи гузашта хеле хаста шудед — имрӯз тренировка 20% кӯтоҳтар.</Alert>}
-    </div>
-  );
-
   if (row?.status === "done") {
     return (
-      <div className="space-y-4">
-        {header}
-        <section className="card rise-in space-y-2 p-6 text-center">
-          <span className="medal-pop inline-grid h-20 w-20 place-items-center rounded-full bg-brand-soft text-4xl ring-1 ring-brand-line" aria-hidden="true">🏆</span>
-          <p className="text-lg font-extrabold">Тренировкаи имрӯз тамом шуд ✅</p>
-          <p className="text-sm text-fg-muted">Офарин! Фардо ё рӯзи тренировкаи навбатӣ бармегардем.</p>
-        </section>
-        <Link href="/home" className={buttonClass("secondary")}>Ба саҳифаи асосӣ</Link>
+      <div className="space-y-5 pt-6 text-center">
+        <span className="medal-pop mx-auto grid h-24 w-24 place-items-center rounded-full bg-brand-strong text-white"><IconCheck size={56} strokeWidth={2.6} /></span>
+        <div className="space-y-1">
+          <h1 className="page-title">Тренировкаи имрӯз тамом шуд</h1>
+          <p className="text-fg-muted">{plan.title}, {plan.minutes} дақиқа{plan.kcal ? `, ≈ ${plan.kcal} ккал` : ""}. {NEXT_KIND[tomorrow]}</p>
+        </div>
+        <Link href="/home" className={buttonClass("primary", "min-h-14 text-lg")}>Ба «Имрӯз»</Link>
       </div>
     );
   }
 
-  if (!row?.started_at) {
-    return (
-      <div className="space-y-4">
-        {header}
-        <ol className="wk-timeline stagger space-y-3">
-          {plan.sections.map((s) => (
-            <li key={s.key} className="card flex gap-3 p-4">
-              <span className={`wk-sec-ico is-${s.key} relative z-[1]`} aria-hidden="true">{SECTION_ICON[s.key] ?? "•"}</span>
-              <div className="min-w-0 flex-1 self-center">
-                <p className="font-bold">{s.title} · {s.minutes} дақиқа</p>
-                {s.items.length > 0 && <p className="mt-0.5 text-sm text-fg-muted">{s.items.map((i) => i.name).join(", ")}</p>}
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="sticky bottom-24 z-10">
-          <StartButton icon="▶" />
-        </div>
-      </div>
-    );
-  }
+  const notes = (
+    <>
+      {plan.light && <Alert tone="warn">Барномаи сабук: бе HIIT ва ҷаҳиш. Агар дард ҳис кунед, қатъ кунед.</Alert>}
+      {!plan.light && plan.no_jump && <Alert tone="info">Бе ҷаҳиш, берпи ва ресмон: барои зону ва миёни шумо ҳамин безарар аст.</Alert>}
+      {plan.deload && <Alert tone="info">Ҳафтаи сабук: вазни гантел 20% камтар.</Alert>}
+      {plan.fatigueCut && <Alert tone="info">Дафъаи гузашта хеле хаста шудед, бинобар ин тренировкаи имрӯз 20% кӯтоҳтар аст.</Alert>}
+    </>
+  );
+
+  if (!row?.started_at) return <Preview plan={plan} notes={notes} />;
 
   // тренировка рафта истодааст
-  const planIds = plan.sections.flatMap((x) => x.items.map((i) => i.exercise_id));
-  const [{ data: logs }, lib, { data: tech }] = await Promise.all([
+  const [{ data: logs }, lib] = await Promise.all([
     supabase.from("exercise_logs").select("exercise_id, rating, weight_kg").eq("workout_id", row.id),
     getLibrary(),
-    supabase.from("exercises").select("id, technique").in("id", planIds.length ? planIds : [0]),
   ]);
-  const techniques = Object.fromEntries((tech ?? []).map((t) => [t.id, techniqueSteps(t.technique)]));
   const logged = Object.fromEntries((logs ?? []).map((l) => [l.exercise_id, { rating: l.rating, weight: l.weight_kg == null ? null : Number(l.weight_kg) }]));
-  const names = new Map(lib.exercises.map((e) => [e.id, e.name_tj]));
+  const byId = new Map(lib.exercises.map((e) => [e.id, e]));
+  const items = plan.sections.flatMap((s) => s.items);
+  const inPlan = new Set(items.map((i) => i.exercise_id));
+  const equip = availableEquipment(state.profile);
   const subs: Record<number, SubOption[]> = {};
-  for (const s of plan.sections) for (const i of s.items) {
-    subs[i.exercise_id] = lib.substitutes
-      .filter((x) => x.exercise_id === i.exercise_id && names.has(x.substitute_id))
-      .map((x) => ({ id: x.substitute_id, name: names.get(x.substitute_id)!, pain: x.pain ? PAIN_LABEL[x.pain].toLowerCase() : null }));
+  const info: Record<number, ExerciseText> = {};
+  for (const i of items) {
+    // танҳо машқҳое, ки барои ҳамин одам безарар ҳастанд ва асбобашон ҳаст
+    subs[i.exercise_id] = lib.substitutes.filter((x) => x.exercise_id === i.exercise_id && !inPlan.has(x.substitute_id)).flatMap((x) => {
+      const e = byId.get(x.substitute_id);
+      return e && isSafeFor(state.profile, e) && equip.has(e.equipment) ? [{ id: e.id, name: e.name_tj, pain: x.pain ? PAIN_LABEL[x.pain].toLowerCase() : null }] : [];
+    }).filter((x, n, all) => all.findIndex((y) => y.id === x.id) === n);
+    const e = byId.get(i.exercise_id);
+    info[i.exercise_id] = {
+      steps: techniqueSteps(e?.technique), muscles: e?.muscles ?? null, mistake: e?.mistake ?? null, easy: e?.easy_variant ?? null, home: e?.home_variant ?? null,
+    };
   }
 
   return (
     <div className="space-y-4">
-      {header}
-      {state.weightTestActive && (
-        <Alert tone="info" title="Ҳафтаи санҷиши вазн">
-          Агар вазнро 12 маротиба бо техникаи дуруст бардошта натавонед, қайд кунед — вазн худкор 1–2 кг кам мешавад.
-        </Alert>
-      )}
-      <WorkoutView workoutId={row.id} sections={plan.sections} logged={logged} subs={subs} testWeek={state.weightTestActive} techniques={techniques} />
+      <h1 className="page-title">{plan.title}</h1>
+      <WorkoutView workoutId={row.id} sections={plan.sections} logged={logged} subs={subs} testWeek={state.weightTestActive} info={info} />
+    </div>
+  );
+}
+
+/** Нақша пеш аз оғоз: ҳамаи қисмҳо, машқҳо бо расм, сет × такрор ва ≈ ккал */
+function Preview({ plan, notes }: { plan: Workout; notes: React.ReactNode }) {
+  return (
+    <div className="space-y-4">
+      <header>
+        <h1 className="page-title">{plan.title}</h1>
+        <p className="mt-1 text-fg-muted">Марҳилаи {plan.stage} «{STAGE_NAMES[plan.stage]}», {LEVEL_LABEL[plan.level].toLowerCase()}</p>
+        <p className="mt-3 flex flex-wrap gap-1.5">
+          <span className="chip">{plan.minutes} дақиқа</span>
+          <span className="chip">{plan.sections.reduce((n, s) => n + s.items.length, 0)} машқ</span>
+          {plan.kcal != null && <span className="chip chip-energy">≈ {plan.kcal} ккал</span>}
+        </p>
+      </header>
+      {notes}
+      <ol className="space-y-3">
+        {plan.sections.map((s) => (
+          <li key={s.key} className="card px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <SectionIcon section={s.key} size={22} />
+              <h2 className="min-w-0 flex-1 font-semibold">{s.title} · {s.minutes} дақиқа</h2>
+              {s.kcal != null && <span className="text-sm font-semibold text-energy-ink">≈ {s.kcal} ккал</span>}
+            </div>
+            {s.items.length > 0 && (
+              <ul className="mt-2 divide-y divide-line">
+                {s.items.map((i) => (
+                  <li key={i.exercise_id}>
+                    <Link href={`/exercises/${i.slug}`} className="flex items-center gap-3 py-2">
+                      <ExerciseThumb slug={i.slug} image={i.image_url} />
+                      <span className="min-w-0 flex-1">
+                        <b className="block font-semibold leading-snug">{i.name}</b>
+                        <span className="block text-sm text-fg-muted">{itemLine(i, s)}</span>
+                        {i.replaced_from && <span className="block text-sm text-warn-ink">Ба ҷои «{i.replaced_from}»</span>}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className="text-sm text-fg-muted">
+        ≈ ккал танҳо вақти корро ҳисоб мекунад, бе истироҳат. <Link href="/sources" className="link">Аз куҷо ин рақамҳо?</Link>
+      </p>
+      <p className="text-sm text-fg-muted">Агар сина дард кунад, сар чарх занад ё нафас нарасад: машқро қатъ кунед ва ба <a href={`tel:${EMERGENCY_NUMBER}`} className="link">{EMERGENCY_NUMBER}</a> занг занед.</p>
+      <div className="main-action"><StartButton /></div>
     </div>
   );
 }

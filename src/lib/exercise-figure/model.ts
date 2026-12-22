@@ -43,7 +43,17 @@ export type Prop =
   | { t: "footplate"; angle: number }
   | { t: "seat"; under: JointName; back?: number }
   | { t: "bike" }
-  | { t: "treadmill" };
+  | { t: "treadmill" }
+  /** Гиря дар даст (ҳарду даст як гиряро медоранд) */
+  | { t: "kettlebell" }
+  /** Ресмон: дар кадри аввал зери пой, дар нимаи давр болои сар (намои рӯ ба рӯ) */
+  | { t: "rope" }
+  /** Зинапоя, ки зери пой ба поён меравад (кадрҳо: N пеш → N миёна → F пеш → F миёна) */
+  | { t: "stairs" }
+  /** Роҳ: 0 — ҳамвор, 10 — ба боло. Хатчаҳо ба қафо мераванд */
+  | { t: "road"; deg: number }
+  | { t: "elliptical" }
+  | { t: "bicycle" };
 
 export type Figure = {
   view?: "side" | "front";
@@ -489,6 +499,7 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
         else s += `<rect x="-11" y="-1.5" width="22" height="4" rx="2" ${fl(C.eq)}/><rect x="-14" y="-5.5" width="7" height="12" rx="2.4" ${fl(C.iron)}/><rect x="7" y="-5.5" width="7" height="12" rx="2.4" ${fl(C.iron)}/>`;
       }
       if (pr.t === "plate" && pr.at === "wN" && side === "N") s += ring;
+      if (pr.t === "kettlebell" && side === "N") s += `<ellipse cx="0" cy="5.5" rx="5.6" ry="5.4" style="fill:none;stroke:${C.iron};stroke-width:3"/><circle cx="0" cy="16" r="9" ${fl(C.iron)}/><circle cx="0" cy="16" r="4.4" style="fill:none;stroke:${C.acc};stroke-width:1.6"/>`;
     }
     return s;
   };
@@ -543,7 +554,8 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
   const body = T(armNode("F", far)) + legAt("F", far) + T(headNode + part.torso(front) + onBack) + legAt("N", false) + T(armNode("N", false));
   const root = move((p) => p.hip, body);
   // сояи зери пой
-  const shadow = inner ? "" : move((p) => [p.hip[0], VIEW.ground + 1.5], `<ellipse cx="0" cy="0" rx="34" ry="3.6" ${fl(C.shadow)}/>`);
+  const onRoad = props.some((p) => p.t === "road" || p.t === "stairs");
+  const shadow = inner || onRoad ? "" : move((p) => [p.hip[0], VIEW.ground + 1.5], `<ellipse cx="0" cy="0" rx="34" ry="3.6" ${fl(C.shadow)}/>`);
 
   // ашё
   let back = "", fore = "";
@@ -645,6 +657,67 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
           `<line x1="${fmt(x2 + 4)}" y1="${fmt(w[1] - 4)}" x2="${fmt(x2 - 22)}" y2="${fmt(w[1] - 4)}" ${sk(C.eq, 4)}/>`;
         break;
       }
+      case "rope": {
+        // аз даст ба даст: гоҳ зери пой, гоҳ болои сар
+        const head = Math.min(...ctx.keys.map((k) => k.pose.head[1])) - 24, feet = G + 1;
+        const at = (s: { t: number; pose: Pose }) => {
+          const a = s.pose.wN, b = s.pose.wF, y = (feet + head) / 2 + ((feet - head) / 2) * Math.cos(2 * Math.PI * s.t);
+          const c = (y - 0.25 * a[1]) / 0.75;
+          return `M ${fmt(a[0])} ${fmt(a[1])} C ${fmt(a[0] - 26)} ${fmt(c)} ${fmt(b[0] + 26)} ${fmt(c)} ${fmt(b[0])} ${fmt(b[1])}`;
+        };
+        const all = animate ? ctx.samples.map(at) : [at({ t: (mode.animate ? 0 : mode.frame) / ctx.n, pose: key.pose })];
+        back += `<path d="${all[0]}" style="fill:none;stroke:${C.iron};stroke-width:2.6" stroke-linecap="round">${animate ? anim("d", null, all) : ""}</path>`;
+        break;
+      }
+      case "stairs": {
+        const [a, b] = [ctx.keys[0].pose, ctx.keys[Math.floor(ctx.n / 2)].pose];
+        const w = a.aN[0] - b.aN[0], h = b.aN[1] - a.aN[1]; // як зина
+        const x0 = a.aN[0] - 11, y0 = a.aN[1] + 4.8;
+        let d = `M ${fmt(x0 - 4 * w)} ${G + 80}`;
+        for (let k = -4; k <= 8; k++) d += ` L ${fmt(x0 + k * w)} ${fmt(y0 - k * h)} L ${fmt(x0 + (k + 1) * w)} ${fmt(y0 - k * h)}`;
+        const steps = `<path d="${d} L ${fmt(x0 + 9 * w)} ${G + 80} Z" ${fl(C.eq)}/>`;
+        // пойи такя дар зина мемонад, пас зина бо ҳамон пой ҳаракат мекунад
+        const off = ctx.samples.map((s) => (s.t < 0.5
+          ? [s.pose.aN[0] - a.aN[0], s.pose.aN[1] - a.aN[1]] : [s.pose.aF[0] - b.aF[0] - w, s.pose.aF[1] - b.aF[1] + h]) as P);
+        off[off.length - 1] = [-2 * w, 2 * h];
+        back += `<g>${animate ? anim("transform", "translate", off.map((o) => `${fmt(o[0])} ${fmt(o[1])}`)) : ""}${steps}</g>`;
+        break;
+      }
+      case "road": {
+        const x = k0.hip[0], k = Math.tan(rad(pr.deg));
+        const y = (px: number) => fmt(G - (px - x) * k);
+        back += `<path d="M ${fmt(x - 300)} ${y(x - 300)} L ${fmt(x + 300)} ${y(x + 300)} L ${fmt(x + 300)} ${G + 120} L ${fmt(x - 300)} ${G + 120} Z" ${fl(C.eq)}/>` +
+          `<line x1="${fmt(x - 300)}" y1="${fmt(G + 300 * k + 5.5)}" x2="${fmt(x + 300)}" y2="${fmt(G - 300 * k + 5.5)}" stroke-dasharray="14 16" style="stroke:${C.bg};stroke-width:2.2" stroke-linecap="round">` +
+          `${animate ? `<animate attributeName="stroke-dashoffset" values="0;90" dur="${dur}" repeatCount="indefinite"/>` : ""}</line>`;
+        break;
+      }
+      case "elliptical": {
+        const x = k0.hip[0], wheel: P = [x - 40, G - 19], post: P = [x + 44, G - 4];
+        const plate = (j: "aN" | "aF") => link((p) => [p[j][0] - 8, p[j][1] + 6], (p) => [p[j][0] + 17, p[j][1] + 6], C.iron, 5);
+        const rail = (j: "aN" | "aF") => link((p) => [p[j][0] + 4, p[j][1] + 7], () => wheel, C.eq, 4);
+        const bar = (j: "wN" | "wF") => link((p) => [p[j][0] + 1, p[j][1] - 9], () => [post[0], post[1] - 34], C.eq, 4.5);
+        back += `<line x1="${fmt(x - 58)}" y1="${G - 1}" x2="${fmt(x + 56)}" y2="${G - 1}" ${sk(C.eq, 6)}/>` +
+          `<line x1="${fmt(post[0])}" y1="${fmt(post[1])}" x2="${fmt(post[0] - 3)}" y2="${fmt(k0.sh[1] + 2)}" ${sk(C.eq, 6)}/>` +
+          `<rect x="${fmt(post[0] - 12)}" y="${fmt(k0.sh[1] - 6)}" width="17" height="11" rx="3" ${fl(C.iron)}/>` +
+          `<circle cx="${fmt(wheel[0])}" cy="${fmt(wheel[1])}" r="15" ${fl(C.iron)}/><circle cx="${fmt(wheel[0])}" cy="${fmt(wheel[1])}" r="8.5" style="fill:none;stroke:${C.acc};stroke-width:2"/>` +
+          rail("aF") + plate("aF") + bar("wF");
+        fore += rail("aN") + plate("aN") + bar("wN");
+        break;
+      }
+      case "bicycle": {
+        const h = k0.hip, w = k0.wN, rw = 27;
+        const crank: P = [h[0] + 16, h[1] + 40], rear: P = [h[0] - 20, G - rw], frontW: P = [w[0] + 9, G - rw], seat: P = [h[0] - 3, h[1] + 9], neck: P = [w[0] - 3, w[1] + 15];
+        const ln = (a: P, b: P, col: string, n: number) => `<line x1="${fmt(a[0])}" y1="${fmt(a[1])}" x2="${fmt(b[0])}" y2="${fmt(b[1])}" ${sk(col, n)}/>`;
+        const spin = animate ? `<animateTransform attributeName="transform" type="rotate" values="0;360" dur="${dur}" repeatCount="indefinite"/>` : "";
+        const wheel = (c: P) => `<g transform="translate(${fmt(c[0])} ${fmt(c[1])})"><circle r="${rw - 2}" style="fill:none;stroke:${C.iron};stroke-width:4"/><g>${spin}` +
+          [0, 45, 90, 135].map((q) => { const e = dir(q); return ln([-e[0] * (rw - 4), -e[1] * (rw - 4)], [e[0] * (rw - 4), e[1] * (rw - 4)], C.eq, 1.2); }).join("") + `</g><circle r="3" ${fl(C.iron)}/></g>`;
+        back += wheel(rear) + wheel(frontW) + ln(rear, crank, C.acc, 4) + ln(rear, seat, C.acc, 3.4) + ln(crank, seat, C.acc, 4.4) + ln(crank, neck, C.acc, 4.8) + ln(seat, neck, C.acc, 4.4) +
+          ln(neck, frontW, C.iron, 4) + ln(neck, [w[0] - 5, w[1] + 5], C.iron, 4) + ln([w[0] - 6, w[1] + 5], [w[0] + 5, w[1] + 4], C.iron, 4.4) +
+          ln([seat[0] - 9, seat[1] - 1], [seat[0] + 9, seat[1] - 1], C.iron, 6) + `<circle cx="${fmt(crank[0])}" cy="${fmt(crank[1])}" r="7" style="fill:none;stroke:${C.iron};stroke-width:3"/>` +
+          link(() => crank, (p) => [p.aF[0] + 4, p.aF[1] + 5], C.iron, 3);
+        fore += link(() => crank, (p) => [p.aN[0] + 4, p.aN[1] + 5], C.iron, 3);
+        break;
+      }
       default: break;
     }
   }
@@ -659,7 +732,7 @@ function bounds(ctx: Ctx) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = VIEW.ground + 3;
   const ext = (x: number, y: number, r = 0) => { x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); };
   const props = ctx.fig.props ?? [];
-  const handR = props.some((p) => p.t === "plate" && p.at === "wN") ? 19 : props.some((p) => p.t === "db") ? 13 : 0;
+  const handR = props.some((p) => p.t === "plate" && p.at === "wN") ? 19 : props.some((p) => p.t === "kettlebell") ? 24 : props.some((p) => p.t === "db") ? 13 : 0;
   for (const smp of ctx.samples) {
     for (const j of JOINTS) ext(smp.pose[j][0], smp.pose[j][1], j === "wN" || j === "wF" ? Math.max(R[j], handR) : R[j] + 1);
   }
@@ -679,10 +752,14 @@ function bounds(ctx: Ctx) {
         if (pr.back !== undefined) { const d = dir(pr.back); ext(p[0] - 10 + d[0] * 56, p[1] + R[pr.under] + d[1] * 56); } break; }
       case "bike": ext(k0.hip[0] - 20, G); ext(k0.hip[0] + 55, G); break;
       case "treadmill": ext(k0.aN[0] - 66, G); ext(k0.aN[0] + 66, k0.wN[1] - 6); break;
+      case "rope": ext(k0.head[0], Math.min(...ctx.keys.map((k) => k.pose.head[1])) - 26); break;
+      case "elliptical": ext(k0.hip[0] - 58, G); ext(k0.hip[0] + 56, G); break;
+      case "bicycle": ext(k0.hip[0] - 47, G); ext(k0.wN[0] + 36, G); break;
       default: break;
     }
   }
   y1 = Math.min(y1, VIEW.ground + 4);
+  if (props.some((p) => p.t === "road" || p.t === "stairs")) y1 = VIEW.ground + 9;
   const pad = 8;
   let x = x0 - pad, y = y0 - pad, w = x1 - x0 + 2 * pad, h = y1 - y0 + pad + 2;
   // таносуби 4:3, то ҳамаи расмҳо як хел андоза дошта бошанд

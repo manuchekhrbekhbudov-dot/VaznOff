@@ -19,6 +19,9 @@ const prone: Frame = { torso: 90, head: 95, armN: [92, 92], armF: [90, 90], legN
 // Педали велосипед (нисбат ба кос): марказ (16, 40), радиус 12
 const pedal = (deg: number): [number, number] => [16 + 12 * Math.sin((deg * Math.PI) / 180), 40 + 12 * Math.cos((deg * Math.PI) / 180) - 4];
 
+// Эллипсоид: пой дар байзаи паст мегардад
+const glide = (deg: number): [number, number] => [3 + 19 * Math.sin((deg * Math.PI) / 180), 57 + 5 * Math.cos((deg * Math.PI) / 180)];
+
 // Отжимание: болои / поёни
 const pushTop = (torso: number): Frame => ({ torso, head: torso, ...arms([0, 0], 2), ...legs([torso - 180, torso - 180], 0) });
 
@@ -376,6 +379,87 @@ export const FIGURES: Record<string, Figure> = {
       s({ torso: 172, armN: [-25, 15], armF: [30, 80], legN: [30, 10], legF: [-18, -30] }),
       s({ torso: 172, armN: [30, 80], armF: [-25, 15], legN: [-18, -30], legF: [30, 10] }),
     ],
+  },
+  jump_rope: {
+    view: "front",
+    dur: 0.95,
+    pause: 0,
+    fix: "hip",
+    props: [{ t: "rope" }],
+    frames: [
+      { torso: 180, armN: [14, 62], armF: [14, 62], legN: [3, 3], legF: [3, 3], lift: 11 },
+      { torso: 180, armN: [18, 66], armF: [18, 66], legN: [9, -3], legF: [9, -3], lift: 0 },
+    ],
+  },
+  kettlebell_swing: {
+    dur: 2,
+    pause: 0.12,
+    props: [{ t: "kettlebell" }],
+    frames: [
+      s({ torso: 116, head: 126, ...arms([-30, -34], 3), ...legs([34, -20], 2) }),
+      s({ ...arms([88, 90], 2), ...legs([1, 0], 2) }),
+    ],
+  },
+  running: {
+    dur: 0.86,
+    pause: 0,
+    fix: "hip",
+    props: [{ t: "road", deg: 0 }],
+    frames: [
+      s({ torso: 171, head: 174, armN: [-52, 40], armF: [34, 128], legN: [66, -34], legF: [-20, -72], footN: 62 }),
+      s({ torso: 171, head: 174, armN: [34, 128], armF: [-52, 40], legN: [-20, -72], legF: [66, -34], footF: 62 }),
+    ],
+  },
+  uphill_walk: {
+    dur: 1.7,
+    pause: 0,
+    fix: "hip",
+    ground: { joint: "hip", y: 100, center: true },
+    props: [{ t: "road", deg: 10 }],
+    frames: [
+      s({ torso: 168, head: 172, armN: [-32, 8], armF: [30, 78], legN: [36, 2], legF: [-14, -32], footN: 98, footF: 72, reach: { legN: [20, 60], legF: [-22, 62] } }),
+      s({ torso: 168, head: 172, armN: [0, 40], armF: [0, 40], legN: [10, -4], legF: [40, -52], footN: 98, footF: 74, reach: { legN: [-1, 64] } }),
+      s({ torso: 168, head: 172, armN: [30, 78], armF: [-32, 8], legN: [-14, -32], legF: [36, 2], footN: 72, footF: 98, reach: { legN: [-22, 62], legF: [20, 60] } }),
+      s({ torso: 168, head: 172, armN: [0, 40], armF: [0, 40], legN: [40, -52], legF: [10, -4], footN: 74, footF: 98, reach: { legF: [-1, 64] } }),
+    ],
+  },
+  stair_climb: {
+    dur: 1.3,
+    pause: 0,
+    fix: "hip",
+    ground: { joint: "hip", y: 90, center: true },
+    props: [{ t: "stairs" }],
+    frames: [
+      s({ torso: 170, head: 174, armN: [-40, 34], armF: [34, 118], legN: [62, -12], legF: [-6, -16], footF: 74, reach: { legN: [22, 47], legF: [-12, 63.6] } }),
+      s({ torso: 170, head: 174, armN: [0, 80], armF: [0, 80], legN: [28, -12], legF: [54, -52], footF: 66, reach: { legN: [5, 55.3] } }),
+      s({ torso: 170, head: 174, armN: [34, 118], armF: [-40, 34], legN: [-6, -16], legF: [62, -12], footN: 74, reach: { legN: [-12, 63.6], legF: [22, 47] } }),
+      s({ torso: 170, head: 174, armN: [0, 80], armF: [0, 80], legN: [54, -52], legF: [28, -12], footN: 66, reach: { legF: [5, 55.3] } }),
+    ],
+  },
+  elliptical: {
+    fix: "hip",
+    ground: { joint: "hip", y: 95, center: true },
+    props: [{ t: "elliptical" }],
+    dur: 1.8,
+    pause: 0,
+    frames: [0, 90, 180, 270].map((a) => {
+      const k = Math.sin((a * Math.PI) / 180);
+      return s({
+        torso: 176, armN: [18 - 22 * k, 78 - 14 * k], armF: [18 + 22 * k, 78 + 14 * k], legN: [20, -8], legF: [20, -8],
+        reach: { legN: glide(a), legF: glide(a + 180) },
+      });
+    }),
+  },
+  bike_outdoor: {
+    fix: "hip",
+    ground: { joint: "hip", y: 98, center: true },
+    props: [{ t: "bicycle" }],
+    dur: 1.5,
+    pause: 0,
+    frames: [0, 90, 180, 270].map((a) => ({
+      torso: 150, head: 162, ...arms([60, 74], 2), legN: [70, -10], legF: [70, -10],
+      reach: { legN: pedal(a), legF: pedal(a + 180) },
+    })),
   },
   // ---------------- ГАРМКУНӢ ВА КАШИШ (қадамҳои тренировка) ----------------
   wu_march: {

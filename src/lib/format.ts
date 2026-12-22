@@ -8,3 +8,6 @@ export function dec(n: number, digits = 1): string {
 export function decFixed(n: number, digits = 1): string {
   return n.toFixed(digits).replace(".", ",");
 }
+
+/** «2026-12-22» → «22.12.2026» */
+export const dmy = (iso: string): string => iso.slice(0, 10).split("-").reverse().join(".");

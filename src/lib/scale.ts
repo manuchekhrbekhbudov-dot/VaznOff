@@ -33,3 +33,12 @@ export function scaleMarks(ticks: readonly Tick[], gap = 15): Tick[] {
   }
   return [ticks[0], ...inner, ticks[ticks.length - 1]];
 }
+
+/** Шкалаи вақт (таймерҳо): то 2 дақиқа ҳар 5 сония, то 10 дақиқа ҳар 30 сония, баъд ҳар дақиқа. kg — сонияҳои боқимонда. */
+export function timeTicks(total: number): Tick[] {
+  const [step, big] = total <= 120 ? [5, 3] : total <= 600 ? [30, 2] : [60, 5];
+  const out: Tick[] = [{ kg: total, at: 0, major: true }];
+  for (let n = Math.ceil(total / step) - 1; n > 0; n--) out.push({ kg: n * step, at: ((total - n * step) / total) * 100, major: n % big === 0 });
+  out.push({ kg: 0, at: 100, major: true });
+  return out;
+}
