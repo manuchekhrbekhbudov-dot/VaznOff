@@ -2,68 +2,68 @@
 
 Санаи тафтиш: 22.12.2026. Ҷадвал ҳолати **пеш аз ислоҳ**-ро нишон медиҳад: рақами он вақт, рақами дуруст, манбаъ ва қарор.
 
-**Чӣ тавр санҷида шуд.** Ҳар хӯроки оддӣ бо ду нусхаи расмии USDA муқоиса шуд: Standard Reference 28 (2015) ва SR Legacy (2018, нусхаи охирин). Сомонаи fdc.nal.usda.gov аз муҳити кор баста аст, бинобар ин нусхаи зеркашидашудаи ҳамон маълумот истифода шуд; рақами NDB дар ҳар сатр ҳаст, то худатон санҷида тавонед. MET аз «2024 Adult Compendium of Physical Activities» гирифта шуд.
+**Чӣ тавр санҷида шуд.** Ҳар хӯроки оддӣ бо ду нусхаи расмии USDA муқоиса шуд: Standard Reference 28 (2015) ва SR Legacy (2018, нусхаи охирин). Баъд ҳамаи 64 маҳсулот бо файли расмии SR Legacy аз fdc.nal.usda.gov дубора муқоиса шуд: ҳамаи рақамҳо баробаранд (мавиз ва панири намакин аз нусхаи нав гирифта шуданд). Пайванди ҳар сатр саҳифаи худи маҳсулот дар FoodData Central аст. MET-и ҳамаи машқҳо дар pacompendium.com санҷида шуд: рамз ва рақам баробаранд.
 
 ## 1. Хӯрокҳои оддӣ (барои 100 г: ккал / сафеда / чарб / карбогидрат)
 
 | Ном | Рақами ҳозира | Рақами дуруст | Манбаъ | Қарор |
 |---|---|---|---|---|
-| Биринҷ (хом) | 365 / 7,1 / 0,7 / 80 | 365 / 7,1 / 0,7 / 80 | [USDA SR Legacy, NDB 20444](https://fdc.nal.usda.gov/food-search/?query=rice+white+long-grain+regular+raw+unenriched&type=SR+Legacy) | мемонад |
-| Биринҷи пухта | 130 / 2,7 / 0,3 / 28,2 | 130 / 2,7 / 0,3 / 28,2 | [USDA SR Legacy, NDB 20445](https://fdc.nal.usda.gov/food-search/?query=rice+white+long-grain+regular+unenriched+cooked+without+salt&type=SR+Legacy) | мемонад |
-| Овёс (хом) | 389 / 16,9 / 6,9 / 66,3 | 389 / 16,9 / 6,9 / 66,3 | [USDA SR Legacy, NDB 20038](https://fdc.nal.usda.gov/food-search/?query=oats&type=SR+Legacy) | мемонад |
-| Гречкаи пухта | 92 / 3,4 / 0,6 / 19,9 | 92 / 3,4 / 0,6 / 19,9 | [USDA SR Legacy, NDB 20010](https://fdc.nal.usda.gov/food-search/?query=buckwheat+groats+roasted+cooked&type=SR+Legacy) | мемонад |
-| Булгури пухта | 83 / 3,1 / 0,2 / 18,6 | 83 / 3,1 / 0,2 / 18,6 | [USDA SR Legacy, NDB 20013](https://fdc.nal.usda.gov/food-search/?query=bulgur+cooked&type=SR+Legacy) | мемонад |
-| Макарони пухта | 158 / 5,8 / 0,9 / 30,9 | 158 / 5,8 / 0,9 / 30,9 | [USDA SR Legacy, NDB 20121](https://fdc.nal.usda.gov/food-search/?query=pasta+cooked+enriched+without+added+salt&type=SR+Legacy) | мемонад |
-| Орди гандум | 364 / 10,3 / 1 / 76,3 | 364 / 10,3 / 1 / 76,3 | [USDA SR Legacy, NDB 20081](https://fdc.nal.usda.gov/food-search/?query=wheat+flour+white+all-purpose+enriched+bleached&type=SR+Legacy) | мемонад |
-| Гӯшти гови камчарб (хом) | 176 / 20 / 10 / 0 | 176 / 20 / 10 / 0 | [USDA SR Legacy, NDB 23562](https://fdc.nal.usda.gov/food-search/?query=beef+ground+90%25+lean+meat+%2F+10%25+fat+raw&type=SR+Legacy) | мемонад |
-| Гӯшти гов (хом) | 254 / 17,2 / 20 / 0 | 254 / 17,2 / 20 / 0 | [USDA SR Legacy, NDB 23572](https://fdc.nal.usda.gov/food-search/?query=beef+ground+80%25+lean+meat+%2F+20%25+fat+raw&type=SR+Legacy) | мемонад |
-| Гӯшти гӯсфанд (хом) | 282 / 16,6 / 23,4 / 0 | 282 / 16,6 / 23,4 / 0 | [USDA SR Legacy, NDB 17224](https://fdc.nal.usda.gov/food-search/?query=lamb+ground+raw&type=SR+Legacy) | мемонад |
-| Синаи мурғ (хом) | 120 / 22,5 / 2,6 / 0 | 120 / 22,5 / 2,6 / 0 | [USDA SR Legacy, NDB 5062](https://fdc.nal.usda.gov/food-search/?query=chicken+broiler+or+fryers+breast+skinless+boneless+meat+only&type=SR+Legacy) | мемонад |
-| Синаи мурғи пухта | 165 / 31 / 3,6 / 0 | 165 / 31 / 3,6 / 0 | [USDA SR Legacy, NDB 5064](https://fdc.nal.usda.gov/food-search/?query=chicken+broilers+or+fryers+breast+meat+only+cooked+roasted&type=SR+Legacy) | мемонад |
-| Тунеци консервӣ (дар об) | 116 / 25,5 / 0,8 / 0 | 116 / 25,5 / 0,8 / 0 | [USDA SR Legacy, NDB 15184](https://fdc.nal.usda.gov/food-search/?query=fish+tuna+light+canned+in+water+without+salt+drained+solids&type=SR+Legacy) | мемонад |
-| Моҳии карп (пухта) | 162 / 22,9 / 7,2 / 0 | 162 / 22,9 / 7,2 / 0 | [USDA SR Legacy, NDB 15009](https://fdc.nal.usda.gov/food-search/?query=fish+carp+cooked+dry+heat&type=SR+Legacy) | мемонад |
-| Тухми мурғ (хом) | 143 / 12,6 / 9,5 / 0,7 | 143 / 12,6 / 9,5 / 0,7 | [USDA SR Legacy, NDB 1123](https://fdc.nal.usda.gov/food-search/?query=egg+whole+raw+fresh&type=SR+Legacy) | мемонад |
-| Тухми пухта | 155 / 12,6 / 10,6 / 1,1 | 155 / 12,6 / 10,6 / 1,1 | [USDA SR Legacy, NDB 1129](https://fdc.nal.usda.gov/food-search/?query=egg+whole+cooked+hard-boiled&type=SR+Legacy) | мемонад |
-| Шири гов (3,2%) | 61 / 3,2 / 3,3 / 4,8 | 61 / 3,2 / 3,3 / 4,8 | [USDA SR Legacy, NDB 1077](https://fdc.nal.usda.gov/food-search/?query=milk+whole+3.25%25+milkfat+with+added+vitamin+d&type=SR+Legacy) | мемонад |
-| Шири камравған (1%) | 42 / 3,4 / 1 / 5 | 42 / 3,4 / 1 / 5 | [USDA SR Legacy, NDB 1082](https://fdc.nal.usda.gov/food-search/?query=milk+lowfat+fluid+1%25+milkfat+with+added+vitamin+a+and+vitami&type=SR+Legacy) | мемонад |
-| Ҷурғот | 61 / 3,5 / 3,3 / 4,7 | 61 / 3,5 / 3,3 / 4,7 | [USDA SR Legacy, NDB 1116](https://fdc.nal.usda.gov/food-search/?query=yogurt+plain+whole+milk+8+grams+protein+per+8+ounce&type=SR+Legacy) | мемонад |
-| Чакка | 97 / 9 / 5 / 4 | 97 / 9 / 5 / 4 | [USDA SR Legacy, NDB 1293](https://fdc.nal.usda.gov/food-search/?query=yogurt+greek+plain+whole+milk&type=SR+Legacy); наздиктарин маҳсулот: Greek yogurt | мемонад |
-| Кефир (камравған) | 41 / 3,8 / 0,9 / 4,5 | **43 / 3,8 / 1 / 4,8** | [USDA SR Legacy, NDB 1289](https://fdc.nal.usda.gov/food-search/?query=kefir+lowfat+plain+lifeway&type=SR+Legacy) | **ислоҳ** |
-| Творог (2%) | 81 / 10,5 / 2,3 / 4,8 | 81 / 10,5 / 2,3 / 4,8 | [USDA SR Legacy, NDB 1015](https://fdc.nal.usda.gov/food-search/?query=cheese+cottage+lowfat+2%25+milkfat&type=SR+Legacy) | мемонад |
-| Панири намакин (брынза) | 264 / 14,2 / 21,3 / 3,9 | **265 / 14,2 / 21,5 / 3,9** | [USDA SR Legacy, NDB 1019](https://fdc.nal.usda.gov/food-search/?query=cheese+feta&type=SR+Legacy); наздиктарин: feta | **ислоҳ** |
-| Равғани маска | 717 / 0,9 / 81,1 / 0,1 | 717 / 0,9 / 81,1 / 0,1 | [USDA SR Legacy, NDB 1001](https://fdc.nal.usda.gov/food-search/?query=butter+salted&type=SR+Legacy) | мемонад |
+| Биринҷ (хом) | 365 / 7,1 / 0,7 / 80 | 365 / 7,1 / 0,7 / 80 | [USDA SR Legacy, NDB 20444](https://fdc.nal.usda.gov/food-details/169756/nutrients) | мемонад |
+| Биринҷи пухта | 130 / 2,7 / 0,3 / 28,2 | 130 / 2,7 / 0,3 / 28,2 | [USDA SR Legacy, NDB 20445](https://fdc.nal.usda.gov/food-details/169757/nutrients) | мемонад |
+| Овёс (хом) | 389 / 16,9 / 6,9 / 66,3 | 389 / 16,9 / 6,9 / 66,3 | [USDA SR Legacy, NDB 20038](https://fdc.nal.usda.gov/food-details/169705/nutrients) | мемонад |
+| Гречкаи пухта | 92 / 3,4 / 0,6 / 19,9 | 92 / 3,4 / 0,6 / 19,9 | [USDA SR Legacy, NDB 20010](https://fdc.nal.usda.gov/food-details/170686/nutrients) | мемонад |
+| Булгури пухта | 83 / 3,1 / 0,2 / 18,6 | 83 / 3,1 / 0,2 / 18,6 | [USDA SR Legacy, NDB 20013](https://fdc.nal.usda.gov/food-details/170287/nutrients) | мемонад |
+| Макарони пухта | 158 / 5,8 / 0,9 / 30,9 | 158 / 5,8 / 0,9 / 30,9 | [USDA SR Legacy, NDB 20121](https://fdc.nal.usda.gov/food-details/169737/nutrients) | мемонад |
+| Орди гандум | 364 / 10,3 / 1 / 76,3 | 364 / 10,3 / 1 / 76,3 | [USDA SR Legacy, NDB 20081](https://fdc.nal.usda.gov/food-details/168894/nutrients) | мемонад |
+| Гӯшти гови камчарб (хом) | 176 / 20 / 10 / 0 | 176 / 20 / 10 / 0 | [USDA SR Legacy, NDB 23562](https://fdc.nal.usda.gov/food-details/174030/nutrients) | мемонад |
+| Гӯшти гов (хом) | 254 / 17,2 / 20 / 0 | 254 / 17,2 / 20 / 0 | [USDA SR Legacy, NDB 23572](https://fdc.nal.usda.gov/food-details/174036/nutrients) | мемонад |
+| Гӯшти гӯсфанд (хом) | 282 / 16,6 / 23,4 / 0 | 282 / 16,6 / 23,4 / 0 | [USDA SR Legacy, NDB 17224](https://fdc.nal.usda.gov/food-details/174370/nutrients) | мемонад |
+| Синаи мурғ (хом) | 120 / 22,5 / 2,6 / 0 | 120 / 22,5 / 2,6 / 0 | [USDA SR Legacy, NDB 5062](https://fdc.nal.usda.gov/food-details/171077/nutrients) | мемонад |
+| Синаи мурғи пухта | 165 / 31 / 3,6 / 0 | 165 / 31 / 3,6 / 0 | [USDA SR Legacy, NDB 5064](https://fdc.nal.usda.gov/food-details/171477/nutrients) | мемонад |
+| Тунеци консервӣ (дар об) | 116 / 25,5 / 0,8 / 0 | 116 / 25,5 / 0,8 / 0 | [USDA SR Legacy, NDB 15184](https://fdc.nal.usda.gov/food-details/171986/nutrients) | мемонад |
+| Моҳии карп (пухта) | 162 / 22,9 / 7,2 / 0 | 162 / 22,9 / 7,2 / 0 | [USDA SR Legacy, NDB 15009](https://fdc.nal.usda.gov/food-details/174185/nutrients) | мемонад |
+| Тухми мурғ (хом) | 143 / 12,6 / 9,5 / 0,7 | 143 / 12,6 / 9,5 / 0,7 | [USDA SR Legacy, NDB 1123](https://fdc.nal.usda.gov/food-details/171287/nutrients) | мемонад |
+| Тухми пухта | 155 / 12,6 / 10,6 / 1,1 | 155 / 12,6 / 10,6 / 1,1 | [USDA SR Legacy, NDB 1129](https://fdc.nal.usda.gov/food-details/173424/nutrients) | мемонад |
+| Шири гов (3,2%) | 61 / 3,2 / 3,3 / 4,8 | 61 / 3,2 / 3,3 / 4,8 | [USDA SR Legacy, NDB 1077](https://fdc.nal.usda.gov/food-details/171265/nutrients) | мемонад |
+| Шири камравған (1%) | 42 / 3,4 / 1 / 5 | 42 / 3,4 / 1 / 5 | [USDA SR Legacy, NDB 1082](https://fdc.nal.usda.gov/food-details/170872/nutrients) | мемонад |
+| Ҷурғот | 61 / 3,5 / 3,3 / 4,7 | 61 / 3,5 / 3,3 / 4,7 | [USDA SR Legacy, NDB 1116](https://fdc.nal.usda.gov/food-details/171284/nutrients) | мемонад |
+| Чакка | 97 / 9 / 5 / 4 | 97 / 9 / 5 / 4 | [USDA SR Legacy, NDB 1293](https://fdc.nal.usda.gov/food-details/171304/nutrients); наздиктарин маҳсулот: Greek yogurt | мемонад |
+| Кефир (камравған) | 41 / 3,8 / 0,9 / 4,5 | **43 / 3,8 / 1 / 4,8** | [USDA SR Legacy, NDB 1289](https://fdc.nal.usda.gov/food-details/170904/nutrients) | **ислоҳ** |
+| Творог (2%) | 81 / 10,5 / 2,3 / 4,8 | 81 / 10,5 / 2,3 / 4,8 | [USDA SR Legacy, NDB 1015](https://fdc.nal.usda.gov/food-details/172182/nutrients) | мемонад |
+| Панири намакин (брынза) | 264 / 14,2 / 21,3 / 3,9 | **265 / 14,2 / 21,5 / 3,9** | [USDA SR Legacy, NDB 1019](https://fdc.nal.usda.gov/food-details/173420/nutrients); наздиктарин: feta | **ислоҳ** |
+| Равғани маска | 717 / 0,9 / 81,1 / 0,1 | 717 / 0,9 / 81,1 / 0,1 | [USDA SR Legacy, NDB 1001](https://fdc.nal.usda.gov/food-details/173410/nutrients) | мемонад |
 | Қурут | нест | нест | манбаи боэътимод ёфт нашуд | **нест мешавад**: verified=false, ба корбар нишон дода намешавад |
-| Нахӯд (хушк) | 378 / 20,5 / 6 / 63 | 378 / 20,5 / 6 / 63 | [USDA SR Legacy, NDB 16056](https://fdc.nal.usda.gov/food-search/?query=chickpeas+%28garbanzo+beans+bengal+gram%29+mature+seeds+raw&type=SR+Legacy) | мемонад |
-| Нахӯди пухта | 164 / 8,9 / 2,6 / 27,4 | 164 / 8,9 / 2,6 / 27,4 | [USDA SR Legacy, NDB 16057](https://fdc.nal.usda.gov/food-search/?query=chickpeas+%28garbanzo+beans+bengal+gram%29+mature+seeds+cooked+b&type=SR+Legacy) | мемонад |
-| Наски пухта | 116 / 9 / 0,4 / 20,1 | 116 / 9 / 0,4 / 20,1 | [USDA SR Legacy, NDB 16070](https://fdc.nal.usda.gov/food-search/?query=lentils+mature+seeds+cooked+boiled+without+salt&type=SR+Legacy) | мемонад |
-| Мош (хушк) | 347 / 23,9 / 1,2 / 62,6 | 347 / 23,9 / 1,2 / 62,6 | [USDA SR Legacy, NDB 16080](https://fdc.nal.usda.gov/food-search/?query=mung+beans+mature+seeds+raw&type=SR+Legacy) | мемонад |
-| Картошка (хом) | 77 / 2 / 0,1 / 17,5 | 77 / 2 / 0,1 / 17,5 | [USDA SR Legacy, NDB 11352](https://fdc.nal.usda.gov/food-search/?query=potatoes+flesh+and+skin+raw&type=SR+Legacy) | мемонад |
-| Картошкаи судак | 87 / 1,9 / 0,1 / 20,1 | 87 / 1,9 / 0,1 / 20,1 | [USDA SR Legacy, NDB 11365](https://fdc.nal.usda.gov/food-search/?query=potatoes+boiled+cooked+in+skin+flesh+without+salt&type=SR+Legacy) | мемонад |
-| Пиёз | 40 / 1,1 / 0,1 / 9,3 | 40 / 1,1 / 0,1 / 9,3 | [USDA SR Legacy, NDB 11282](https://fdc.nal.usda.gov/food-search/?query=onions+raw&type=SR+Legacy) | мемонад |
-| Сабзӣ | 41 / 0,9 / 0,2 / 9,6 | 41 / 0,9 / 0,2 / 9,6 | [USDA SR Legacy, NDB 11124](https://fdc.nal.usda.gov/food-search/?query=carrots+raw&type=SR+Legacy) | мемонад |
-| Помидор | 18 / 0,9 / 0,2 / 3,9 | 18 / 0,9 / 0,2 / 3,9 | [USDA SR Legacy, NDB 11529](https://fdc.nal.usda.gov/food-search/?query=tomatoes+red+ripe+raw+year+round+average&type=SR+Legacy) | мемонад |
-| Бодиринг | 15 / 0,7 / 0,1 / 3,6 | 15 / 0,7 / 0,1 / 3,6 | [USDA SR Legacy, NDB 11205](https://fdc.nal.usda.gov/food-search/?query=cucumber+with+peel+raw&type=SR+Legacy) | мемонад |
-| Карам | 25 / 1,3 / 0,1 / 5,8 | 25 / 1,3 / 0,1 / 5,8 | [USDA SR Legacy, NDB 11109](https://fdc.nal.usda.gov/food-search/?query=cabbage+raw&type=SR+Legacy) | мемонад |
-| Қаламфури булғорӣ | 31 / 1 / 0,3 / 6 | **26 / 1 / 0,3 / 6** | [USDA SR Legacy, NDB 11821](https://fdc.nal.usda.gov/food-search/?query=peppers+sweet+red+raw&type=SR+Legacy) | **ислоҳ** |
-| Каду | 26 / 1 / 0,1 / 6,5 | 26 / 1 / 0,1 / 6,5 | [USDA SR Legacy, NDB 11422](https://fdc.nal.usda.gov/food-search/?query=pumpkin+raw&type=SR+Legacy) | мемонад |
-| Кабудӣ (кашнич, шибит) | 23 / 2,1 / 0,5 / 3,7 | 23 / 2,1 / 0,5 / 3,7 | [USDA SR Legacy, NDB 11165](https://fdc.nal.usda.gov/food-search/?query=coriander+%28cilantro%29+leaves+raw&type=SR+Legacy) | мемонад |
-| Себ | 52 / 0,3 / 0,2 / 13,8 | 52 / 0,3 / 0,2 / 13,8 | [USDA SR Legacy, NDB 9003](https://fdc.nal.usda.gov/food-search/?query=apples+raw+with+skin&type=SR+Legacy) | мемонад |
-| Банан | 89 / 1,1 / 0,3 / 22,8 | 89 / 1,1 / 0,3 / 22,8 | [USDA SR Legacy, NDB 9040](https://fdc.nal.usda.gov/food-search/?query=bananas+raw&type=SR+Legacy) | мемонад |
-| Ангур | 69 / 0,7 / 0,2 / 18,1 | 69 / 0,7 / 0,2 / 18,1 | [USDA SR Legacy, NDB 9132](https://fdc.nal.usda.gov/food-search/?query=grapes+red+or+green+%28european+type+such+as+thompson+seedless&type=SR+Legacy) | мемонад |
-| Тарбуз | 30 / 0,6 / 0,2 / 7,6 | 30 / 0,6 / 0,2 / 7,6 | [USDA SR Legacy, NDB 9326](https://fdc.nal.usda.gov/food-search/?query=watermelon+raw&type=SR+Legacy) | мемонад |
-| Харбуза | 36 / 0,5 / 0,1 / 9,1 | 36 / 0,5 / 0,1 / 9,1 | [USDA SR Legacy, NDB 9184](https://fdc.nal.usda.gov/food-search/?query=melons+honeydew+raw&type=SR+Legacy); наздиктарин: honeydew | мемонад |
-| Зардолу | 48 / 1,4 / 0,4 / 11,1 | 48 / 1,4 / 0,4 / 11,1 | [USDA SR Legacy, NDB 9021](https://fdc.nal.usda.gov/food-search/?query=apricots+raw&type=SR+Legacy) | мемонад |
-| Қайсӣ (зардолуи хушк) | 241 / 3,4 / 0,5 / 62,6 | 241 / 3,4 / 0,5 / 62,6 | [USDA SR Legacy, NDB 9032](https://fdc.nal.usda.gov/food-search/?query=apricots+dried+sulfured+uncooked&type=SR+Legacy) | мемонад |
-| Анор | 83 / 1,7 / 1,2 / 18,7 | 83 / 1,7 / 1,2 / 18,7 | [USDA SR Legacy, NDB 9286](https://fdc.nal.usda.gov/food-search/?query=pomegranates+raw&type=SR+Legacy) | мемонад |
-| Афлесун | 47 / 0,9 / 0,1 / 11,8 | 47 / 0,9 / 0,1 / 11,8 | [USDA SR Legacy, NDB 9200](https://fdc.nal.usda.gov/food-search/?query=oranges+raw+all+commercial+varieties&type=SR+Legacy) | мемонад |
-| Мавиз | 299 / 3,1 / 0,5 / 79,2 | **299 / 3,3 / 0,3 / 79,3** | [USDA SR Legacy, NDB 9298](https://fdc.nal.usda.gov/food-search/?query=raisins+seedless&type=SR+Legacy) | **ислоҳ** |
-| Чормағз | 654 / 15,2 / 65,2 / 13,7 | 654 / 15,2 / 65,2 / 13,7 | [USDA SR Legacy, NDB 12155](https://fdc.nal.usda.gov/food-search/?query=nuts+walnuts+english&type=SR+Legacy) | мемонад |
-| Бодом | 579 / 21,2 / 49,9 / 21,6 | 579 / 21,2 / 49,9 / 21,6 | [USDA SR Legacy, NDB 12061](https://fdc.nal.usda.gov/food-search/?query=nuts+almonds&type=SR+Legacy) | мемонад |
-| Равғани растанӣ | 884 / 0 / 100 / 0 | 884 / 0 / 100 / 0 | [USDA SR Legacy, NDB 4044](https://fdc.nal.usda.gov/food-search/?query=oil+soybean+salad+or+cooking&type=SR+Legacy) | мемонад |
-| Шакар | 387 / 0 / 0 / 100 | 387 / 0 / 0 / 100 | [USDA SR Legacy, NDB 19335](https://fdc.nal.usda.gov/food-search/?query=sugars+granulated&type=SR+Legacy) | мемонад |
-| Асал | 304 / 0,3 / 0 / 82,4 | 304 / 0,3 / 0 / 82,4 | [USDA SR Legacy, NDB 19296](https://fdc.nal.usda.gov/food-search/?query=honey&type=SR+Legacy) | мемонад |
-| Чойи кабуд (бе шакар) | 1 / 0,2 / 0 / 0 | 1 / 0,2 / 0 / 0 | [USDA SR Legacy, NDB 14278](https://fdc.nal.usda.gov/food-search/?query=beverages+tea+green+brewed+regular&type=SR+Legacy) | мемонад |
-| Об | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | [USDA SR Legacy, NDB 14411](https://fdc.nal.usda.gov/food-search/?query=beverages+water+tap+drinking&type=SR+Legacy) | мемонад |
+| Нахӯд (хушк) | 378 / 20,5 / 6 / 63 | 378 / 20,5 / 6 / 63 | [USDA SR Legacy, NDB 16056](https://fdc.nal.usda.gov/food-details/173756/nutrients) | мемонад |
+| Нахӯди пухта | 164 / 8,9 / 2,6 / 27,4 | 164 / 8,9 / 2,6 / 27,4 | [USDA SR Legacy, NDB 16057](https://fdc.nal.usda.gov/food-details/173757/nutrients) | мемонад |
+| Наски пухта | 116 / 9 / 0,4 / 20,1 | 116 / 9 / 0,4 / 20,1 | [USDA SR Legacy, NDB 16070](https://fdc.nal.usda.gov/food-details/172421/nutrients) | мемонад |
+| Мош (хушк) | 347 / 23,9 / 1,2 / 62,6 | 347 / 23,9 / 1,2 / 62,6 | [USDA SR Legacy, NDB 16080](https://fdc.nal.usda.gov/food-details/174256/nutrients) | мемонад |
+| Картошка (хом) | 77 / 2 / 0,1 / 17,5 | 77 / 2 / 0,1 / 17,5 | [USDA SR Legacy, NDB 11352](https://fdc.nal.usda.gov/food-details/170026/nutrients) | мемонад |
+| Картошкаи судак | 87 / 1,9 / 0,1 / 20,1 | 87 / 1,9 / 0,1 / 20,1 | [USDA SR Legacy, NDB 11365](https://fdc.nal.usda.gov/food-details/170438/nutrients) | мемонад |
+| Пиёз | 40 / 1,1 / 0,1 / 9,3 | 40 / 1,1 / 0,1 / 9,3 | [USDA SR Legacy, NDB 11282](https://fdc.nal.usda.gov/food-details/170000/nutrients) | мемонад |
+| Сабзӣ | 41 / 0,9 / 0,2 / 9,6 | 41 / 0,9 / 0,2 / 9,6 | [USDA SR Legacy, NDB 11124](https://fdc.nal.usda.gov/food-details/170393/nutrients) | мемонад |
+| Помидор | 18 / 0,9 / 0,2 / 3,9 | 18 / 0,9 / 0,2 / 3,9 | [USDA SR Legacy, NDB 11529](https://fdc.nal.usda.gov/food-details/170457/nutrients) | мемонад |
+| Бодиринг | 15 / 0,7 / 0,1 / 3,6 | 15 / 0,7 / 0,1 / 3,6 | [USDA SR Legacy, NDB 11205](https://fdc.nal.usda.gov/food-details/168409/nutrients) | мемонад |
+| Карам | 25 / 1,3 / 0,1 / 5,8 | 25 / 1,3 / 0,1 / 5,8 | [USDA SR Legacy, NDB 11109](https://fdc.nal.usda.gov/food-details/169975/nutrients) | мемонад |
+| Қаламфури булғорӣ | 31 / 1 / 0,3 / 6 | **26 / 1 / 0,3 / 6** | [USDA SR Legacy, NDB 11821](https://fdc.nal.usda.gov/food-details/170108/nutrients) | **ислоҳ** |
+| Каду | 26 / 1 / 0,1 / 6,5 | 26 / 1 / 0,1 / 6,5 | [USDA SR Legacy, NDB 11422](https://fdc.nal.usda.gov/food-details/168448/nutrients) | мемонад |
+| Кабудӣ (кашнич, шибит) | 23 / 2,1 / 0,5 / 3,7 | 23 / 2,1 / 0,5 / 3,7 | [USDA SR Legacy, NDB 11165](https://fdc.nal.usda.gov/food-details/169997/nutrients) | мемонад |
+| Себ | 52 / 0,3 / 0,2 / 13,8 | 52 / 0,3 / 0,2 / 13,8 | [USDA SR Legacy, NDB 9003](https://fdc.nal.usda.gov/food-details/171688/nutrients) | мемонад |
+| Банан | 89 / 1,1 / 0,3 / 22,8 | 89 / 1,1 / 0,3 / 22,8 | [USDA SR Legacy, NDB 9040](https://fdc.nal.usda.gov/food-details/173944/nutrients) | мемонад |
+| Ангур | 69 / 0,7 / 0,2 / 18,1 | 69 / 0,7 / 0,2 / 18,1 | [USDA SR Legacy, NDB 9132](https://fdc.nal.usda.gov/food-details/174683/nutrients) | мемонад |
+| Тарбуз | 30 / 0,6 / 0,2 / 7,6 | 30 / 0,6 / 0,2 / 7,6 | [USDA SR Legacy, NDB 9326](https://fdc.nal.usda.gov/food-details/167765/nutrients) | мемонад |
+| Харбуза | 36 / 0,5 / 0,1 / 9,1 | 36 / 0,5 / 0,1 / 9,1 | [USDA SR Legacy, NDB 9184](https://fdc.nal.usda.gov/food-details/169911/nutrients); наздиктарин: honeydew | мемонад |
+| Зардолу | 48 / 1,4 / 0,4 / 11,1 | 48 / 1,4 / 0,4 / 11,1 | [USDA SR Legacy, NDB 9021](https://fdc.nal.usda.gov/food-details/171697/nutrients) | мемонад |
+| Қайсӣ (зардолуи хушк) | 241 / 3,4 / 0,5 / 62,6 | 241 / 3,4 / 0,5 / 62,6 | [USDA SR Legacy, NDB 9032](https://fdc.nal.usda.gov/food-details/173941/nutrients) | мемонад |
+| Анор | 83 / 1,7 / 1,2 / 18,7 | 83 / 1,7 / 1,2 / 18,7 | [USDA SR Legacy, NDB 9286](https://fdc.nal.usda.gov/food-details/169134/nutrients) | мемонад |
+| Афлесун | 47 / 0,9 / 0,1 / 11,8 | 47 / 0,9 / 0,1 / 11,8 | [USDA SR Legacy, NDB 9200](https://fdc.nal.usda.gov/food-details/169097/nutrients) | мемонад |
+| Мавиз | 299 / 3,1 / 0,5 / 79,2 | **299 / 3,3 / 0,3 / 79,3** | [USDA SR Legacy, NDB 9298](https://fdc.nal.usda.gov/food-details/168165/nutrients) | **ислоҳ** |
+| Чормағз | 654 / 15,2 / 65,2 / 13,7 | 654 / 15,2 / 65,2 / 13,7 | [USDA SR Legacy, NDB 12155](https://fdc.nal.usda.gov/food-details/170187/nutrients) | мемонад |
+| Бодом | 579 / 21,2 / 49,9 / 21,6 | 579 / 21,2 / 49,9 / 21,6 | [USDA SR Legacy, NDB 12061](https://fdc.nal.usda.gov/food-details/170567/nutrients) | мемонад |
+| Равғани растанӣ | 884 / 0 / 100 / 0 | 884 / 0 / 100 / 0 | [USDA SR Legacy, NDB 4044](https://fdc.nal.usda.gov/food-details/171411/nutrients) | мемонад |
+| Шакар | 387 / 0 / 0 / 100 | 387 / 0 / 0 / 100 | [USDA SR Legacy, NDB 19335](https://fdc.nal.usda.gov/food-details/169655/nutrients) | мемонад |
+| Асал | 304 / 0,3 / 0 / 82,4 | 304 / 0,3 / 0 / 82,4 | [USDA SR Legacy, NDB 19296](https://fdc.nal.usda.gov/food-details/169640/nutrients) | мемонад |
+| Чойи кабуд (бе шакар) | 1 / 0,2 / 0 / 0 | 1 / 0,2 / 0 / 0 | [USDA SR Legacy, NDB 14278](https://fdc.nal.usda.gov/food-details/171917/nutrients) | мемонад |
+| Об | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | [USDA SR Legacy, NDB 14411](https://fdc.nal.usda.gov/food-details/173647/nutrients) | мемонад |
 
 **Ченаки қошуқ ислоҳ шуд** (калорияи 100 г дуруст буд, вале грамми як қошуқ не). USDA: 1 қошуқи калони равғани растанӣ 13,6 г, яъне 1 қошуқи хурд ≈ 4,5 г; 1 қошуқи калони маска 14,2 г, яъне 1 қошуқи хурд ≈ 5 г.
 
@@ -99,15 +99,15 @@
 
 | Ном | Ккал / сафеда / чарб / карбогидрат | Натрий, мг | Манбаъ |
 |---|---|---|---|
-| Овсянка (дар об пухта) | 71 / 2,5 / 1,5 / 12 | 4 | [USDA SR Legacy, NDB 8121](https://fdc.nal.usda.gov/food-search/?query=cereals+oats+regular+and+quick+unenriched+cooked+with+water&type=SR+Legacy) |
-| Овсянка (хушк) | 379 / 13,2 / 6,5 / 67,7 | 6 | [USDA SR Legacy, NDB 8120](https://fdc.nal.usda.gov/food-search/?query=cereals+oats+regular+and+quick+not+fortified+dry&type=SR+Legacy) |
-| Нони сиёҳ | 259 / 8,5 / 3,3 / 48,3 | 603 | [USDA SR Legacy, NDB 18060](https://fdc.nal.usda.gov/food-search/?query=bread+rye&type=SR+Legacy) |
-| Лӯбиёи судак | 127 / 8,7 / 0,5 / 22,8 | 2 | [USDA SR Legacy, NDB 16033](https://fdc.nal.usda.gov/food-search/?query=beans+kidney+red+mature+seeds+cooked+boiled+without+salt&type=SR+Legacy) |
-| Моши судак | 105 / 7 / 0,4 / 19,2 | 2 | [USDA SR Legacy, NDB 16081](https://fdc.nal.usda.gov/food-search/?query=mung+beans+mature+seeds+cooked+boiled+without+salt&type=SR+Legacy) |
-| Гӯшти гови бечарб (пухта) | 163 / 29,9 / 3,9 / 0 | 67 | [USDA SR Legacy, NDB 13418](https://fdc.nal.usda.gov/food-search/?query=beef+round+eye+of+round+roast+boneless+separable+lean+only+t&type=SR+Legacy) |
-| Минтай (пухта) | 87 / 19,4 / 1 / 0 | 166 | [USDA SR Legacy, NDB 15267](https://fdc.nal.usda.gov/food-search/?query=fish+pollock+alaska+cooked+%28not+previously+frozen%29&type=SR+Legacy) |
-| Творог (камчарб, бенамак) | 72 / 12,4 / 1 / 2,7 | 13 | [USDA SR Legacy, NDB 43352](https://fdc.nal.usda.gov/food-search/?query=cheese+cottage+lowfat+1%25+milkfat+no+sodium+added&type=SR+Legacy) |
-| Намак | 0 / 0 / 0 / 0 | 38758 | [USDA SR Legacy, NDB 2047](https://fdc.nal.usda.gov/food-search/?query=salt+table&type=SR+Legacy) |
+| Овсянка (дар об пухта) | 71 / 2,5 / 1,5 / 12 | 4 | [USDA SR Legacy, NDB 8121](https://fdc.nal.usda.gov/food-details/173905/nutrients) |
+| Овсянка (хушк) | 379 / 13,2 / 6,5 / 67,7 | 6 | [USDA SR Legacy, NDB 8120](https://fdc.nal.usda.gov/food-details/173904/nutrients) |
+| Нони сиёҳ | 259 / 8,5 / 3,3 / 48,3 | 603 | [USDA SR Legacy, NDB 18060](https://fdc.nal.usda.gov/food-details/172684/nutrients) |
+| Лӯбиёи судак | 127 / 8,7 / 0,5 / 22,8 | 2 | [USDA SR Legacy, NDB 16033](https://fdc.nal.usda.gov/food-details/175194/nutrients) |
+| Моши судак | 105 / 7 / 0,4 / 19,2 | 2 | [USDA SR Legacy, NDB 16081](https://fdc.nal.usda.gov/food-details/174257/nutrients) |
+| Гӯшти гови бечарб (пухта) | 163 / 29,9 / 3,9 / 0 | 67 | [USDA SR Legacy, NDB 13418](https://fdc.nal.usda.gov/food-details/170633/nutrients) |
+| Минтай (пухта) | 87 / 19,4 / 1 / 0 | 166 | [USDA SR Legacy, NDB 15267](https://fdc.nal.usda.gov/food-details/173726/nutrients) |
+| Творог (камчарб, бенамак) | 72 / 12,4 / 1 / 2,7 | 13 | [USDA SR Legacy, NDB 43352](https://fdc.nal.usda.gov/food-details/168114/nutrients) |
+| Намак | 0 / 0 / 0 / 0 | 38758 | [USDA SR Legacy, NDB 2047](https://fdc.nal.usda.gov/food-details/173468/nutrients) |
 
 ## 4. Машқҳо
 
