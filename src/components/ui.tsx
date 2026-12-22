@@ -1,6 +1,6 @@
 /** Компонентҳои оддии интерфейс: тугмаҳои калон ва майдонҳо барои телефон. */
 import { formatPhoneInput } from "@/lib/phone";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -85,8 +85,8 @@ export function PhoneInput({ invalid, onChange, ...props }: InputHTMLAttributes<
   );
 }
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cx("card p-5", className)}>{children}</section>;
+export function Card({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  return <section className={cx("card p-5", className)} style={style}>{children}</section>;
 }
 
 export function Alert({ tone = "info", title, children }: {

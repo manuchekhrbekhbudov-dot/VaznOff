@@ -5,9 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { getLibrary, loadTrainingState, todayPlan } from "@/lib/data/training";
 import { PAIN_LABEL, LEVEL_LABEL } from "@/lib/labels";
 import { STAGE_NAMES } from "@/lib/training/plan";
-import { Alert, Card } from "@/components/ui";
+import { Alert, buttonClass } from "@/components/ui";
 import { WorkoutView, type SubOption } from "./WorkoutView";
 import { StartButton } from "./StartButton";
+
+const SECTION_ICON: Record<string, string> = { warmup: "🔥", main: "💪", hiit: "⚡", cardio: "🏃", cooldown: "🧘" };
 
 export const metadata = { title: "Тренировкаи имрӯз" };
 
@@ -22,22 +24,28 @@ export default async function WorkoutPage() {
     return (
       <div className="space-y-4">
         <h1 className="text-2xl font-extrabold">Тренировкаи имрӯз</h1>
-        <Card className="space-y-2 text-center">
-          <p className="text-4xl" aria-hidden="true">🚶</p>
+        <section className="hero-brand rise-in space-y-3 p-6 text-center">
+          <span className="wk-trophy wk-float" aria-hidden="true">🚶</span>
           <p className="text-lg font-bold">{plan.message}</p>
-        </Card>
-        <Link href="/home" className="block text-center font-semibold text-brand-ink underline">Ба саҳифаи асосӣ</Link>
+        </section>
+        <Link href="/home" className={buttonClass("secondary")}>Ба саҳифаи асосӣ</Link>
       </div>
     );
   }
 
   const row = state.todayRow;
+  const exerciseCount = plan.sections.reduce((n, s) => n + s.items.length, 0);
   const header = (
-    <div className="space-y-1">
-      <p className="text-sm font-semibold text-brand-ink">
-        Марҳилаи {plan.stage} «{STAGE_NAMES[plan.stage]}» · {LEVEL_LABEL[plan.level]} · {plan.minutes} дақиқа
-      </p>
-      <h1 className="text-2xl font-extrabold">{plan.title}</h1>
+    <div className="space-y-3">
+      <section className="hero-brand rise-in p-5">
+        <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
+          <span className="chip-on-brand">Марҳилаи {plan.stage} «{STAGE_NAMES[plan.stage]}»</span>
+          <span className="chip-on-brand">{LEVEL_LABEL[plan.level]}</span>
+          <span className="chip-on-brand"><span aria-hidden="true">⏱</span> {plan.minutes} дақиқа</span>
+        </div>
+        <h1 className="mt-3 text-2xl font-extrabold leading-tight">{plan.title}</h1>
+        <p className="muted-on-brand mt-1 text-sm">{`${exerciseCount} машқ · ${plan.sections.length} қисм`}</p>
+      </section>
       {plan.light && <Alert tone="warn">Барномаи сабук: бе HIIT ва ҷаҳиш. Агар дард ҳис кунед, қатъ кунед.</Alert>}
       {plan.deload && <Alert tone="info">Ҳафтаи сабук: вазни гантел 20% камтар.</Alert>}
       {plan.fatigueCut && <Alert tone="info">Дафъаи гузашта хеле хаста шудед — имрӯз тренировка 20% кӯтоҳтар.</Alert>}
@@ -48,8 +56,12 @@ export default async function WorkoutPage() {
     return (
       <div className="space-y-4">
         {header}
-        <Alert tone="success" title="Тренировкаи имрӯз тамом шуд ✅">Офарин! Фардо ё рӯзи тренировкаи навбатӣ бармегардем.</Alert>
-        <Link href="/home" className="block text-center font-semibold text-brand-ink underline">Ба саҳифаи асосӣ</Link>
+        <section className="card rise-in space-y-2 p-6 text-center">
+          <span className="medal-pop inline-grid h-20 w-20 place-items-center rounded-full bg-brand-soft text-4xl ring-1 ring-brand-line" aria-hidden="true">🏆</span>
+          <p className="text-lg font-extrabold">Тренировкаи имрӯз тамом шуд ✅</p>
+          <p className="text-sm text-fg-muted">Офарин! Фардо ё рӯзи тренировкаи навбатӣ бармегардем.</p>
+        </section>
+        <Link href="/home" className={buttonClass("secondary")}>Ба саҳифаи асосӣ</Link>
       </div>
     );
   }
@@ -58,15 +70,20 @@ export default async function WorkoutPage() {
     return (
       <div className="space-y-4">
         {header}
-        <Card className="space-y-3">
+        <ol className="wk-timeline stagger space-y-3">
           {plan.sections.map((s) => (
-            <div key={s.key} className="border-b border-line pb-2 last:border-0">
-              <p className="font-bold">{s.title} · {s.minutes} дақиқа</p>
-              {s.items.length > 0 && <p className="text-sm text-fg-muted">{s.items.map((i) => i.name).join(", ")}</p>}
-            </div>
+            <li key={s.key} className="card flex gap-3 p-4">
+              <span className={`wk-sec-ico is-${s.key} relative z-[1]`} aria-hidden="true">{SECTION_ICON[s.key] ?? "•"}</span>
+              <div className="min-w-0 flex-1 self-center">
+                <p className="font-bold">{s.title} · {s.minutes} дақиқа</p>
+                {s.items.length > 0 && <p className="mt-0.5 text-sm text-fg-muted">{s.items.map((i) => i.name).join(", ")}</p>}
+              </div>
+            </li>
           ))}
-        </Card>
-        <StartButton />
+        </ol>
+        <div className="sticky bottom-24 z-10">
+          <StartButton icon="▶" />
+        </div>
       </div>
     );
   }
