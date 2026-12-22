@@ -99,6 +99,31 @@ describe("сабти ном", () => {
   });
 });
 
+describe("меҳмони бе вуруд ва функсияҳои база", () => {
+  const guest = createClient(URL, ANON, opts);
+  const closed: [string, Record<string, unknown>][] = [
+    ["list_trainers", {}], ["find_trainer_by_code", { p_code: "AAAAAA" }], ["pending_requests_for_me", {}],
+    ["find_group_by_code", { p_code: "AAAAAA" }], ["join_group", { p_code: "AAAAAA", p_show_in_rating: false }],
+    ["set_rating_visibility", { p_show: true }], ["group_leaderboard", { p_group: 1 }], ["recompute_recipe", { p_recipe: 1 }],
+    ["admin_overview", { p_days: 7 }], ["admin_last_activity", { p_ids: [] }], ["merge_gym", { p_from: 1, p_into: 2 }],
+    ["mark_missed_workouts", { p_day: "2026-12-01" }], ["cron_secret_ok", { p_secret: "x" }], ["cron_tick", {}],
+  ];
+
+  it.each(closed)("%s: иҷозат нест", async (fn, args) => {
+    const { data, error } = await guest.rpc(fn, args);
+    expect(data).toBeNull();
+    expect(error?.code).toBe("42501"); // permission denied for function
+  });
+
+  it("корбари воридшуда рӯйхати тренерҳоро мебинад, вале рақами таомро аз нав ҳисоб карда наметавонад", async () => {
+    const list = await client.rpc("list_trainers", {});
+    expect(list.error).toBeNull();
+    expect((list.data as { id: string }[]).some((t) => t.id === trainerId)).toBe(true);
+    expect(JSON.stringify(list.data)).not.toContain("+992"); // телефон дар рӯйхат нест
+    expect((await client.rpc("recompute_recipe", { p_recipe: 1 })).error?.code).toBe("42501");
+  });
+});
+
 describe("профилҳо", () => {
   it("корбари берун (anon) ҳеҷ профилро намебинад", async () => {
     const { data } = await createClient(URL, ANON, opts).from("profiles").select("id");
