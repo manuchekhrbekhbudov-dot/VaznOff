@@ -17,7 +17,7 @@ import {
 } from "@/components/icons";
 import { LEVEL_LABEL, LOCATION_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, formatISODateTj, givenName } from "@/lib/labels";
 import { hourNow, round1 } from "@/lib/health";
-import { dec } from "@/lib/format";
+import { dec, noEmoji } from "@/lib/format";
 import type { DayMenu, Meal, MenuMeal } from "@/lib/nutrition";
 import { MAIN_MEALS, nextStep, type MainMeal, type NextStep } from "@/lib/today";
 import { STAGE_NAMES, STAGE_WEEKS, isoDow, weekKinds, type DayKind, type DayPlan } from "@/lib/training/plan";
@@ -56,7 +56,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
     workout: medical || plan.kind === "rest" ? "none" : row?.status === "done" ? "done" : row?.started_at ? "started" : "planned",
     weighDue, hour: hourNow(), logged, menu: !!day?.meals.some((m) => m.meal !== "snack" && m.kcal > 0),
   });
-  const list = notes ?? [];
+  const list = (notes ?? []).map((n) => ({ id: n.id, title: noEmoji(n.title), body: noEmoji(n.body ?? "") }));
 
   return (
     <div className="space-y-4">
@@ -299,7 +299,7 @@ function Goal({ p }: { p: ClientProfile }) {
 
 function More({ group, telegram }: { group: string | null; telegram: boolean }) {
   const rows = [
-    { href: "/group", icon: IconUsers, title: group ? `Гурӯҳи ${group}` : "Гурӯҳ ва рейтинг", text: group ? "Рейтингро бинед" : "Рамзи гурӯҳро аз тренер гиред ва ҳамроҳ шавед" },
+    { href: "/group", icon: IconUsers, title: group ?? "Гурӯҳ ва рейтинг", text: group ? "Рейтинги гурӯҳро бинед" : "Рамзи гурӯҳро аз тренер гиред ва ҳамроҳ шавед" },
     { href: "/exercises", icon: IconBook, title: "Китобхонаи машқҳо", text: "Техника, хатоҳо ва варианти хона" },
     ...(telegram ? [] : [{ href: "/onboarding/telegram", icon: IconTelegram, title: "Telegram-ро пайваст кунед", text: "То ёдраскуниҳоро гиред" }]),
   ];

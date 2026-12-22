@@ -55,7 +55,7 @@ export default async function ProgressPage() {
   const measures = (ms ?? []).map((m) => ({ date: m.measured_on, waist: m.waist, chest: m.chest, arm: m.arm, thigh: m.thigh, neck: m.neck }));
   const deltas = measureDeltas(measures);
   const nextM = nextMeasureDate(measures[measures.length - 1]?.date ?? null, today);
-  const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today });
+  const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today, medical });
   const workouts = (wk ?? []).map((w) => ({ date: w.workout_date, status: w.status }));
   const doneCount = workouts.filter((w) => w.status === "done").length;
   const todayDaily = (daily ?? []).find((d) => d.day === today);

@@ -5,7 +5,7 @@ import { Alert } from "@/components/ui";
 import { MARK_LABEL } from "@/components/day-mark";
 import { IconAlert, IconCheck, IconChevron, IconUsers } from "@/components/icons";
 import { WEEKDAYS, formatISODateTj, givenName } from "@/lib/labels";
-import { dec } from "@/lib/format";
+import { dec, noEmoji } from "@/lib/format";
 import { todayISO } from "@/lib/health";
 import { medicalFlags, minGoalKg } from "@/lib/safety";
 import { scalePercent } from "@/lib/scale";
@@ -87,7 +87,7 @@ export default async function TrainerHome() {
       {(notes ?? []).length > 0 && (
         <section aria-labelledby="nt-h" className="card px-4 py-3">
           <h2 id="nt-h" className="sec-title pt-1">Паёмҳо</h2>
-          <ul className="divide-y divide-line">{notes!.map((n) => <NotificationItem key={n.id} id={n.id} title={n.title} body={n.body} />)}</ul>
+          <ul className="divide-y divide-line">{notes!.map((n) => <NotificationItem key={n.id} id={n.id} title={noEmoji(n.title)} body={noEmoji(n.body ?? "")} />)}</ul>
         </section>
       )}
       {(requests ?? []).length > 0 && (

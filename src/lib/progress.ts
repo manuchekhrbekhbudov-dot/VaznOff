@@ -61,6 +61,8 @@ const FAST_WEEK_KG = 1;
  */
 export function weightInsights(opts: {
   weights: WeightPoint[]; measures: MeasureRow[]; startDate: string; weeklyKg: number; today: string;
+  /** «Аввал ба духтур»: норма ҳисоб намешавад, бинобар ин ба духтур мефиристем */
+  medical?: boolean;
 }): Insight[] {
   const out: Insight[] = [];
   const w = [...opts.weights].sort((a, b) => a.date.localeCompare(b.date));
@@ -72,7 +74,9 @@ export function weightInsights(opts: {
     const lostKg = round1(weekAgo.kg - last.kg);
     const targetKg = round1(opts.weeklyKg);
     if (lostKg > FAST_WEEK_KG) {
-      out.push({ tone: "warn", title: "Ин ҳафта аз 1 кг зиёд кам шуд", text: `${dec(lostKg)} кг дар як ҳафта. Суръати бехатар то 1 кг аст, пас хӯрокро аз норм кам накунед. Агар ҳафтаи дигар ҳам ҳамин тавр шавад, нормаро зиёд мекунем.` });
+      out.push({ tone: "warn", title: "Ин ҳафта аз 1 кг зиёд кам шуд", text: opts.medical
+        ? `${dec(lostKg)} кг дар як ҳафта. Суръати бехатар то 1 кг аст. Инро ба духтур гӯед.`
+        : `${dec(lostKg)} кг дар як ҳафта. Суръати бехатар то 1 кг аст, пас хӯрокро аз норм кам накунед. Агар ҳафтаи дигар ҳам ҳамин тавр шавад, нормаро зиёд мекунем.` });
     } else if (opts.weeklyKg > 0 && lostKg >= targetKg) {
       out.push({ tone: "success", title: "Мақсади ҳафта иҷро шуд", text: `Ин ҳафта ${dec(lostKg)} кг кам шуд, мақсад ${dec(targetKg)} кг буд.` });
     } else if (opts.weeklyKg > 0) {

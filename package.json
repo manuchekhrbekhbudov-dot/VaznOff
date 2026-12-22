@@ -13,6 +13,7 @@
     "accounts:admin": "tsx --env-file=.env.local scripts/create-admin.ts",
     "test": "vitest run",
     "i18n:check": "node scripts/check-i18n.mjs",
+    "docs:sources": "tsx scripts/sources-doc.ts",
     "test:db": "vitest run tests/db",
     "test:e2e": "node --env-file=.env.local --import tsx tests/e2e/stage1.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/stage2.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/groups.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/stage345.e2e.ts"
   },

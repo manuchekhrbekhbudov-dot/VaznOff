@@ -1,5 +1,5 @@
 /** Файли худкор: scripts/dish-art.mjs. Бо даст иваз накунед. */
-export const DISH_ART_VERSION = "ab6ef3af";
+export const DISH_ART_VERSION = "d05d4e02";
 export const DISH_ART_FILES: ReadonlySet<string> = new Set([
   "apple",
   "bf_buckwheat_egg",

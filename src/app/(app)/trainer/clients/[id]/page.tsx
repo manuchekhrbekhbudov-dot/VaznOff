@@ -103,7 +103,7 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
   const t = p.targets;
   const measures = (ms ?? []).map((m) => ({ date: m.measured_on, waist: m.waist, chest: m.chest, arm: m.arm, thigh: m.thigh, neck: m.neck }));
   const deltas = measureDeltas(measures);
-  const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today });
+  const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today, medical });
   const pace = paces(p);
 
   const paths = (logs ?? []).map((f) => f.photo_path).filter((x): x is string => !!x);
