@@ -291,3 +291,25 @@ export function eatingAdvice(o: {
   }
   return out;
 }
+
+/**
+ * Ҷустуҷӯи хӯрок: аввал номҳое, ки бо калимаи ҷустуҷӯ сар мешаванд («ош» → «Оши палав»),
+ * баъд калимае дар ном, баъд ҳар ҷои ном, охир номи дигар (русӣ/англисӣ).
+ */
+export function searchFoods<T extends { name: string; alt?: string | null }>(foods: T[], query: string, limit = 8): T[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const rank = (f: T): number => {
+    const n = f.name.toLowerCase();
+    if (n.startsWith(q)) return 0;
+    if (n.split(/[\s(,–-]+/).some((w) => w.startsWith(q))) return 1;
+    if (n.includes(q)) return 2;
+    return (f.alt ?? "").toLowerCase().includes(q) ? 3 : 9;
+  };
+  return foods
+    .map((f, i) => ({ f, i, r: rank(f) }))
+    .filter((x) => x.r < 9)
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .slice(0, limit)
+    .map((x) => x.f);
+}

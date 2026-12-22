@@ -6,7 +6,7 @@ import { Msg, useAction } from "@/components/useAction";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/compress-image";
 import { attachFoodPhoto, deleteFoodLog, logCustomFood, logFood, logMenuMeal } from "@/app/actions/food";
-import { PORTION_LABEL, PORTION_MULT, type Meal, type MenuItem } from "@/lib/nutrition";
+import { PORTION_LABEL, PORTION_MULT, searchFoods, type Meal, type MenuItem } from "@/lib/nutrition";
 
 export type PickFood = { id: number; name: string; alt: string | null; label: string | null; portion_g: number; kcal_100: number | null; verify: boolean };
 
@@ -97,11 +97,7 @@ export function AddFood({ meal, foods }: { meal: Meal; foods: PickFood[] }) {
   const [grams, setGrams] = useState("");
   const [name, setName] = useState("");
   const [kcal, setKcal] = useState("");
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return foods.filter((f) => f.name.toLowerCase().includes(q) || (f.alt ?? "").toLowerCase().includes(q)).slice(0, 8);
-  }, [query, foods]);
+  const results = useMemo(() => searchFoods(foods, query), [query, foods]);
   const g = sel ? (portion === "custom" ? Number(grams.replace(",", ".")) : sel.portion_g * PORTION_MULT[portion]) : 0;
   const preview = sel?.kcal_100 != null && g > 0 ? Math.round((sel.kcal_100 * g) / 100) : null;
   const reset = () => { setSel(null); setQuery(""); setGrams(""); setPortion("medium"); setName(""); setKcal(""); };
