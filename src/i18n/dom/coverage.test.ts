@@ -53,6 +53,12 @@ describe("луғати тарҷумаи интерфейс", () => {
     expect(ru("¼ нон (60 г)")).toBe("¼ лепёшки (60 г)");
     expect(en("1 тухм (50 г)")).toBe("1 egg (50 g)");
     expect(en("¾ коса (300 г)")).toBe("¾ bowl (300 g)");
+    expect(ru("Ҷм 25")).toBe("Пт 25");
+    expect(en("душанбе, чоршанбе, ҷумъа")).toBe("Monday, Wednesday, Friday");
+    expect(en("Душанбе: қувва, гузаронида шуд")).toBe("Monday: strength, missed");
+    expect(ru("Комрон, соати 18:00: дар нақша")).toBe("Комрон, в 18:00: в плане");
+    expect(ru("Савол дошта бошед, ба")).toBe("Если есть вопрос, напишите");
+    expect(ru(" нависед.")).toBe(".");
     expect(ru("Иван Петров")).toBeNull();
     expect(ru("Прогресс")).toBeNull();
   });
