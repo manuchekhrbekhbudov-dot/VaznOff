@@ -32,6 +32,8 @@ describe("пешрафт", () => {
     expect(a).toMatchObject({ tone: "warn", title: "Ин ҳафта аз 1 кг зиёд кам шуд" });
     expect(a.text).toMatch(/^1,6 кг/);
     expect(a.text).toMatch(/хӯрокро аз норм кам накунед/);
+    // баъди мақсад норма аллакай бе камбуд аст: зиёд кардани онро ваъда намедиҳем
+    expect(insights({ weights: w([["2026-01-08", 100], ["2026-01-15", 98.4]]), weeklyKg: 0, keeping: true })[0].text).not.toMatch(/зиёд мекунем/);
     // бемор: норма ҳисоб намешавад, ба духтур мефиристем
     expect(insights({ weights: w([["2026-01-08", 100], ["2026-01-15", 98.4]]), medical: true })[0].text).toMatch(/духтур/);
   });
@@ -43,6 +45,11 @@ describe("пешрафт", () => {
   });
   it("бе мақсади ҳафта (нигоҳ доштани вазн) паёми мақсад нест", () => {
     expect(insights({ weeklyKg: 0, weights: w([["2026-01-08", 80], ["2026-01-15", 79.8]]) })).toEqual([]);
+  });
+  it("баъди мақсад вазни истода мушкилӣ нест", () => {
+    const still = { weights: w([["2026-01-01", 80], ["2026-01-15", 79.9]]), startDate: "2025-12-01", weeklyKg: 0 };
+    expect(insights(still)).toHaveLength(1);
+    expect(insights({ ...still, keeping: true })).toEqual([]);
   });
   it("вазн истод, камар борик шуд — рӯҳбаландӣ", () => {
     const r = insights({

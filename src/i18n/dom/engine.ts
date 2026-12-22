@@ -26,6 +26,7 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
       continue;
     }
     const parts = src.split(/\{(\d+)\}/);
+    const text = parts.filter((_, i) => i % 2 === 0).join("").replace(/\s/g, "");
     let re = "^";
     const order: number[] = [];
     const names: boolean[] = [];
@@ -33,10 +34,11 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
       if (i % 2 === 0) { re += esc(p); return; }
       re += "(.+?)";
       order.push(Number(p));
-      // Ҷойи ном (номи одам, машқ, хӯрок): «Тренер: {0}», «{0}-ро …», «барои {0}», «{0} (…)»
-      names.push(/(: |«|барои |Акси )$/.test(parts[i - 1]) || /^(-ро|»| \(|, соати )/.test(parts[i + 1] ?? ""));
+      // Ҷойи ном (номи одам, машқ, хӯрок): «Тренер: {0}», «{0}-ро …», «барои {0}», «{0} (…)», «{0} ҷумлаи дароз…»
+      names.push(/(: |«|барои |Акси )$/.test(parts[i - 1]) || /^(-ро|»| \(|, соати )/.test(parts[i + 1] ?? "")
+        || (i === 1 && !parts[0] && text.length > 25));
     });
-    patterns.push({ re: new RegExp(`${re}$`, "s"), order, names, dst, weight: parts.filter((_, i) => i % 2 === 0).join("").replace(/\s/g, "").length });
+    patterns.push({ re: new RegExp(`${re}$`, "s"), order, names, dst, weight: text.length });
   }
   // Қолиби дарозтар (матни собиттар) аввал санҷида мешавад
   patterns.sort((a, b) => b.weight - a.weight);

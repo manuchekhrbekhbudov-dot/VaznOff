@@ -1,7 +1,7 @@
 "use server";
 
 import { randomInt } from "node:crypto";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -47,6 +47,7 @@ async function setBlocked(admin: Admin, id: string, blocked: boolean): Promise<b
   if ((await ban(blocked)).error) return false;
   const { error } = await admin.from("profiles").update({ status: blocked ? "blocked" : "active" }).eq("id", id);
   if (error) await ban(!blocked);
+  updateTag("reviews"); // отзыви аккаунти баста дар сайт намемонад
   return !error;
 }
 

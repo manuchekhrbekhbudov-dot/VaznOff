@@ -190,7 +190,7 @@ export async function deliverPendingNotifications(): Promise<{ sent: number; fai
   const admin = createAdminClient();
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
   const { data: rows } = await admin.from("notifications")
-    .select("id, title, body, profiles!inner(telegram_chat_id)")
+    .select("id, title, body, data, profiles!inner(telegram_chat_id)")
     .is("telegram_sent_at", null).gte("created_at", since)
     .not("profiles.telegram_chat_id", "is", null).eq("profiles.status", "active")
     .order("created_at").limit(SEND_LIMIT);
@@ -198,7 +198,8 @@ export async function deliverPendingNotifications(): Promise<{ sent: number; fai
   for (const n of rows ?? []) {
     const chat = (n.profiles as unknown as { telegram_chat_id: number | null }).telegram_chat_id;
     if (!chat) continue;
-    const text = `🔔 <b>${escapeHtml(n.title)}</b>${n.body ? `\n${escapeHtml(n.body)}` : ""}\n\n${siteUrl()}`;
+    const { path } = n.data as { path?: string };
+    const text = `🔔 <b>${escapeHtml(n.title)}</b>${n.body ? `\n${escapeHtml(n.body)}` : ""}\n\n${siteUrl()}${path ?? ""}`;
     const ok = await sendTelegramMessage(chat, text);
     if (ok) sent++; else failed++;
     // Агар фиристода нашуд (масалан, бот баста шуд), такрор намекунем — хабар дар сайт ҳаст.

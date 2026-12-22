@@ -477,6 +477,10 @@ a.card, button.card { transition: box-shadow 180ms var(--ease); }
 .scale-marks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .scale-marks span:first-child { left: 0; transform: none; }
 .scale-marks span:last-child { left: auto; right: 0; transform: none; }
+/* Баъди мақсад: доираи сабз дар миёна (20–80%, ниг. keepPercent), канорҳо хокистарӣ */
+.scale-keep .past { clip-path: inset(-1rem 20% -1rem 20%); }
+.scale-keep .scale-base::after { inset: 0 20%; width: auto; }
+.scale-keep .scale-marks span { right: auto; transform: translateX(-50%); }
 /* Таймер дар ҳамон шкала: рақам дар ҷояш меистад, танҳо ақрабак меравад */
 .time-now { font-family: var(--font-display); font-weight: 800; font-size: clamp(3.25rem, 16vw, 4.5rem); line-height: 1.04; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .time-now small { font-size: 0.26em; font-weight: 600; letter-spacing: 0; color: var(--fg-subtle); }

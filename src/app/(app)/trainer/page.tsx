@@ -8,6 +8,7 @@ import { WEEKDAYS, formatISODateTj, givenName } from "@/lib/labels";
 import { dec, noEmoji } from "@/lib/format";
 import { todayISO } from "@/lib/health";
 import { medicalFlags, minGoalKg } from "@/lib/safety";
+import { keepOf } from "@/lib/keep";
 import { scalePercent } from "@/lib/scale";
 import { addDays, daysBetween, isoDow } from "@/lib/training/plan";
 import { DONE_OR_STOPPED, dayMark, type DayMark } from "@/lib/training/progress";
@@ -55,9 +56,11 @@ export default async function TrainerHome() {
     const doneDates = mine.filter((x) => x.status === "done").map((x) => x.workout_date);
     const stoppedDates = mine.filter((x) => x.status !== "done").map((x) => x.workout_date);
     const medical = medicalFlags(cp).length > 0;
+    const points = (ws ?? []).filter((x) => x.client_id === pr.id && x.log_date).map((x) => ({ date: x.log_date!, kg: Number(x.weight) })).reverse();
     const silent = daysBetween(w?.log_date ?? startDate, today) > 14;
     return [{
       id: pr.id, name: pr.full_name, cp, start, now, goal, doneDates, stoppedDates, startDate, medical,
+      keeping: !medical && !!keepOf(points, goal, start).since,
       flag: medical ? "Аввал ба духтур" : silent ? "2 ҳафта вазн навишта нашудааст" : null,
     }];
   });
@@ -136,7 +139,7 @@ export default async function TrainerHome() {
                 <Link href={`/trainer/clients/${c.id}`} className="flex items-center gap-3 py-3">
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-3"><b className="truncate font-semibold">{c.name}</b><span className="shrink-0 text-sm text-fg-muted">{c.doneDates.length} аз {c.cp.training_days.length} машқ</span></span>
-                    <span className="mt-0.5 block text-sm text-fg-muted"><b className="num text-lg text-fg">{dec(c.now)}</b> кг{!c.medical && `, мақсад ${dec(c.goal)} кг`}</span>
+                    <span className="mt-0.5 block text-sm text-fg-muted"><b className="num text-lg text-fg">{dec(c.now)}</b> кг{c.keeping ? ", ба мақсад расид" : !c.medical && `, мақсад ${dec(c.goal)} кг`}</span>
                     {!c.medical && <span className="progress-track mt-1.5 block" aria-hidden="true"><span className="progress-fill block" style={{ width: `${scalePercent(c.start, c.now, c.goal)}%` }} /></span>}
                     {c.flag && <span className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-warn-ink"><IconAlert size={16} className="shrink-0" /> {c.flag}</span>}
                   </span>

@@ -5,9 +5,11 @@ import { DishArt } from "@/components/DishArt";
 import { ExerciseThumb } from "@/components/ExerciseThumb";
 import { HeroStage } from "@/components/HeroStage";
 import { QueryNotice } from "@/components/QueryNotice";
+import { Average, ReviewCard } from "@/components/ReviewCard";
 import { WeightChart } from "@/components/WeightChart";
 import { buttonClass } from "@/components/ui";
 import { IconBook, IconChat, IconDoctor, IconLock, IconScale, IconTelegram } from "@/components/icons";
+import { publicReviews } from "@/lib/data/reviews";
 import { KCAL_FLOOR } from "@/lib/energy";
 import { stageSvg } from "@/lib/exercise-figure/stage";
 import { dec } from "@/lib/format";
@@ -31,7 +33,25 @@ const TRUST = [
   { icon: IconBook, title: "Ҳар рақам манбаъ дорад", text: "Хӯрок аз базаи USDA, машқ аз Compendium 2024, меъёрҳо аз WHO ва CDC.", href: "/sources", link: "Ҳамаи манбаъҳо" },
 ];
 
+/** Отзывҳои воқеӣ аз база: се баҳои баландтарин ва миёнаи ҳама. То аввалин отзыв ин қисм нест. */
+async function Reviews() {
+  const { list, count, average } = await publicReviews();
+  if (!count) return null;
+  const top = [...list].sort((a, b) => b.rating - a.rating).slice(0, 3);
+  return (
+    <section aria-labelledby="rev-h" className="space-y-5">
+      <header className="space-y-2">
+        <h2 id="rev-h" className="page-title">Отзывҳои мизоҷон</h2>
+        <Average average={average} count={count} />
+      </header>
+      <ul className="grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">{top.map((r, i) => <li key={i}><ReviewCard r={r} clamp /></li>)}</ul>
+      <Link href="/reviews" className="tap link">Ҳамаи отзывҳо</Link>
+    </section>
+  );
+}
+
 // Статикӣ: корбари воридшуда дар proxy ба /app фиристода мешавад. Рақамҳои намуна: src/lib/landing-sample.ts
+// Танҳо отзывҳо аз база меоянд: саҳифа бо updateTag("reviews") дарҳол нав мешавад.
 export default function Home() {
   const w = S.workout, more = w.moves.length - 3;
   return (
@@ -118,6 +138,8 @@ export default function Home() {
           ))}
         </ol>
       </section>
+
+      <Reviews />
 
       <section aria-labelledby="trust-h" className="space-y-5">
         <h2 id="trust-h" className="page-title">Бе ваъдаи мӯъҷиза</h2>

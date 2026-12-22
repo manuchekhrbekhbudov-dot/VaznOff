@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getClientProfile } from "@/lib/data/client";
 import { getWeekMenu } from "@/lib/data/foods";
-import { notify, notifyFastLoss } from "@/lib/data/notify";
+import { notify, notifyWeight } from "@/lib/data/notify";
 import { todayISO } from "@/lib/health";
 import { heavyReasons, heavyText } from "@/lib/heavy";
 import { formatISODateTj } from "@/lib/labels";
@@ -109,7 +109,7 @@ export async function trainerLogWeight(clientId: string, input: z.input<typeof w
     { onConflict: "client_id,log_date,by_trainer" },
   );
   if (error) return { ok: false, error: GENERIC_ERROR };
-  await notifyFastLoss(clientId);
+  await notifyWeight(clientId);
   revalidatePath(`/trainer/clients/${clientId}`);
   return { ok: true, message: "Вазн нигоҳ дошта шуд. Вазни тренер асосӣ ҳисоб мешавад." };
 }

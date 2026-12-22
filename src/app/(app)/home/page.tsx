@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -8,16 +9,19 @@ import { loadTrainingState, syncStage, todayPlan, type TrainingState } from "@/l
 import { Alert, buttonClass } from "@/components/ui";
 import { ExerciseFigure } from "@/components/ExerciseFigure";
 import { PauseOffscreen } from "@/components/PauseOffscreen";
+import { KeepWeek, ReviewAsk } from "@/components/KeepTask";
 import { WeightScale } from "@/components/WeightScale";
 import { DishArt } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
 import { HealthQuestions } from "@/components/HealthQuestions";
 import { MARK_LABEL, MARK_STYLE } from "@/components/day-mark";
 import {
-  IconArrowRight, IconBell, IconBook, IconChat, IconCheck, IconChevron, IconDoctor, IconDumbbell, IconMoon, IconPlay, IconTelegram, IconUsers, IconWalk,
+  IconArrowRight, IconBell, IconBook, IconChat, IconCheck, IconChevron, IconDoctor, IconDumbbell, IconMoon, IconPlay, IconStar, IconTelegram, IconTrophy, IconUsers, IconWalk,
 } from "@/components/icons";
 import { LEVEL_LABEL, LOCATION_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, formatISODateTj, givenName } from "@/lib/labels";
-import { hourNow, round1 } from "@/lib/health";
+import { hourNow, round1, todayISO } from "@/lib/health";
+import { keptWeeks } from "@/lib/keep";
+import { publicReviews } from "@/lib/data/reviews";
 import { dec, noEmoji } from "@/lib/format";
 import type { DayMenu, Meal, MenuMeal } from "@/lib/nutrition";
 import { MAIN_MEALS, nextStep, type MainMeal, type NextStep } from "@/lib/today";
@@ -39,14 +43,17 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   if (await syncStage(state, supabase)) state = (await loadTrainingState(user.id, supabase))!;
   const medical = p.medical.length > 0;
   const today = state.today;
-  const [plan, sp, menu, { data: notes }, { data: myGroup }, { data: eatenRows }, { data: weighed }] = await Promise.all([
+  const [plan, sp, menu, { data: notes }, { data: myGroup }, { data: eatenRows }, { data: weighed }, review, { count: reviewCount }] = await Promise.all([
     todayPlan(state),
     searchParams,
     medical ? null : getWeekMenu(user.id, p, today),
-    supabase.from("notifications").select("id, title, body").is("read_at", null).order("created_at", { ascending: false }).limit(5),
+    // «Шумо ба мақсад расидед» дар карти вазифаи нав навишта шудааст
+    supabase.from("notifications").select("id, title, body").is("read_at", null).neq("kind", "goal_reached").order("created_at", { ascending: false }).limit(5),
     supabase.from("group_members").select("group:trainer_groups(name)").eq("client_id", user.id).maybeSingle(),
     supabase.from("food_logs").select("kcal, meal").eq("client_id", user.id).eq("eaten_on", today),
     supabase.from("weight_logs").select("id").eq("client_id", user.id).eq("log_date", today).limit(1),
+    askReview(p) ? supabase.from("reviews").select("status").eq("client_id", user.id).maybeSingle() : null,
+    publicReviews(),
   ]);
   const day = menu?.week.find((d) => d.date === today) ?? null;
   const logged = new Set((eatenRows ?? []).map((r) => r.meal as Meal));
@@ -92,12 +99,10 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
         </>
       ) : (
         <>
-          <div className="relative">
-            <Link href="/progress" aria-label="Пешрафт" className="block rounded-xl">
-              <WeightScale side={step.kind !== "weigh"} start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
-            </Link>
-            {step.kind !== "weigh" && <div className="absolute right-0 top-1.5"><WeighButton start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={weighDue} /></div>}
-          </div>
+          {p.keep.since
+            ? <KeepTask p={p} state={state} scale={<Scale p={p} button={step.kind !== "weigh"} due={weighDue} />} />
+            : <Scale p={p} button={step.kind !== "weigh"} due={weighDue} />}
+          {review && !review.error && !review.data && <ReviewAsk />}
           <TodayWorkout plan={plan} state={state} />
           {day && <TodayFood day={day} eaten={eaten} target={p.targets.kcal} logged={logged} />}
         </>
@@ -117,8 +122,46 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
           Сабаб: {p.risks.map((r) => RISK_LABEL[r]).join(", ")}. Барномаи шумо сабук аст: бе HIIT ва ҷаҳиш.
         </Alert>
       )}
-      <More group={myGroup?.group?.name ?? null} telegram={user.telegram_linked} />
+      <More group={myGroup?.group?.name ?? null} telegram={user.telegram_linked} reviews={reviewCount} />
     </div>
+  );
+}
+
+/** Отзывро 2 ҳафта баъди расидан ба мақсад мепурсем, баъд он танҳо дар «Пешрафт» мемонад */
+const askReview = (p: ClientProfile) => !p.medical.length && !!p.keep.reached && keptWeeks(p.keep.reached.date, todayISO()) < 2;
+
+function Scale({ p, button, due }: { p: ClientProfile; button: boolean; due: boolean }) {
+  const keep = !!p.keep.since;
+  return (
+    <div className="relative">
+      <Link href="/progress" aria-label="Пешрафт" className="block rounded-xl">
+        <WeightScale side={button} keep={keep} start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
+      </Link>
+      {button && <div className="absolute right-0 top-1.5"><WeighButton keep={keep} start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={due} /></div>}
+    </div>
+  );
+}
+
+/** Вазифаи алоҳида барои касе, ки ба мақсад расид: вазн дар доираи сабз монад */
+function KeepTask({ p, state, scale }: { p: ClientProfile; state: TrainingState; scale: ReactNode }) {
+  const { since, reached, lo, hi, below } = p.keep;
+  const weeks = keptWeeks(since!, state.today);
+  const days = state.week.filter((d) => d.kind !== "rest").length;
+  return (
+    <section aria-labelledby="keep-h" className="card space-y-3 p-4">
+      <div className="flex items-center gap-3">
+        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-strong text-white ${reached?.date === state.today ? "medal-pop" : ""}`}><IconTrophy size={24} /></span>
+        <div className="min-w-0">
+          <p className="text-sm text-fg-muted">{weeks ? `Вазнро ${weeks} ҳафта нигоҳ доштед` : reached ? "Табрик! Шумо ба мақсад расидед" : "Вазни шумо дар мақсад аст"}</p>
+          <h2 id="keep-h" className="sec-title">Вазифаи нав: вазнро нигоҳ доред</h2>
+        </div>
+      </div>
+      {scale}
+      {below
+        ? <Alert tone="warn">{`Вазн аз ${dec(lo)} кг поён рафт. Аз норм кам нахӯред, ба ҳар хӯрок каме илова кунед.`}</Alert>
+        : <p className="text-sm text-fg-muted">{`Ақрабак бояд дар қисми сабз бошад: аз ${dec(lo)} то ${dec(hi)} кг.`}</p>}
+      <KeepWeek weighed={p.weighedThisWeek} done={state.week.filter((d) => d.mark === "done").length} planned={days} />
+    </section>
   );
 }
 
@@ -231,7 +274,7 @@ function MainAction({ step, day, today, p, tomorrow, medical }: {
     <div className="main-action">
       {step.kind === "start" && <StartButton label="Оғоз кардани тренировка" href="/workout" />}
       {step.kind === "continue" && <Link href="/workout" prefetch className={buttonClass("primary", "min-h-14 text-lg")}><IconPlay size={20} fill="currentColor" /> Давом додани тренировка</Link>}
-      {step.kind === "weigh" && <WeighButton main start={p.startKg} now={p.currentWeight} goal={p.goalKg} due plain={medical} />}
+      {step.kind === "weigh" && <WeighButton main start={p.startKg} now={p.currentWeight} goal={p.goalKg} due plain={medical} keep={!!p.keep.since} />}
       {step.kind === "meal" && (
         <LogMealButton key={step.meal} date={today} meal={step.meal}>
           {ATE[step.meal]} <span className="font-medium">{`≈ ${day?.meals.find((x) => x.meal === step.meal)?.kcal ?? 0} ккал`}</span>
@@ -290,9 +333,11 @@ function Goal({ p }: { p: ClientProfile }) {
   return (
     <section aria-labelledby="goal-h" className="card space-y-3 p-4">
       <h2 id="goal-h" className="sec-title">Мақсад: {dec(p.goalKg)} кг</h2>
-      <dl className="grid grid-cols-3 gap-3 text-sm">
+      <dl className="grid grid-cols-[auto_auto_auto] gap-3 whitespace-nowrap text-sm">
         <div><dt className="text-fg-muted">Кам шуд</dt><dd className="num text-xl font-bold">{dec(Math.max(0, lost))} кг</dd></div>
-        <div><dt className="text-fg-muted">Монд</dt><dd className="num text-xl font-bold">{dec(left)} кг</dd></div>
+        {p.keep.since
+          ? <div><dt className="text-fg-muted">Доира</dt><dd className="num text-xl font-bold">{dec(p.keep.lo)}–{dec(p.keep.hi)}</dd></div>
+          : <div><dt className="text-fg-muted">Монд</dt><dd className="num text-xl font-bold">{dec(left)} кг</dd></div>}
         <div><dt className="text-fg-muted">BMI</dt><dd className="num text-xl font-bold">{dec(p.currentBmi)}</dd></div>
       </dl>
       {p.eta && <p className="text-sm text-fg-muted">Тахминан ба мақсад мерасед: <b className="text-fg">{formatDateTj(p.eta.date)}</b> ({p.eta.weeks} ҳафта, ≈ {dec(p.weeklyKg, 2)} кг дар ҳафта)</p>}
@@ -302,11 +347,12 @@ function Goal({ p }: { p: ClientProfile }) {
   );
 }
 
-function More({ group, telegram }: { group: string | null; telegram: boolean }) {
+function More({ group, telegram, reviews }: { group: string | null; telegram: boolean; reviews: number }) {
   const rows = [
     { href: "/chat", icon: IconChat, title: "Савол диҳед", text: "Дар бораи хӯрок, машқ ва вазн" },
     { href: "/group", icon: IconUsers, title: group ?? "Гурӯҳ ва рейтинг", text: group ? "Рейтинги гурӯҳро бинед" : "Рамзи гурӯҳро аз тренер гиред ва ҳамроҳ шавед" },
     { href: "/exercises", icon: IconBook, title: "Китобхонаи машқҳо", text: "Техника, хатоҳо ва варианти хона" },
+    ...(reviews ? [{ href: "/reviews", icon: IconStar, title: "Отзывҳо", text: "Онҳое, ки ба мақсад расиданд, чӣ мегӯянд" }] : []),
     ...(telegram ? [] : [{ href: "/onboarding/telegram", icon: IconTelegram, title: "Telegram-ро пайваст кунед", text: "То ёдраскуниҳоро гиред" }]),
   ];
   return (

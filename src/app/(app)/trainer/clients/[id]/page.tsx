@@ -91,6 +91,7 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
   ]);
   if (!p || !prof) notFound();
   const medical = p.medical.length > 0;
+  const keeping = !medical && !!p.keep.since;
   const today = todayISO();
   const monday = mondayOf(today);
   const [menus, { data: logs }, { data: ms }, { data: done }, { data: daily }] = await Promise.all([
@@ -105,7 +106,7 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
   const t = p.targets;
   const measures = (ms ?? []).map((m) => ({ date: m.measured_on, waist: m.waist, chest: m.chest, arm: m.arm, thigh: m.thigh, neck: m.neck }));
   const deltas = measureDeltas(measures);
-  const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today, medical });
+  const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today, medical, keeping });
   const pace = paces(p);
 
   const byDay = Array.from({ length: 7 }, (_, i) => addDays(today, -i)).map((date) => {
@@ -133,7 +134,12 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
 
       {medical
         ? <DoctorFirst flags={p.medical} what="home" trainer />
-        : <WeightScale start={p.startKg} now={p.currentWeight} goal={p.goalKg} />}
+        : <WeightScale keep={keeping} start={p.startKg} now={p.currentWeight} goal={p.goalKg} />}
+      {keeping && (
+        <Alert tone={p.keep.below ? "warn" : "success"} title={p.keep.below ? `Вазн аз ${dec(p.keep.lo)} кг поён рафт` : "Мизоҷ ба мақсад расид"}>
+          {`Вазифаи ӯ акнун нигоҳ доштани вазн аст: аз ${dec(p.keep.lo)} то ${dec(p.keep.hi)} кг. Дар норма камбуд нест.`}
+        </Alert>
+      )}
       {(p.risks.length > 0 || p.health_notes) && (
         <Alert tone="warn" title="Саломатӣ">
           {p.risks.map((r) => RISK_LABEL[r]).join(", ")}{p.health_notes && <span className="block">Навиштааст: {p.health_notes}</span>}
@@ -149,7 +155,7 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
         {p.weights.length > 1
           ? <WeightChart points={p.weights} goal={medical ? null : p.goalKg} />
           : <p className="text-sm text-fg-muted">Ҳоло танҳо вазни аввал ҳаст: {dec(p.startKg)} кг.</p>}
-        <TrainerWeightForm clientId={id} />
+        <TrainerWeightForm clientId={id} now={p.currentWeight} />
       </Section>
 
       {menus && (
@@ -161,7 +167,7 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
 
       {!medical && (
         <Section id="g-h" title="Мақсад ва барнома">
-          <PlanForm clientId={id} pace={pace.value} choices={pace.choices} level={p.level} />
+          <PlanForm clientId={id} pace={pace.value} choices={pace.choices} level={p.level} keeping={keeping} />
         </Section>
       )}
 

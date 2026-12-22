@@ -28,6 +28,8 @@ export type Answer = { topic: Topic; text: string[]; rows?: ChatRow[]; offers?: 
 export type ChatContext = {
   kcal: number; protein: number; water: { min: number; max: number }; weeklyKg: number;
   eta: { weeks: number; date: string } | null;
+  /** ба мақсад расид: доираи вазн барои нигоҳ доштан */
+  keep: { lo: number; hi: number } | null;
   kg: number; goalKg: number; heightCm: number;
   medical: readonly MedicalFlag[]; askHealth: boolean;
   /** хӯрокҳои имрӯз */
@@ -46,6 +48,8 @@ export const fold = (s: string) => s.toLowerCase().replace(/[ҳқғӯӣҷё]/g, 
 /** Реша дар аввали калима (дар матни fold шуда). Ин калимаҳо ба экран намебароянд: scripts/i18n-strings.mjs онҳоро намегирад. */
 const stem = (body: string) => new RegExp(`(?<!\\p{L})(?:${body})`, "u");
 const word = (body: string) => new RegExp(`(?<!\\p{L})(?:${body})(?!\\p{L})`, "u");
+
+const KEEP = (goalKg: number, k: { lo: number; hi: number }) => `Шумо ба мақсад расидаед: ${dec(goalKg)} кг. Акнун вазнро аз ${dec(k.lo)} то ${dec(k.hi)} кг нигоҳ доред.`;
 
 const rule = (what: string): Source | undefined =>
   RULE_GROUPS.flatMap((g) => g.rules).find((r) => r.what === what)?.sources[0];
@@ -319,7 +323,7 @@ const RULES: Rule[] = [
   },
   {
     topic: "plateau", plan: true, when: has(/вазн\p{L}*(?: \p{L}+){0,3} (?:намеафт|нафтод|истод|намефур|кам намеш|кам нашуд|намешав)/u, stem("вес (?:стоит|не уходит|не падает)|плато|plateau|not losing")),
-    say: (c) => ({
+    say: (c) => (c.keep ? { source: rule("Нигоҳ доштани вазн"), links: [LINK.progress], text: [KEEP(c.goalKg, c.keep), "Агар вазн дар ҷояш истода бошад, ин хуб аст: вазифаи шумо ҳамин аст."] } : {
       source: rule("Аз калория ба килограмм"), links: [LINK.progress],
       text: [
         "Аввал бинед, ки вазнро ҳар ҳафта дар як рӯз, саҳар ва пеш аз наҳорӣ чен мекунед.",
@@ -336,6 +340,7 @@ const RULES: Rule[] = [
       if (asked >= 30 && asked < min) {
         return { source: rule("Вазни муқаррарӣ"), text: [`${asked} кг барои қади шумо хеле кам аст. Камтарин вазни мақсад ${dec(min)} кг (BMI 18,5).`] };
       }
+      if (c.keep) return { source: rule("Нигоҳ доштани вазн"), links: [LINK.progress], text: [KEEP(c.goalKg, c.keep), "Ҳафтае як бор худро вазн кунед ва машқро давом диҳед."] };
       return {
         source: rule("Аз калория ба килограмм"), links: [LINK.progress],
         text: c.eta

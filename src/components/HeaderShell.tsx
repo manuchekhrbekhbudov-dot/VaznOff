@@ -40,7 +40,7 @@ export function DesktopNav({ role }: { role: Role }) {
         const active = isActive(pathname, it.href);
         return (
           <Link key={it.href} href={it.href} prefetch aria-current={active ? "page" : undefined}
-            className={`relative flex h-10 items-center rounded-full px-3.5 text-sm font-semibold transition-colors duration-150 ${active ? "bg-brand-soft text-brand-ink" : "text-fg-muted hover:bg-muted hover:text-fg"}`}>
+            className={`relative flex h-10 items-center rounded-full px-2.5 text-sm font-semibold transition-colors lg:px-3.5 duration-150 ${active ? "bg-brand-soft text-brand-ink" : "text-fg-muted hover:bg-muted hover:text-fg"}`}>
             {t(it.key)}
           </Link>
         );

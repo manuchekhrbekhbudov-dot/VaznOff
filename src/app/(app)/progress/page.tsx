@@ -3,9 +3,10 @@ import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getClientProfile } from "@/lib/data/client";
+import { getClientProfile, type ClientProfile } from "@/lib/data/client";
 import { todayISO } from "@/lib/health";
-import { isoDow, addDays, daysBetween } from "@/lib/training/plan";
+import { keptWeeks } from "@/lib/keep";
+import { isoDow, addDays, daysBetween, weekKinds } from "@/lib/training/plan";
 import { WEEKDAYS, formatDateTj, formatISODateTj } from "@/lib/labels";
 import { dec } from "@/lib/format";
 import {
@@ -13,6 +14,7 @@ import {
   weightInsights, workoutStreak, type BadgeArt, type MeasureKey,
 } from "@/lib/progress";
 import { Alert } from "@/components/ui";
+import { KeepWeek, ReviewAsk } from "@/components/KeepTask";
 import { Photo } from "@/components/Photo";
 import { WeightChart } from "@/components/WeightChart";
 import { WeightScale } from "@/components/WeightScale";
@@ -40,8 +42,9 @@ export default async function ProgressPage() {
   const supabase = await createClient();
   const today = todayISO();
   const medical = p.medical.length > 0;
+  const keeping = !medical && !!p.keep.since;
 
-  const [{ data: own }, { data: ms }, { data: photos }, { data: daily }, { data: wk }] = await Promise.all([
+  const [{ data: own }, { data: ms }, { data: photos }, { data: daily }, { data: wk }, review] = await Promise.all([
     supabase.from("weight_logs").select("id, log_date, weight, by_trainer").eq("client_id", user.id)
       .order("log_date", { ascending: false }).limit(12),
     supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", user.id).order("measured_on"),
@@ -50,15 +53,17 @@ export default async function ProgressPage() {
       .gte("day", addDays(today, -13)).order("day", { ascending: false }),
     supabase.from("workouts").select("workout_date, status").eq("client_id", user.id).lte("workout_date", today)
       .order("workout_date", { ascending: false }).limit(400),
+    !medical && p.keep.reached ? supabase.from("reviews").select("status").eq("client_id", user.id).maybeSingle() : null,
   ]);
 
   const prog = goalProgress(p.startKg, p.currentWeight, p.goalKg);
   const measures = (ms ?? []).map((m) => ({ date: m.measured_on, waist: m.waist, chest: m.chest, arm: m.arm, thigh: m.thigh, neck: m.neck }));
   const deltas = measureDeltas(measures);
   const nextM = nextMeasureDate(measures[measures.length - 1]?.date ?? null, today);
-  const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today, medical });
+  const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today, medical, keeping });
   const workouts = (wk ?? []).map((w) => ({ date: w.workout_date, status: w.status }));
   const doneCount = workouts.filter((w) => w.status === "done").length;
+  const thisWeek = workouts.filter((w) => w.date >= addDays(today, 1 - isoDow(today)));
   const todayDaily = (daily ?? []).find((d) => d.day === today);
   const sleepBad = sleepWarning((daily ?? []).map((d) => ({ day: d.day, sleep: d.sleep_hours == null ? null : Number(d.sleep_hours) })));
   const weighToday = isoDow(today) === p.weigh_day && !(own ?? []).some((w) => w.log_date === today && !w.by_trainer);
@@ -79,13 +84,22 @@ export default async function ProgressPage() {
         ) : (
           <>
             <div className="relative">
-              <WeightScale size="lg" side start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
-              <div className="absolute right-0 top-2.5"><WeighButton start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={weighToday} /></div>
+              <WeightScale size="lg" side keep={keeping} start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
+              <div className="absolute right-0 top-2.5"><WeighButton keep={keeping} start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={weighToday} /></div>
             </div>
             <dl className="grid grid-cols-3 gap-3 text-sm">
               <Fact label="Аз аввал" value={`${prog.lost > 0 ? "−" : prog.lost < 0 ? "+" : ""}${dec(Math.abs(prog.lost))} кг`} />
-              <Fact label="То мақсад" value={`${dec(prog.left)} кг`} />
-              <Fact label="Роҳ" value={`${prog.pct}%`} />
+              {keeping ? (
+                <>
+                  <Fact label="Мақсад" value={`${dec(p.goalKg)} кг`} />
+                  <Fact label="Дар мақсад" value={`ҳафтаи ${keptWeeks(p.keep.since!, today) + 1}`} />
+                </>
+              ) : (
+                <>
+                  <Fact label="То мақсад" value={`${dec(prog.left)} кг`} />
+                  <Fact label="Роҳ" value={`${prog.pct}%`} />
+                </>
+              )}
             </dl>
             {p.eta && !prog.reached && (
               <p className="text-sm text-fg-muted">Тахминан <b className="text-fg">{formatDateTj(p.eta.date)}</b> ба мақсад мерасед: ≈ {dec(p.weeklyKg, 2)} кг дар ҳафта.</p>
@@ -97,11 +111,8 @@ export default async function ProgressPage() {
       {weighToday && (
         <Alert tone="info" title="Имрӯз рӯзи вазнкашӣ">Саҳар, пеш аз хӯрок ва баъд аз ҳоҷатхона баркашед: рақам дақиқтар мешавад.</Alert>
       )}
-      {!medical && prog.reached && (
-        <Alert tone="success" title="Табрик! Шумо ба мақсад расидед">
-          Акнун вазифа нигоҳ доштани вазн аст: машқро давом диҳед ва аз рӯи меню хӯред. Мақсади навро дар «Профил» гузошта метавонед.
-        </Alert>
-      )}
+      {keeping && <KeepPlan p={p} done={thisWeek.filter((w) => w.status === "done").length} />}
+      {review && !review.error && !review.data && <ReviewAsk />}
       {insights.map((i) => <Alert key={i.title} tone={i.tone} title={i.title}>{i.text}</Alert>)}
 
       <Section id="w-h" title="Графики вазн" icon={IconChart}>
@@ -126,7 +137,7 @@ export default async function ProgressPage() {
         <p className="text-xs text-fg-subtle">Рӯзи вазнкашии шумо: {WEEKDAYS.find((d) => d.n === p.weigh_day)?.long.toLowerCase()} (дар «Профил» иваз мешавад). Агар тренер ҳам нависад, вазни тренер асосӣ ҳисоб мешавад.</p>
       </Section>
 
-      <Workouts done={doneCount} streak={workoutStreak(workouts)} badges={earnedBadges(doneCount, medical ? 0 : prog.lost, !medical && prog.reached)} />
+      <Workouts done={doneCount} streak={workoutStreak(workouts)} badges={earnedBadges(doneCount, medical ? 0 : prog.lost, !medical && !!p.keep.reached)} />
 
       <Section id="m-h" title="Андозаҳо" icon={IconRuler}>
         {Object.keys(deltas).length > 0 && (
@@ -174,6 +185,42 @@ export default async function ProgressPage() {
 
 function Fact({ label, value }: { label: string; value: string }) {
   return <div><dt className="text-fg-muted">{label}</dt><dd className="num text-xl font-bold">{value}</dd></div>;
+}
+
+/** Ҳадди вазни муқаррарӣ (WHO): аз ин поён дигар кам кардан лозим нест */
+const NORMAL_BMI = 25;
+
+/** Вазифаи алоҳида баъди мақсад: чӣ бояд кард ва агар вазн аз доира барояд, чӣ мешавад */
+function KeepPlan({ p, done }: { p: ClientProfile; done: number }) {
+  const { reached, lo, hi, below } = p.keep;
+  const planned = Object.values(weekKinds(p.training_days, p.stage)).filter((k) => k !== "rest").length;
+  return (
+    <section aria-labelledby="keep-h" className="card space-y-4 p-4 min-[400px]:p-5">
+      <div className="flex items-center gap-3">
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand-strong text-white"><IconTrophy size={28} /></span>
+        <div className="min-w-0">
+          <p className="font-bold text-brand-ink">{reached ? "Табрик! Шумо ба мақсад расидед" : "Вазни шумо дар мақсад аст"}</p>
+          {reached && <p className="text-sm text-fg-muted">{`${formatISODateTj(reached.date)}: аз ${dec(p.startKg)} то ${dec(reached.kg)} кг`}</p>}
+        </div>
+      </div>
+      <div className="space-y-1">
+        <h2 id="keep-h" className="sec-title">Вазифаи нав: вазнро нигоҳ доред</h2>
+        <p className="text-sm text-fg-muted">{`Ақрабак бояд дар қисми сабз бошад: аз ${dec(lo)} то ${dec(hi)} кг.`}</p>
+      </div>
+      {below && (
+        <Alert tone="warn" title={`Вазн аз ${dec(lo)} кг поён рафт`}>Аз норм кам нахӯред, ба ҳар хӯрок каме илова кунед. Агар вазн боз кам шавад, ба духтур равед.</Alert>
+      )}
+      <KeepWeek weighed={p.weighedThisWeek} done={done} planned={planned} />
+      <ul className="list-disc space-y-1.5 pl-5 text-sm marker:text-brand-ink">
+        <li>{`Хӯрок: ≈ ${p.targets.kcal} ккал дар рӯз. Ин норма бе камбуд аст.`}</li>
+        <li>Ҳаракат: 200–300 дақиқа дар ҳафта. Роҳгардӣ ҳам ҳисоб аст.</li>
+        <li>{`Агар вазн аз ${dec(hi)} кг гузарад, барнома калорияро боз кам мекунад, то ба ${dec(p.goalKg)} кг баргардед.`}</li>
+      </ul>
+      {p.currentBmi >= NORMAL_BMI
+        ? <p className="text-sm text-fg-muted">Боз кам кардан мехоҳед? <Link href="/profile#body" className="tap link">Мақсади нав гузоред</Link></p>
+        : <p className="text-sm text-fg-muted">{`BMI ${dec(p.currentBmi)}: вазни муқаррарӣ. Дигар кам кардан лозим нест.`}</p>}
+    </section>
+  );
 }
 
 const BADGE_ICON: Record<BadgeArt, typeof IconMedal> = { medal: IconMedal, scale: IconScale, trophy: IconTrophy };
