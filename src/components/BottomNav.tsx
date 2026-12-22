@@ -13,6 +13,8 @@ export type NavItem = { href: string; key: string; icon: "home" | "workout" | "b
 export function navItemsFor(role: Role): NavItem[] {
   if (role === "admin") return [
     { href: "/admin", key: "common.admin", icon: "shield" },
+    { href: "/admin/users", key: "common.users", icon: "users" },
+    { href: "/admin/foods", key: "common.food", icon: "food" },
     { href: "/admin/exercises", key: "common.exercises", icon: "book" },
     { href: "/profile", key: "common.profile", icon: "user" },
   ];
@@ -33,7 +35,8 @@ export function navItemsFor(role: Role): NavItem[] {
 const ICONS = { chart: IconChart, food: IconFood, home: IconHome, workout: IconDumbbell, book: IconBook, user: IconUser, users: IconUsers, shield: IconShield };
 
 export function isActive(pathname: string, href: string) {
-  if (href === "/admin") return pathname === "/admin";
+  // залҳо дар меню тугмаи худро надоранд: онҳо аз панел кушода мешаванд
+  if (href === "/admin") return pathname === "/admin" || pathname.startsWith("/admin/gyms");
   return pathname === href || pathname.startsWith(href + "/");
 }
 

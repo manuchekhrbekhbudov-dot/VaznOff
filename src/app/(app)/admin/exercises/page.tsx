@@ -2,48 +2,60 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { one } from "@/lib/admin-search";
 import { EQUIPMENT_LABEL } from "@/lib/labels";
 import { MUSCLE_LABEL } from "@/lib/training/labels";
-import { BackLink } from "@/components/BackLink";
+import type { Tables } from "@/lib/database.types";
 import { IconCamera, IconPlus } from "@/components/icons";
 
 export const metadata = { title: "Машқҳо — админ" };
 
-export default async function AdminExercises() {
+type Row = Tables<"exercises">;
+const TABS: [key: string, label: string, test: (e: Row) => boolean][] = [
+  ["", "Ҳама", (e) => e.active],
+  ["nomedia", "Бе видео ва акс", (e) => e.active && !e.video_url && !e.image_url],
+  ["nosource", "Бе манбаъ", (e) => e.active && e.verified === false],
+  ["hidden", "Пинҳон", (e) => !e.active],
+];
+
+export default async function AdminExercises({ searchParams }: PageProps<"/admin/exercises">) {
   await requireUser(["admin"]);
-  const supabase = await createClient();
-  const { data } = await supabase.from("exercises")
-    .select("*").order("muscle_group").order("name_tj");
-  const list = data ?? [];
-  const noMedia = list.filter((e) => e.active && !e.video_url && !e.image_url).length;
-  const noSource = list.filter((e) => e.active && e.verified === false).length;
+  const f = one((await searchParams).f);
+  const { data } = await (await createClient()).from("exercises").select("*").order("muscle_group").order("name_tj");
+  const all = data ?? [];
+  const tab = TABS.find(([k]) => k === f) ?? TABS[0];
+  const list = all.filter(tab[2]);
   return (
     <div className="space-y-4">
-      <BackLink href="/admin">Панели админ</BackLink>
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">Машқҳо</h1>
-          <p className="text-sm text-fg-muted">{list.length} машқ · {noMedia} бе видео ё акс</p>
-          {noSource > 0 && <p className="text-sm text-warn-ink">{noSource} машқ бе манбаъ (MET): ба мизоҷон нишон дода намешавад</p>}
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="page-title">Машқҳо</h1>
         <Link href="/admin/exercises/new" className={buttonClass("primary", "w-auto shrink-0")}><IconPlus size={18} /> Машқи нав</Link>
       </div>
-      <ul className="card divide-y divide-line px-4">
-        {list.map((e) => (
-          <li key={e.id}>
-            <Link href={`/admin/exercises/${e.id}`} className={`flex min-h-14 items-center justify-between gap-3 py-2.5 ${e.active ? "" : "text-fg-subtle"}`}>
-              <span className="min-w-0">
-                <span className="block font-semibold">{e.name_tj}{!e.active && " (пинҳон)"}</span>
-                <span className="block text-sm text-fg-subtle">{MUSCLE_LABEL[e.muscle_group]} · {EQUIPMENT_LABEL[e.equipment]}</span>
-              </span>
-              <span className="flex shrink-0 items-center gap-2 text-xs font-semibold">
-                {e.verified === false && <span className="text-danger-ink">бе манбаъ</span>}
-                {e.video_url || e.image_url ? <span className="inline-flex items-center gap-1 text-brand-ink"><IconCamera size={16} /> ҳаст</span> : <span className="text-warn-ink">админ пур кунад</span>}
-              </span>
-            </Link>
-          </li>
+      <nav className="scroll-row -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1" aria-label="Гурӯҳи машқҳо">
+        {TABS.map(([k, label, test]) => (
+          <Link key={k} href={k ? `/admin/exercises?f=${k}` : "/admin/exercises"} aria-current={tab[0] === k ? "page" : undefined} className="tab-chip">
+            <span>{label}</span>&nbsp;<span className="font-normal opacity-75">{all.filter(test).length}</span>
+          </Link>
         ))}
-      </ul>
+      </nav>
+      {tab[0] === "nosource" && list.length > 0 && <p className="text-sm text-fg-muted">То MET ва рамзи Compendium навишта нашавад, ин машқҳо ба мизоҷон намоён нестанд.</p>}
+      {tab[0] === "nomedia" && list.length > 0 && <p className="text-sm text-fg-muted">То видео ё акс бор нашавад, мизоҷ одамчаи ҷунбандаро мебинад.</p>}
+      {list.length ? (
+        <ul className="card divide-y divide-line px-4">
+          {list.map((e) => (
+            <li key={e.id}>
+              <Link href={`/admin/exercises/${e.id}`} className="flex min-h-14 items-center justify-between gap-3 py-2.5">
+                <span className="min-w-0">
+                  <b className="block font-semibold leading-snug">{e.name_tj}</b>
+                  <span className="block text-sm text-fg-muted"><span>{MUSCLE_LABEL[e.muscle_group]}</span>, <span>{EQUIPMENT_LABEL[e.equipment]}</span></span>
+                  {e.verified === false && <span className="block text-sm font-semibold text-danger-ink">бе манбаъ, ба мизоҷон намоён нест</span>}
+                </span>
+                {(e.video_url || e.image_url) && <IconCamera size={20} className="shrink-0 text-brand-ink" aria-label="Видео ё акс ҳаст" />}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="card p-4 text-fg-muted">Ин ҷо чизе нест.</p>}
     </div>
   );
 }

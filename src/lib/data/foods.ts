@@ -7,8 +7,13 @@ import type { ClientProfile } from "./client";
 
 const PAGE = 1000;
 
-/** Ҳамаи хӯрокҳои фаъол бо таркибашон. `select("*")`: то миграция сутунҳои нав набошанд ҳам, саҳифа кор мекунад. */
-export const getFoods = cache(async (): Promise<(FoodRow & { needs_verification: boolean })[]> => {
+export type FoodFull = FoodRow & { needs_verification: boolean; active: boolean; is_recipe: boolean; source: string | null; source_url?: string | null };
+
+/**
+ * Ҳамаи хӯрокҳое, ки RLS иҷозат медиҳад, бо таркибашон (админ пинҳон ва бе манбаъро ҳам мебинад).
+ * `select("*")`: то миграция сутунҳои нав набошанд ҳам, саҳифа кор мекунад.
+ */
+export const getAllFoods = cache(async (): Promise<FoodFull[]> => {
   const supabase = await createClient();
   const items: { recipe_id: number; ingredient_id: number; grams: number }[] = [];
   const loadItems = async () => {
@@ -20,7 +25,7 @@ export const getFoods = cache(async (): Promise<(FoodRow & { needs_verification:
     }
   };
   const [{ data: foods }] = await Promise.all([
-    supabase.from("foods").select("*").eq("active", true).order("name_tj"),
+    supabase.from("foods").select("*").order("name_tj"),
     loadItems(),
   ]);
   const parts = new Map<number, { food_id: number; grams: number }[]>();
@@ -29,8 +34,11 @@ export const getFoods = cache(async (): Promise<(FoodRow & { needs_verification:
     list.push({ food_id: i.ingredient_id, grams: Number(i.grams) });
     parts.set(i.recipe_id, list);
   }
-  return (foods ?? []).filter((f) => f.verified !== false).map((f) => ({ ...f, parts: parts.get(f.id) ?? [] })) as (FoodRow & { needs_verification: boolean })[];
+  return (foods ?? []).map((f) => ({ ...f, parts: parts.get(f.id) ?? [] })) as FoodFull[];
 });
+
+/** Хӯрокҳо барои меню, ҷустуҷӯ ва чат: танҳо фаъол ва бо манбаъ */
+export const getFoods = cache(async (): Promise<FoodFull[]> => (await getAllFoods()).filter((f) => f.active && f.verified !== false));
 
 /** Ивазҳои мизоҷ ва пешниҳодҳои тренер барои як ҳафта */
 export async function getPicks(clientId: string, date: string): Promise<MenuPick[]> {

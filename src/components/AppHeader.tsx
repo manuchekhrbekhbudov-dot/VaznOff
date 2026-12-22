@@ -13,7 +13,7 @@ function HeaderBar({ user }: { user: CurrentUser | null }) {
         className="shrink-0 origin-left rounded-sm transition-transform duration-300 ease-premium group-data-[scrolled]/header:scale-90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
         <Logo size={32} />
       </Link>
-      {user && <DesktopNav role={user.role} />}
+      {user?.status === "active" && <DesktopNav role={user.role} />}
       <div className="ml-auto flex items-center gap-0.5">
         <LanguageSwitcher />
         <ThemeToggle />

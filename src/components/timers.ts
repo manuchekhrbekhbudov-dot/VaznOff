@@ -172,13 +172,3 @@ export function useIntervals(segs: readonly Segment[], storeKey: string) {
     skip: () => { const t = Date.now(); const n = runSkip(segs, st, t); commit(n.base >= totalMs ? { base: totalMs, at: null } : n); },
   };
 }
-
-/** Ҷои кушодашуда (қисми тренировка) дар хотираи телефон */
-export function useStored(storeKey: string): [boolean, (v: boolean) => void] {
-  const [v, setV] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setV(loadClock(storeKey) === true), 0);
-    return () => clearTimeout(t);
-  }, [storeKey]);
-  return [v, (x) => { setV(x); saveClock(storeKey, x || null); }];
-}

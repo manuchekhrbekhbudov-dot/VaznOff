@@ -14,7 +14,8 @@
     "skipToContent": "Skip to content",
     "mainNav": "Main menu",
     "food": "Food",
-    "progress": "Progress"
+    "progress": "Progress",
+    "users": "Users"
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -59,7 +60,8 @@
     "other": "Or sign in to another profile:",
     "roleAdmin": "admin",
     "roleTrainer": "trainer",
-    "roleClient": "client"
+    "roleClient": "client",
+    "errBlocked": "This account is blocked. Write to the admin: “Forgot your password?” → “Write to the admin”."
   },
   "signup": {
     "title": "Sign up",

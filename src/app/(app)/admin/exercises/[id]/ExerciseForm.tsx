@@ -25,10 +25,13 @@ const EMPTY: ExerciseInput = {
   technique: "", video_url: "", active: true, met: "", met_code: "", muscles: "", mistake: "", easy_variant: "", home_variant: "",
 };
 
+/** Интихоби файл мисли тугма */
+const FILE = "block w-full text-sm text-fg-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-xl file:border-0 file:bg-muted file:px-4 file:font-semibold file:text-fg";
+
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex min-h-11 items-center gap-3">
-      <input type="checkbox" className="h-5 w-5" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="h-5 w-5 shrink-0" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>{label}</span>
     </label>
   );
@@ -86,7 +89,38 @@ export function ExerciseForm({ row, all, subs }: {
 
   return (
     <div className="space-y-4">
+      {row && (
+        <Card className="space-y-3">
+          <h2 className="sec-title">Акс ва видео</h2>
+          {!row.image_url && !row.video_url && <p className="text-sm text-fg-muted">Видео ва акс ҳоло нест: мизоҷ одамчаи ҷунбандаро мебинад.</p>}
+          {row.image_url && (
+            <div className="space-y-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={row.image_url} alt="" className="max-h-56 rounded-xl" />
+              <Button variant="secondary" className="w-auto px-4" onClick={() => start(async () => { await setExerciseImage(row.id, null); router.refresh(); })}>Нест кардани акс</Button>
+            </div>
+          )}
+          {row.video_url && (
+            <div className="space-y-2">
+              <video src={row.video_url} controls preload="metadata" className="max-h-56 w-full rounded-xl bg-black" />
+              <Button variant="secondary" className="w-auto px-4" onClick={() => start(async () => { await setExerciseVideo(row.id, null); set("video_url", ""); router.refresh(); })}>Нест кардани видео</Button>
+            </div>
+          )}
+          <Field label="Бор кардани акс (худкор фишурда мешавад)" htmlFor="ex-img-file">
+            <input id="ex-img-file" type="file" accept="image/*" className={FILE}
+              onChange={(e) => e.target.files?.[0] && start(() => upload(e.target.files![0], "image"))} />
+          </Field>
+          <Field label="Бор кардани видео (MP4 ё WebM, то 50 МБ)" htmlFor="ex-vid-file">
+            <input id="ex-vid-file" type="file" accept="video/mp4,video/webm" className={FILE}
+              onChange={(e) => e.target.files?.[0] && start(() => upload(e.target.files![0], "video"))} />
+          </Field>
+          {pending && <p className="text-sm text-fg-muted">Бор шуда истодааст…</p>}
+          {mediaMsg && <Alert tone={mediaMsg.ok ? "success" : "error"}>{mediaMsg.text}</Alert>}
+        </Card>
+      )}
+
       <Card className="space-y-4">
+        <h2 className="sec-title">Маълумот</h2>
         <Field label="Номи тоҷикӣ" htmlFor="ex-name" error={errors.name_tj}>
           <Input id="ex-name" value={v.name_tj} onChange={(e) => set("name_tj", e.target.value)} invalid={!!errors.name_tj} />
         </Field>
@@ -164,7 +198,7 @@ export function ExerciseForm({ row, all, subs }: {
           </Field>
         </div>
         <p className="text-xs text-fg-subtle">MET-ро аз <a href="https://pacompendium.com/adult-compendium/" target="_blank" rel="noreferrer" className="font-semibold text-brand-ink underline">2024 Compendium</a> гиред. Бе MET ва рамз машқ ба мизоҷон нишон дода намешавад.</p>
-        <Field label="Пайванди видео (ихтиёрӣ)" htmlFor="ex-video" error={errors.video_url} hint="https://… ё видеоро дар поён бор кунед">
+        <Field label="Пайванди видео (ихтиёрӣ)" htmlFor="ex-video" error={errors.video_url} hint="Агар видео дар ҷои дигар бошад">
           <Input id="ex-video" value={v.video_url ?? ""} onChange={(e) => set("video_url", e.target.value)} placeholder="https://" />
         </Field>
         {msg && <Alert tone={msg.ok ? "success" : "error"}>{msg.text}</Alert>}
@@ -173,49 +207,19 @@ export function ExerciseForm({ row, all, subs }: {
 
       {row && (
         <Card className="space-y-3">
-          <h2 className="sec-title">Акс ва видео</h2>
-          {!row.image_url && !row.video_url && <Alert tone="warn">Видео ва акс ҳоло нест — илова кунед.</Alert>}
-          {row.image_url && (
-            <div className="space-y-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={row.image_url} alt="" className="max-h-56 rounded-xl" />
-              <Button variant="secondary" className="w-auto px-4" onClick={() => start(async () => { await setExerciseImage(row.id, null); router.refresh(); })}>Нест кардани акс</Button>
-            </div>
-          )}
-          {row.video_url && (
-            <div className="space-y-2">
-              <video src={row.video_url} controls preload="metadata" className="max-h-56 w-full rounded-xl bg-black" />
-              <Button variant="secondary" className="w-auto px-4" onClick={() => start(async () => { await setExerciseVideo(row.id, null); set("video_url", ""); router.refresh(); })}>Нест кардани видео</Button>
-            </div>
-          )}
-          <Field label="Бор кардани акс (худкор фишурда мешавад)" htmlFor="ex-img-file">
-            <input id="ex-img-file" type="file" accept="image/*" className="block w-full text-sm"
-              onChange={(e) => e.target.files?.[0] && start(() => upload(e.target.files![0], "image"))} />
-          </Field>
-          <Field label="Бор кардани видео (MP4 ё WebM, то 50 МБ)" htmlFor="ex-vid-file">
-            <input id="ex-vid-file" type="file" accept="video/mp4,video/webm" className="block w-full text-sm"
-              onChange={(e) => e.target.files?.[0] && start(() => upload(e.target.files![0], "video"))} />
-          </Field>
-          {pending && <p className="text-sm text-fg-muted">Бор шуда истодааст…</p>}
-          {mediaMsg && <Alert tone={mediaMsg.ok ? "success" : "error"}>{mediaMsg.text}</Alert>}
-        </Card>
-      )}
-
-      {row && (
-        <Card className="space-y-3">
           <h2 className="sec-title">Машқҳои ивазкунанда</h2>
           <ul className="space-y-2">
             {subs.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-canvas p-2">
-                <span className="text-sm">{names.get(s.substitute_id)} <span className="text-fg-subtle">· {s.pain ? `дарди ${PAIN_LABEL[s.pain].toLowerCase()}` : "умумӣ"}</span></span>
+                <span className="text-sm">{names.get(s.substitute_id)} <span className="block text-fg-subtle">{s.pain ? `дарди ${PAIN_LABEL[s.pain].toLowerCase()}` : "умумӣ"}</span></span>
                 <button type="button" className="min-h-11 px-3 text-sm font-semibold text-danger-ink"
                   onClick={() => start(async () => { await removeSubstitute(s.id); router.refresh(); })}>Нест</button>
               </li>
             ))}
           </ul>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <Select aria-label="Машқи ивазкунанда" value={subId} onChange={(e) => setSubId(e.target.value ? Number(e.target.value) : "")}>
-              <option value="">— машқ —</option>
+              <option value="">Машқро интихоб кунед</option>
               {all.filter((e) => e.id !== row.id).map((e) => <option key={e.id} value={e.id}>{e.name_tj}</option>)}
             </Select>
             <Select aria-label="Ҳангоми дарди" value={subPain} onChange={(e) => setSubPain(e.target.value as Pain | "")}>
@@ -235,7 +239,7 @@ export function ExerciseForm({ row, all, subs }: {
       {row && (
         <Card className="space-y-2">
           {!confirmDelete ? (
-            <Button variant="danger" onClick={() => setConfirmDelete(true)}>Нест кардани машқ</Button>
+            <Button variant="ghost" className="!text-danger-ink" onClick={() => setConfirmDelete(true)}>Нест кардани машқ</Button>
           ) : (
             <div className="flex gap-2">
               <Button variant="danger" className="w-auto flex-1" disabled={pending} onClick={() => start(async () => {

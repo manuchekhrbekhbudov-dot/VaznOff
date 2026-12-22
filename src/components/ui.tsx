@@ -6,12 +6,12 @@ function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
-export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost" | "white" | "glass";
+export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 
 /** Синфҳои тугма — барои <Link>-ҳое, ки мисли тугма менамоянд */
-export function buttonClass(variant: ButtonVariant = "primary", className?: string, opts: { full?: boolean; small?: boolean; shine?: boolean } = {}) {
+export function buttonClass(variant: ButtonVariant = "primary", className?: string, opts: { full?: boolean; small?: boolean } = {}) {
   const full = opts.full ?? !/(^|\s)w-/.test(className ?? "");
-  return cx("btn", `btn-${variant}`, full && "w-full", opts.small && "btn-sm", opts.shine && "btn-shine", className);
+  return cx("btn", `btn-${variant}`, full && "w-full", opts.small && "btn-sm", className);
 }
 
 export function Button({

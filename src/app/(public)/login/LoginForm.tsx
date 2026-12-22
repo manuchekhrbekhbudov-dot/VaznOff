@@ -54,7 +54,7 @@ export function LoginForm({ figure }: { figure: ReactNode }) {
       const { error } = await createClient().auth.signInWithPassword({ email: phoneToLoginEmail(n), password });
       sending.current = false;
       if (error) {
-        setError(error.status === 429 ? t("login.errMany") : t("login.errWrong"));
+        setError(t(error.code === "user_banned" ? "login.errBlocked" : error.status === 429 ? "login.errMany" : "login.errWrong"));
         return;
       }
       router.replace("/app");

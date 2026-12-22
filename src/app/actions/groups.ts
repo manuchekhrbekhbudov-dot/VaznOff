@@ -94,7 +94,7 @@ export async function joinGroup(code: string, showInRating: boolean): Promise<Ac
   }
   revalidatePath("/group");
   revalidatePath("/home");
-  return { ok: true, message: "Шумо ба гурӯҳ ҳамроҳ шудед 🎉" };
+  return { ok: true, message: "Шумо ба гурӯҳ ҳамроҳ шудед" };
 }
 
 /** Розигии мизоҷ барои нишон додани номаш дар рейтинг */

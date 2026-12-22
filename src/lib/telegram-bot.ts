@@ -33,7 +33,7 @@ function helpText(): string {
     "",
     "Барои пайваст кардани аккаунт:",
     `1. Ба сайт ворид шавед: ${siteUrl()}`,
-    "2. Дар «Профил» тугмаи «✈️ Пайваст кардан ба Telegram»-ро пахш кунед.",
+    "2. Дар «Профил» тугмаи «Пайваст кардан ба Telegram»-ро пахш кунед.",
     "",
     "Фармонҳо:",
     "/start — оғоз",
@@ -60,7 +60,7 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
       .gt("expires_at", new Date().toISOString()).limit(1).maybeSingle();
     if (!link) {
       await sendTelegramMessage(chatId,
-        "Пайванд кӯҳна шудааст ё ёфт нашуд. Дар сайт боз «✈️ Пайваст кардан ба Telegram»-ро пахш кунед.", REMOVE_KEYBOARD);
+        "Пайванд кӯҳна шудааст ё ёфт нашуд. Дар сайт боз «Пайваст кардан ба Telegram»-ро пахш кунед.", REMOVE_KEYBOARD);
       return;
     }
     const phone = normalizePhone(msg.contact.phone_number);
@@ -131,7 +131,7 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
         .gt("expires_at", new Date().toISOString()).maybeSingle();
       if (!link) {
         await sendTelegramMessage(chatId,
-          "Ин пайванд кӯҳна шудааст (15 дақиқа эътибор дорад). Дар сайт боз «✈️ Пайваст кардан ба Telegram»-ро пахш кунед.");
+          "Ин пайванд кӯҳна шудааст (15 дақиқа эътибор дорад). Дар сайт боз «Пайваст кардан ба Telegram»-ро пахш кунед.");
         return;
       }
       await admin.from("telegram_link_codes").update({ chat_id: chatId }).eq("code", code);
@@ -192,7 +192,7 @@ export async function deliverPendingNotifications(): Promise<{ sent: number; fai
   const { data: rows } = await admin.from("notifications")
     .select("id, title, body, profiles!inner(telegram_chat_id)")
     .is("telegram_sent_at", null).gte("created_at", since)
-    .not("profiles.telegram_chat_id", "is", null)
+    .not("profiles.telegram_chat_id", "is", null).eq("profiles.status", "active")
     .order("created_at").limit(SEND_LIMIT);
   let sent = 0, failed = 0;
   for (const n of rows ?? []) {

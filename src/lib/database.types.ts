@@ -661,7 +661,15 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "cron_secret_ok":
+            "admin_last_activity":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "client_id": string,"day": string
+            }[]
+                           },
+"admin_overview":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
+"cron_secret_ok":
 { Args: { "p_secret": string }; Returns: boolean
                            },
 "cron_tick":
@@ -713,6 +721,9 @@ isOneToOne: false
                            },
 "mark_missed_workouts":
 { Args: { "p_day": string }; Returns: number
+                           },
+"merge_gym":
+{ Args: { "p_from": number,"p_into": number }; Returns: undefined
                            },
 "needs_doctor":
 { Args: { "cp": Omit<Database["public"]['Tables']["client_profiles"]['Row'], Database["public"]['Tables']["client_profiles"]['ComputedFields']> }; Returns: boolean
