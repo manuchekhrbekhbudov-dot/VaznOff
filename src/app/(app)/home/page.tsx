@@ -14,7 +14,7 @@ import { DoctorFirst } from "@/components/DoctorFirst";
 import { HealthQuestions } from "@/components/HealthQuestions";
 import { MARK_LABEL, MARK_STYLE } from "@/components/day-mark";
 import {
-  IconArrowRight, IconBell, IconBook, IconChat, IconCheck, IconChevron, IconDumbbell, IconMoon, IconPlay, IconTelegram, IconUsers, IconWalk,
+  IconArrowRight, IconBell, IconBook, IconChat, IconCheck, IconChevron, IconDoctor, IconDumbbell, IconMoon, IconPlay, IconTelegram, IconUsers, IconWalk,
 } from "@/components/icons";
 import { LEVEL_LABEL, LOCATION_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, formatISODateTj, givenName } from "@/lib/labels";
 import { hourNow, round1 } from "@/lib/health";
@@ -128,7 +128,7 @@ function TodayWorkout({ plan, state }: { plan: DayPlan; state: TrainingState }) 
   if (plan.kind === "rest") {
     return (
       <section aria-labelledby="wk-h" className="card flex items-center gap-4 p-3">
-        <Figure slug="brisk_walk" />
+        {plan.stopped ? <span className="icon-tile shrink-0 !bg-danger-soft !text-danger-ink"><IconDoctor size={26} /></span> : <Figure slug="brisk_walk" />}
         <div className="min-w-0 flex-1">
           <h2 id="wk-h" className="sec-title">Имрӯз истироҳат</h2>
           <p className="mt-1 text-sm text-fg-muted">{plan.message}</p>
@@ -295,7 +295,7 @@ function Goal({ p }: { p: ClientProfile }) {
         <div><dt className="text-fg-muted">Монд</dt><dd className="num text-xl font-bold">{dec(left)} кг</dd></div>
         <div><dt className="text-fg-muted">BMI</dt><dd className="num text-xl font-bold">{dec(p.currentBmi)}</dd></div>
       </dl>
-      {p.eta && <p className="text-sm text-fg-muted">Тахминан ба мақсад мерасед: <b className="text-fg">{formatDateTj(p.eta.date)}</b> ({p.eta.weeks} ҳафта, ≈ {dec(p.weeklyKg)} кг дар ҳафта)</p>}
+      {p.eta && <p className="text-sm text-fg-muted">Тахминан ба мақсад мерасед: <b className="text-fg">{formatDateTj(p.eta.date)}</b> ({p.eta.weeks} ҳафта, ≈ {dec(p.weeklyKg, 2)} кг дар ҳафта)</p>}
       {p.goalRaised && <p className="text-sm text-warn-ink">Мақсади навишташуда хеле кам буд, бинобар ин онро то {dec(p.goalKg)} кг (BMI 18,5) баланд кардем.</p>}
       <Link href="/progress" className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink">График ва андозаҳо <IconArrowRight size={16} /></Link>
     </section>

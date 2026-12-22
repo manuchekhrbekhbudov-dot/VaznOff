@@ -16,7 +16,7 @@ import type { ExerciseText } from "@/components/ExerciseInfo";
 import { ExerciseThumb } from "@/components/ExerciseThumb";
 import { PauseOffscreen } from "@/components/PauseOffscreen";
 import { SectionIcon } from "@/components/SectionIcon";
-import { IconArrowRight, IconCheck } from "@/components/icons";
+import { IconArrowRight, IconCheck, IconPhone } from "@/components/icons";
 import { WorkoutView, type SubOption } from "./WorkoutView";
 import { StartButton } from "./StartButton";
 
@@ -43,6 +43,17 @@ export default async function WorkoutPage() {
   const plan = await todayPlan(state);
   const tomorrow = weekKinds(state.cp.training_days, state.cp.stage)[(isoDow(state.today) % 7) + 1];
 
+  if (plan.kind === "rest" && plan.stopped) {
+    return (
+      <div className="space-y-4">
+        <h1 className="page-title">Тренировка қатъ шуд</h1>
+        <p className="text-lg">{plan.message}</p>
+        <p>Агар <b>сина дард кунад, сар чарх занад ё нафас нарасад</b>, ҳозир ба ёрии таъҷилӣ занг занед.</p>
+        <a href={`tel:${EMERGENCY_NUMBER}`} className={buttonClass("danger", "min-h-14 text-lg")}><IconPhone size={22} /> Занг ба {EMERGENCY_NUMBER}</a>
+        <Link href="/home" className={buttonClass("secondary")}>Ба «Имрӯз»</Link>
+      </div>
+    );
+  }
   if (plan.kind === "rest") {
     return (
       <div className="space-y-4">

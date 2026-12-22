@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Alert, Button, Card } from "@/components/ui";
-import { ConsentBox } from "@/components/ConsentBox";
+import { ConsentBox, PledgeBox } from "@/components/ConsentBox";
+import { StepScale } from "@/components/StepScale";
 import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
 import {
   BodySection, HEALTH_QUESTIONS, HealthSection, PlaceSection, ScheduleSection,
@@ -20,7 +21,7 @@ import { useSignupMeta } from "@/components/Honeypot";
 import type { ZodError } from "zod";
 import { clearDraft, readDraft, writeDraft } from "@/components/client-form/draft";
 
-const STEPS = ["Аккаунт", "Бадан ва мақсад", "Ҷои тренировка", "Ҷадвал", "Саломатӣ", "Розигӣ"];
+const STEPS = ["Аккаунт", "Бадан ва мақсад", "Ҷои тренировка", "Ҷадвал", "Саломатӣ", "Аҳд ва розигӣ"];
 
 const DRAFT_KEY = "vz-signup-client";
 type Draft = {
@@ -56,6 +57,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     health_heart: null, health_bp: null, health_diabetes: null, health_kidney: null, health_surgery: null, health_joint: null,
     pain_areas: [], health_notes: "",
   });
+  const [pledge, setPledge] = useState(false);
   const [consent, setConsent] = useState(false);
   const [restored, setRestored] = useState(false);
   const loaded = useRef(false);
@@ -68,7 +70,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     if (d) {
       setAccount({ ...emptyAccount, ...d.account });
       setBody(d.body); setPlace(d.place); setSchedule(d.schedule); setHealth((h) => ({ ...h, ...d.health }));
-      setRestored(true);
+      setRestored(Boolean(d.account.full_name || d.account.phone));
     }
     setStep(d ? stepFromUrl() : 0);
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -117,6 +119,8 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     return Object.keys(errs).length === 0;
   }
 
+  const clearError = (key: string) => setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== key)));
+
   function next() {
     setFormError(null);
     if (validateStep(step)) {
@@ -134,8 +138,11 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
 
   function submit() {
     setFormError(null);
-    if (!consent) {
-      setErrors({ consent: "Барои сабти ном розигиро тасдиқ кунед" });
+    if (!pledge || !consent) {
+      setErrors({
+        ...(pledge ? {} : { pledge: "Аҳдро тасдиқ кунед" }),
+        ...(consent ? {} : { consent: "Барои сабти ном розигиро тасдиқ кунед" }),
+      });
       return;
     }
     // Пароли барқароршуда нигоҳ дошта намешавад — пас аз refresh аз нав навиштан лозим
@@ -193,11 +200,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       <div>
         <p className="text-sm font-semibold text-brand-ink">Қадами {step + 1} аз {STEPS.length}</p>
         <h1 className="page-title">{STEPS[step]}</h1>
-        <div className="mt-3 flex gap-1" aria-hidden="true">
-          {STEPS.map((s, i) => (
-            <span key={s} className={`h-1.5 flex-1 rounded-full transition-all duration-500 ease-premium ${i <= step ? "bg-brand" : "bg-muted-strong"}`} />
-          ))}
-        </div>
+        <StepScale steps={STEPS.length} at={step} />
       </div>
 
       {restored && step === 0 && !account.password && (
@@ -210,7 +213,14 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
         {step === 2 && <PlaceSection value={place} onChange={setPlace} errors={errors} cities={cities} gyms={gyms} />}
         {step === 3 && <ScheduleSection value={schedule} onChange={setSchedule} errors={errors} />}
         {step === 4 && <HealthSection value={health} onChange={setHealth} errors={errors} age={age} currentBmi={currentBmi} />}
-        {step === 5 && <ConsentBox checked={consent} onChange={(v) => { setConsent(v); setErrors({}); }} error={errors.consent} />}
+        {step === 5 && (
+          <div className="space-y-5">
+            <PledgeBox checked={pledge} onChange={(v) => { setPledge(v); clearError("pledge"); }} error={errors.pledge} />
+            <div className="border-t border-line pt-5">
+              <ConsentBox role="client" checked={consent} onChange={(v) => { setConsent(v); clearError("consent"); }} error={errors.consent} />
+            </div>
+          </div>
+        )}
       </Card>
 
       {formError && <Alert tone="error">{formError}</Alert>}

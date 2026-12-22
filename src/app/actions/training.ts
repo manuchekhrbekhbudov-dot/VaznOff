@@ -6,7 +6,9 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { defaultDays, suggestedDayCount, type Level } from "@/lib/health";
 import { getLibrary, loadTrainingState, syncStage, todayPlan } from "@/lib/data/training";
-import { addDays, isSafeFor, isStepEachSide, type DayPlan, type PlanItem } from "@/lib/training/plan";
+import { notify } from "@/lib/data/notify";
+import { formatPhone } from "@/lib/phone";
+import { addDays, isSafeFor, isStepEachSide, STOPPED_MESSAGE, type DayPlan, type PlanItem } from "@/lib/training/plan";
 import { activeSeconds, kcalOf } from "@/lib/training/energy";
 import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT } from "@/lib/safety";
 import { adjustDays } from "@/lib/training/progress";
@@ -31,7 +33,8 @@ async function clientState() {
 }
 
 function findItem(plan: WorkoutPlan, exerciseId: number): PlanItem | null {
-  for (const s of plan.sections) for (const i of s.items) if (i.exercise_id === exerciseId) return i;
+  // нақшаи қатъшуда («Ҳолам бад шуд») қисм надорад
+  for (const s of plan.sections ?? []) for (const i of s.items) if (i.exercise_id === exerciseId) return i;
   return null;
 }
 
@@ -110,8 +113,9 @@ async function saveItem(o: {
 /** Тренировкаи имрӯзаи худи мизоҷ */
 async function openWorkout(supabase: Db, state: State, workoutId: number): Promise<{ plan: WorkoutPlan } | { error: string }> {
   const { data: w } = await supabase.from("workouts").select("id, workout_date, status, plan").eq("id", workoutId).single();
-  if (!w || w.workout_date !== state.today) return { error: "Танҳо тренировкаи имрӯзро қайд кардан мумкин аст" };
-  return { plan: w.plan as WorkoutPlan };
+  const plan = w?.plan as DayPlan | null | undefined;
+  if (!w || w.workout_date !== state.today || plan?.kind !== "workout") return { error: "Танҳо тренировкаи имрӯзро қайд кардан мумкин аст" };
+  return { plan };
 }
 
 /** «Иҷро кардам» + «Осон / Мӯътадил / Душвор» → вазни навбатӣ худкор */
@@ -193,6 +197,7 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
   if (!allowed || !sub) return { ok: false, error: "Ин машқ ивазкунанда нест" };
   if (!isSafeFor(state.profile, sub)) return { ok: false, error: "Ин машқ барои шумо мувофиқ нест: бо дард ё BMI аз 30 боло ҷаҳиш мумкин нест" };
   const plan = w.plan as WorkoutPlan;
+  if (!findItem(plan, exerciseId)) return { ok: false, error: GENERIC_ERROR };
   if (findItem(plan, substituteId)) return { ok: false, error: "Ин машқ аллакай дар нақша ҳаст" };
 
   for (const s of plan.sections) {
@@ -223,13 +228,36 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
   return { ok: false, error: GENERIC_ERROR };
 }
 
+/** «Ҳолам бад шуд»: тренировкаи имрӯз қатъ, ҳафтаи оянда вазнҳо 20% камтар, тренер хабар мегирад */
+export async function stopFeelingBad(workoutId: number): Promise<ActionResult> {
+  const { user, supabase, state } = await clientState();
+  if (!state) return { ok: false, error: GENERIC_ERROR };
+  const w = await openWorkout(supabase, state, workoutId);
+  if ("error" in w) return { ok: false, error: w.error };
+  const plan: DayPlan = { kind: "rest", date: state.today, message: STOPPED_MESSAGE, stopped: true };
+  const { error } = await supabase.from("workouts").update({ plan }).eq("id", workoutId);
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  const [{ data: link }] = await Promise.all([
+    supabase.from("trainer_clients").select("trainer_id").eq("client_id", user.id).eq("status", "active").maybeSingle(),
+    supabase.from("client_profiles").update({ deload_until: addDays(state.today, 7), deload_offered_on: state.today }).eq("user_id", user.id),
+  ]);
+  if (link) {
+    await notify({
+      user_id: link.trainer_id, kind: "client_feel_bad", title: "Ҳоли мизоҷ бад шуд",
+      body: `${user.full_name} тренировкаро қатъ кард. Ба ӯ занг занед: ${formatPhone(user.phone)}`, data: { client_id: user.id },
+    });
+  }
+  refresh();
+  return { ok: true };
+}
+
 /** «Тренировка тамом шуд» + «Чӣ қадар хаста шудед?» */
 export async function finishWorkout(workoutId: number, fatigue: "low" | "medium" | "high"): Promise<ActionResult> {
   if (!["low", "medium", "high"].includes(fatigue)) return { ok: false, error: GENERIC_ERROR };
   const { user, supabase, state } = await clientState();
   if (!state) return { ok: false, error: GENERIC_ERROR };
-  const { data: w } = await supabase.from("workouts").select("id, workout_date, status").eq("id", workoutId).single();
-  if (!w || w.workout_date !== state.today) return { ok: false, error: GENERIC_ERROR };
+  const w = await openWorkout(supabase, state, workoutId);
+  if ("error" in w) return { ok: false, error: w.error };
   const { error } = await supabase.from("workouts")
     .update({ status: "done", fatigue, finished_at: new Date().toISOString() }).eq("id", workoutId);
   if (error) return { ok: false, error: GENERIC_ERROR };

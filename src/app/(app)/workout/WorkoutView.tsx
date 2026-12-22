@@ -25,7 +25,7 @@ import type { PlanItem, PlanSection } from "@/lib/training/plan";
 import { RATING_HINT, RIR_RULE, type Rating } from "@/lib/training/dumbbell";
 import { STEP_HOW, stepFigure } from "@/lib/training/step-figures";
 import { itemLine, itemLoad } from "@/lib/training/text";
-import { completeCircuit, completeExercise, finishWorkout, setExerciseWeight, swapExercise } from "@/app/actions/training";
+import { completeCircuit, completeExercise, finishWorkout, setExerciseWeight, stopFeelingBad, swapExercise } from "@/app/actions/training";
 
 export type SubOption = { id: number; name: string; pain: string | null };
 type Logged = Record<number, { rating: string | null; weight: number | null }>;
@@ -122,7 +122,12 @@ export function WorkoutView({ workoutId, sections, logged, subs, testWeek, info 
               <div className="progress-fill" style={{ width: `${pct}%` }} />
             </div>
           </div>
-          <FeelBad onStop={() => router.push("/home")} />
+          <FeelBad onStop={async () => {
+            const r = await stopFeelingBad(workoutId);
+            if (!r.ok) return r.error;
+            router.push("/home");
+            return null;
+          }} />
         </div>
         <p role="status" className={note ? "rise-in mt-1.5 flex items-start gap-1.5 text-sm font-semibold text-brand-ink" : "sr-only"}>
           {note && <><IconCheck size={18} strokeWidth={2.6} className="mt-px shrink-0" /> {note}</>}

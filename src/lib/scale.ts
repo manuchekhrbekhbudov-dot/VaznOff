@@ -34,6 +34,12 @@ export function scaleMarks(ticks: readonly Tick[], gap = 15): Tick[] {
   return [ticks[0], ...inner, ticks[ticks.length - 1]];
 }
 
+/** Шкалаи қадамҳо (анкетаи сабти ном): хати калон — қадам, байнашон хатчаҳо. kg — рақами қадам. */
+export function stepTicks(steps: number): Tick[] {
+  const parts = (steps - 1) * 5;
+  return Array.from({ length: parts + 1 }, (_, i) => ({ kg: 1 + i / 5, at: (i / parts) * 100, major: i % 5 === 0 }));
+}
+
 /** Шкалаи вақт (таймерҳо): то 2 дақиқа ҳар 5 сония, то 10 дақиқа ҳар 30 сония, баъд ҳар дақиқа. kg — сонияҳои боқимонда. */
 export function timeTicks(total: number): Tick[] {
   const [step, big] = total <= 120 ? [5, 3] : total <= 600 ? [30, 2] : [60, 5];

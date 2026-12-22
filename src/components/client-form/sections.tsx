@@ -90,7 +90,7 @@ export function BodySection({ value, onChange, errors, prefix = "body", trainerP
 
       {est && !tooLow && (
         <Alert tone="success" title={`Тахминан то ${formatDateTj(est.date)}`}>
-          Ба {dec(g)} кг тақрибан дар {est.weeks} ҳафта мерасед: ≈ {dec(est.perWeekKg)} кг дар ҳафта. Суръати бехатар 0,5–0,9 кг дар ҳафта аст.
+          Ба {dec(g)} кг тақрибан дар {est.weeks} ҳафта мерасед: ≈ {dec(est.perWeekKg, 2)} кг дар ҳафта. Суръати бехатар 0,45–0,9 кг дар ҳафта аст.
         </Alert>
       )}
     </div>
@@ -204,8 +204,10 @@ const TIMES = Array.from({ length: 37 }, (_, i) => {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 });
 
-export function ScheduleSection({ value, onChange, errors, prefix = "schedule" }: {
+export function ScheduleSection({ value, onChange, errors, prefix = "schedule", stage }: {
   value: ScheduleState; onChange: (v: ScheduleState) => void; errors: Errors; prefix?: string;
+  /** марҳилаи ҳозираи мизоҷ (профил); дар сабти ном аз рӯи сатҳ */
+  stage?: number | null;
 }) {
   const need = value.level ? suggestedDayCount(value.level) : 0;
   const err = (k: string) => errors[`${prefix}.${k}`];
@@ -232,7 +234,7 @@ export function ScheduleSection({ value, onChange, errors, prefix = "schedule" }
             options={WEEKDAYS.map((d) => ({ value: d.n, label: d.short }))} />
         </Field>
       )}
-      {value.level && value.training_days.length === need && <WeekPreview days={value.training_days} stage={value.level === "beginner" ? 1 : 2} />}
+      {value.level && value.training_days.length === need && <WeekPreview days={value.training_days} stage={stage ?? (value.level === "beginner" ? 1 : 2)} />}
 
       <Field label="Соати тренировка" htmlFor="time" error={err("training_time")} hint="Ёдраскунӣ 30 дақиқа пеш аз он меояд">
         <Select id="time" value={value.training_time} onChange={(e) => onChange({ ...value, training_time: e.target.value })}>

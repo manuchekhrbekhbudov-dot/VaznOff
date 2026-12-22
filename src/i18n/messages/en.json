@@ -39,34 +39,6 @@
     "retry": "Try again",
     "home": "Go to home page"
   },
-  "landing": {
-    "free": "Free",
-    "tajik": "In Tajik",
-    "title": "Lose extra weight with exercise and the right food",
-    "lead": "A platform for every man in Tajikistan. Not tied to any gym — anyone can sign up.",
-    "figureLabel": "Exercise example: squat",
-    "cta": "Sign up — free",
-    "haveAccount": "I have an account — log in",
-    "f1t": "Personal workouts",
-    "f1": "At the gym or at home — matched to your level, age and equipment.",
-    "f2t": "The right food",
-    "f2": "A calorie target and a daily menu of Tajik dishes in grams — plus a food log.",
-    "f3t": "Visible progress",
-    "f3": "Weight, measurements, a chart and before/after photos — see your progress every week.",
-    "f4t": "Trainer and group",
-    "f4": "With a trainer or on your own. Trainers see your progress and leave comments; groups have a leaderboard.",
-    "f5t": "Telegram reminders",
-    "f5": "A reminder arrives 30 minutes before each workout.",
-    "how": "How it works",
-    "s1t": "Sign up",
-    "s1": "Phone, height, weight and goal — 3 minutes.",
-    "s2t": "Your own plan",
-    "s2": "The app picks your workouts, dumbbell weights and calorie target.",
-    "s3t": "Results",
-    "s3": "Every week you see your progress as the weight comes off.",
-    "start": "Get started",
-    "deleted": "Your account and all your data have been deleted."
-  },
   "login": {
     "title": "Log in",
     "phone": "Phone number",
@@ -98,6 +70,6 @@
     "trainerText": "I work with my clients and run groups",
     "have": "Have an account?",
     "login": "Log in",
-    "formsNote": "Sign-up forms are in Tajik for now."
+    "start": "Start"
   }
 }

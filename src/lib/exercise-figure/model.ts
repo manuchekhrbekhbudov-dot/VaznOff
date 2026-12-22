@@ -443,6 +443,17 @@ export function renderFigure(fig: Figure): string {
   return renderBody(build(fig), { animate: true });
 }
 
+/** Саҳнаи саҳифаи аввал: одамча дар ҳама машқ як андоза ва пойҳояш дар як ҷо, канори поён = замин */
+export const STAGE = { w: 176, h: 147 };
+export function renderStage(fig: Figure, still = false): string {
+  const ctx = build(fig);
+  const { aN, aF } = ctx.keys[0].pose;
+  const cx = (aN[0] + aF[0]) / 2 + (ctx.front ? 0 : 3);
+  const floor = VIEW.ground + (ctx.front ? 5.5 : 3);
+  const svg = still ? renderStatic(fig) : renderBody(ctx, { animate: true });
+  return svg.replace(/viewBox="[^"]*"/, `viewBox="${fmt(cx - STAGE.w / 2)} ${fmt(floor - STAGE.h)} ${STAGE.w} ${STAGE.h}" overflow="visible"`);
+}
+
 /** Барои ҳолати «ҳаракат кам» (reduced motion): кадри охир, кадри аввал хира дар паси он */
 export function renderStatic(fig: Figure): string {
   const ctx = build(fig);

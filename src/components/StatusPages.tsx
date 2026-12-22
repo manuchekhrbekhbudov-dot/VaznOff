@@ -1,21 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useT } from "@/i18n/client";
 import { buttonClass } from "@/components/ui";
+import { ScaleBar } from "@/components/ScaleBar";
+import { IconAlert } from "@/components/icons";
+
+// 404 дар ҳамон «Хати тарозу»: аз 400 то 408
+const TICKS = Array.from({ length: 41 }, (_, i) => ({ kg: 400 + i / 5, at: i * 2.5, major: i % 5 === 0 }));
 
 /** Мундариҷаи саҳифаи 404 (дар ҳарду қолаб истифода мешавад) */
 export function NotFoundContent() {
   const t = useT();
   return (
-    <section className="mx-auto max-w-md space-y-4 card rise-in p-6 text-center">
-      <p className="text-brand-grad text-7xl font-black tracking-tight" aria-hidden>404</p>
-      <h1 className="text-2xl font-bold">{t("notFound.title")}</h1>
-      <p className="text-fg-muted">{t("notFound.text")}</p>
-      <Link href="/" className={buttonClass("primary")}>
-        {t("notFound.home")}
-      </Link>
+    <section className="space-y-6">
+      <div aria-hidden="true" className="scale scale-lg" style={{ "--p": 50 } as CSSProperties}>
+        <div className="scale-now" translate="no">404</div>
+        <ScaleBar ticks={TICKS} text={String} />
+      </div>
+      <div>
+        <h1 className="page-title">{t("notFound.title")}</h1>
+        <p className="mt-2 text-fg-muted">{t("notFound.text")}</p>
+      </div>
+      <Link href="/" className={buttonClass("primary")}>{t("notFound.home")}</Link>
     </section>
   );
 }
@@ -25,14 +33,16 @@ export function ErrorContent({ error, retry }: { error: unknown; retry: () => vo
   const t = useT();
   useEffect(() => { console.error(error); }, [error]);
   return (
-    <section role="alert" className="mx-auto max-w-md space-y-4 card rise-in p-6 text-center">
-      <h1 className="text-2xl font-bold">{t("error.title")}</h1>
-      <p className="text-fg-muted">{t("error.text")}</p>
-      <button type="button" onClick={() => retry()}
-        className={buttonClass("primary")}>
-        {t("error.retry")}
-      </button>
-      <Link href="/" className="block font-semibold text-brand-ink underline underline-offset-4">{t("error.home")}</Link>
+    <section role="alert" className="space-y-6">
+      <span className="icon-tile !h-14 !w-14 !bg-danger-soft !text-danger-ink"><IconAlert size={30} /></span>
+      <div>
+        <h1 className="page-title">{t("error.title")}</h1>
+        <p className="mt-2 text-fg-muted">{t("error.text")}</p>
+      </div>
+      <div className="grid gap-2">
+        <button type="button" onClick={() => retry()} className={buttonClass("primary")}>{t("error.retry")}</button>
+        <Link href="/" className={buttonClass("ghost")}>{t("error.home")}</Link>
+      </div>
     </section>
   );
 }

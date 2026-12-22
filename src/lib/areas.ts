@@ -1,7 +1,7 @@
 import type { Role } from "./auth";
 
 /** Қисмҳое, ки танҳо аз они як нақш ҳастанд (саҳифаҳои умумӣ, мисли /profile ва /exercises, дар ин ҷо нестанд) */
-const AREA_OWNER: [string, Role][] = [
+export const AREA_OWNER: [string, Role][] = [
   ["/admin", "admin"], ["/trainer", "trainer"],
   ["/home", "client"], ["/workout", "client"], ["/food", "client"], ["/progress", "client"], ["/group", "client"], ["/chat", "client"],
   ["/profile/trainer", "client"],

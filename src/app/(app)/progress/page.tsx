@@ -172,7 +172,7 @@ export default async function ProgressPage() {
       </Section>
 
       <p className="text-sm text-fg-muted">
-        Суръати бехатар ≈ 0,5–0,9 кг дар ҳафта аст. Агар ду ҳафта пай дар пай аз 1 кг зиёд кам шавад, барнома худаш калорияро зиёд мекунад. <Link href="/sources" className="tap font-semibold text-brand-ink underline">Манбаъҳо</Link>
+        Суръати бехатар ≈ 0,45–0,9 кг дар ҳафта аст. Агар ду ҳафта пай дар пай аз 1 кг зиёд кам шавад, барнома худаш калорияро зиёд мекунад. <Link href="/sources" className="tap font-semibold text-brand-ink underline">Манбаъҳо</Link>
       </p>
     </div>
   );

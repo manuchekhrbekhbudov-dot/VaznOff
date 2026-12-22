@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Alert, Button, buttonClass, Card, Field, Input, PhoneInput } from "@/components/ui";
 import { requestPasswordReset, resetPasswordWithCode } from "@/app/actions/account";
 import { PasswordInput } from "@/components/PasswordInput";
+import { IconTelegram } from "@/components/icons";
 
 export function ForgotForm({ adminUrl }: { adminUrl: string }) {
   const router = useRouter();
@@ -28,11 +29,10 @@ export function ForgotForm({ adminUrl }: { adminUrl: string }) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold">Барқарор кардани парол</h1>
-      <Alert tone="info">
-        Агар аккаунти шумо ба Telegram пайваст бошад, бот ба шумо рамзи 6-рақама мефиристад.
-        Агар пайваст набошад, ба админ муроҷиат кунед — ӯ пароли навро муқаррар мекунад.
-      </Alert>
+      <div>
+        <h1 className="page-title">Барқарор кардани парол</h1>
+        <p className="mt-2 text-fg-muted">Бот ба Telegram-и шумо рамзи 6-рақама мефиристад.</p>
+      </div>
       <Card className="space-y-4">
         <Field label="Рақами телефон" htmlFor="phone">
           <PhoneInput id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={!!sent} />
@@ -52,12 +52,12 @@ export function ForgotForm({ adminUrl }: { adminUrl: string }) {
         )}
         {error && <Alert tone="error">{error}</Alert>}
       </Card>
-      <Card className="space-y-3">
-        <p className="text-sm text-fg-muted">Telegram пайваст нест ё рамз намеояд? Ба админ нависед — ӯ ёрӣ медиҳад.</p>
-        <a href={adminUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", undefined, { full: true })}>
-          ✈️ Навиштан ба админ дар Telegram
+      <div className="space-y-3 pt-2">
+        <p className="text-sm text-fg-muted">Telegram пайваст нест ё рамз намеояд? Админ пароли навро муқаррар мекунад.</p>
+        <a href={adminUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")}>
+          <IconTelegram size={20} /> Ба админ навиштан
         </a>
-      </Card>
+      </div>
     </div>
   );
 }

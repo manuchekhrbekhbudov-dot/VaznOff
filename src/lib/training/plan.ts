@@ -106,7 +106,8 @@ export type PlanSection = {
 export type Focus = "full" | "upper" | "lower" | "cardio" | "light";
 
 export type DayPlan =
-  | { kind: "rest"; date: string; message: string }
+  /** stopped — мизоҷ тренировкаро бо «Ҳолам бад шуд» қатъ кард: имрӯз дигар машқ нест */
+  | { kind: "rest"; date: string; message: string; stopped?: true }
   | {
       kind: "workout";
       date: string;
@@ -124,6 +125,8 @@ export type DayPlan =
     };
 
 export const REST_MESSAGE = "Истироҳати фаъол: 30 дақиқа пиёдагардии ором ё кашиш";
+
+export const STOPPED_MESSAGE = "Имрӯз дигар машқ накунед. Агар ҳолатон беҳтар нашавад, ба духтур равед.";
 
 export const STAGE_NAMES: Record<number, string> = { 1: "Оғоз", 2: "Асос", 3: "Шиддат", 4: "Пешрафта" };
 export const STAGE_WEEKS: Record<number, number | null> = { 1: 2, 2: 4, 3: 6, 4: null };
