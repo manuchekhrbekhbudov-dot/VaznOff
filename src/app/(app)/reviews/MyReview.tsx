@@ -62,7 +62,7 @@ export function MyReview({ name, own, result }: { name: string | null; own: OwnR
         <Textarea id="rv-text" value={body} onChange={(e) => setBody(e.target.value)} maxLength={REVIEW_MAX} rows={5} placeholder="Чӣ ба шумо ёрӣ дод? Чӣ душвор буд?" />
       </Field>
       <div className="space-y-2">
-        {name && <Tick checked={showName} onChange={setShowName}><span>Номамро нишон диҳед: </span><b translate="no">{name}</b></Tick>}
+        {name && <Tick checked={showName} onChange={setShowName}><span>Номамро нишон диҳед: </span><b translate="no" className="inline-block">{name}</b></Tick>}
         {result && <Tick checked={showResult} onChange={setShowResult}>{`Натиҷаамро нишон диҳед: −${dec(result.lostKg)} кг дар ${result.weeks} ҳафта`}</Tick>}
         <p className="text-sm text-fg-muted">Отзывро ҳама мебинанд. Ном ва натиҷа танҳо бо иҷозати шумо намоён мешаванд.</p>
       </div>

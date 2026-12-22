@@ -2,10 +2,19 @@ import { dec } from "@/lib/format";
 import type { PublicReview } from "@/lib/data/reviews";
 import { IconStar } from "./icons";
 
+/** Ситораҳо. Миёнаи 4,5 чору ним ситораро ранг мекунад: ба боло яклухт намешавад. */
 export function Stars({ value, size = 18 }: { value: number; size?: number }) {
   return (
-    <span role="img" aria-label={`${value} аз 5`} className="inline-flex shrink-0 gap-0.5">
-      {[1, 2, 3, 4, 5].map((n) => <IconStar key={n} size={size} fill={n <= value ? "currentColor" : "none"} className={n <= value ? "text-brand" : "text-line-strong"} />)}
+    <span role="img" aria-label={`${dec(value)} аз 5`} className="inline-flex shrink-0 gap-0.5">
+      {[1, 2, 3, 4, 5].map((n) => {
+        const part = Math.min(1, Math.max(0, value - n + 1));
+        return (
+          <span key={n} className="relative">
+            {part < 1 && <IconStar size={size} className="text-line-strong" />}
+            {part > 0 && <IconStar size={size} fill="currentColor" className={`text-brand ${part < 1 ? "absolute inset-0" : ""}`} style={part < 1 ? { clipPath: `inset(0 ${Math.round(100 - part * 100)}% 0 0)` } : undefined} />}
+          </span>
+        );
+      })}
     </span>
   );
 }
@@ -14,7 +23,7 @@ export function Stars({ value, size = 18 }: { value: number; size?: number }) {
 export function Average({ average, count }: { average: number; count: number }) {
   return (
     <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-      <Stars value={Math.round(average)} size={22} />
+      <span aria-hidden="true" className="inline-flex"><Stars value={average} size={22} /></span>
       <span className="font-semibold">{`${dec(average)} аз 5`}</span>
       <span className="text-fg-muted">{`${count} отзыв`}</span>
     </p>
