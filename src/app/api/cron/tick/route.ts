@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl, telegramConfigured, tgApi, webhookSecret } from "@/lib/telegram";
 import { deliverPendingNotifications } from "@/lib/telegram-bot";
+import { maybeSendDailyReport } from "@/lib/admin-telegram";
 
 export const maxDuration = 30;
 
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
       await tgApi("setMyCommands", {
         commands: [
           { command: "start", description: "Оғоз" },
+          { command: "admin", description: "Навиштан ба админ" },
           { command: "stop", description: "Қатъ кардани пайванд" },
         ],
       });
@@ -37,5 +39,6 @@ export async function POST(request: Request) {
   } else if (!info.ok) webhook = `error: ${info.description ?? "unknown"}`;
 
   const delivered = await deliverPendingNotifications();
-  return Response.json({ webhook, ...delivered });
+  const report = await maybeSendDailyReport();
+  return Response.json({ webhook, ...delivered, report });
 }

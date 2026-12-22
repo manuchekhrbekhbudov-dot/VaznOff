@@ -6,7 +6,7 @@ import ts from "typescript";
 
 const ROOTS = ["src/app", "src/components", "src/lib"];
 // Матнҳое, ки ба экран намебароянд (Telegram, cron, логҳо) ё худ луғатанд
-const SKIP = [/telegram-bot/, /api\/cron/, /supabase\/admin/, /manifest\.ts$/, /\.test\./, /src\/i18n\//];
+const SKIP = [/telegram-bot/, /admin-telegram/, /admin-report/, /api\/cron/, /supabase\/admin/, /manifest\.ts$/, /\.test\./, /src\/i18n\//];
 const CYR = /[А-Яа-яЁёӣӯқғҳҷӢӮҚҒҲҶ]/;
 
 function files(dir) {

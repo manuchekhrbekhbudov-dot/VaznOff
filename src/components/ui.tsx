@@ -1,4 +1,5 @@
 /** Компонентҳои оддии интерфейс: тугмаҳои калон ва майдонҳо барои телефон. */
+import { formatPhoneInput } from "@/lib/phone";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 function cx(...c: (string | false | null | undefined)[]) {
@@ -59,7 +60,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 }
 
 /** Телефон: +992 собит, 9 рақам */
-export function PhoneInput({ invalid, ...props }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
+export function PhoneInput({ invalid, onChange, ...props }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   return (
     <div className={cx("flex min-h-12 items-center rounded-2xl border bg-surface shadow-1 transition duration-200 ease-premium hover:border-brand-line focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15",
       invalid ? "border-danger" : "border-line-strong")}>
@@ -70,7 +71,13 @@ export function PhoneInput({ invalid, ...props }: InputHTMLAttributes<HTMLInputE
         inputMode="numeric"
         autoComplete="tel-national"
         placeholder="Рақами худро ворид кунед"
-        maxLength={14}
+        pattern="[0-9 ]*"
+        onChange={(e) => {
+          // Ҳарф, аломат ва рақами 10-ум қабул намешавад; формат худкор: 90 123 45 67
+          const f = formatPhoneInput(e.target.value);
+          if (f !== e.target.value) e.target.value = f;
+          onChange?.(e);
+        }}
         aria-invalid={invalid || undefined}
         className="min-h-12 w-full min-w-0 rounded-r-2xl bg-transparent pr-3 text-base outline-none placeholder:text-fg-subtle max-[379px]:placeholder:text-[13px] max-[379px]:placeholder:tracking-tight"
       />

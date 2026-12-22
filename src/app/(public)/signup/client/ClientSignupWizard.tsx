@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Alert, Button, Card } from "@/components/ui";
@@ -18,8 +18,21 @@ import {
 import { signupClient } from "@/app/actions/account";
 import { useSignupMeta } from "@/components/Honeypot";
 import type { ZodError } from "zod";
+import { clearDraft, readDraft, writeDraft } from "@/components/client-form/draft";
 
 const STEPS = ["Аккаунт", "Бадан ва мақсад", "Ҷои тренировка", "Ҷадвал", "Саломатӣ", "Розигӣ"];
+
+const DRAFT_KEY = "vz-signup-client";
+type Draft = {
+  account: Omit<AccountState, "password" | "password2">; body: BodyState; place: PlaceState;
+  schedule: ScheduleState; health: HealthState;
+};
+
+/** Қадам дар URL (?step=3): тугмаи «бозгашт»-и браузер ба қадами пешина мебарад */
+function stepFromUrl(): number {
+  const n = Number(new URLSearchParams(window.location.search).get("step"));
+  return Number.isInteger(n) && n >= 1 && n <= 6 ? n - 1 : 0;
+}
 
 function prefixErrors(prefix: string, e: Errors): Errors {
   return Object.fromEntries(Object.entries(e).map(([k, v]) => [`${prefix}.${k}`, v]));
@@ -43,6 +56,33 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     health_heart: null, health_bp: null, health_diabetes: null, health_joint: null, pain_areas: [], health_notes: "",
   });
   const [consent, setConsent] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const loaded = useRef(false);
+  const sending = useRef(false);
+
+  // Пас аз refresh: навиштаҳо (ғайр аз парол) ва қадам барқарор мешаванд
+  useEffect(() => {
+    const d = readDraft<Draft>(DRAFT_KEY);
+    /* eslint-disable react-hooks/set-state-in-effect -- sessionStorage танҳо дар браузер аст */
+    if (d) {
+      setAccount({ ...emptyAccount, ...d.account });
+      setBody(d.body); setPlace(d.place); setSchedule(d.schedule); setHealth(d.health);
+      setRestored(true);
+    }
+    setStep(d ? stepFromUrl() : 0);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    if (!d && window.location.search.includes("step=")) window.history.replaceState(null, "", window.location.pathname);
+    loaded.current = true;
+    const onPop = () => { setErrors({}); setStep(stepFromUrl()); };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded.current) return;
+    const { full_name, phone, phone2 } = account;
+    writeDraft(DRAFT_KEY, { account: { full_name, phone, phone2 }, body, place, schedule, health } satisfies Draft);
+  }, [account, body, place, schedule, health]);
 
   const placePayload = () => ({
     city_id: place.city_id ?? "", train_location: place.train_location ?? undefined,
@@ -83,8 +123,15 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     setFormError(null);
     if (validateStep(step)) {
       setStep(step + 1);
+      window.history.pushState(null, "", `?step=${step + 2}`);
       window.scrollTo({ top: 0 });
     }
+  }
+
+  function back() {
+    setErrors({});
+    if (stepFromUrl() === step && step > 0) window.history.back();
+    else setStep(Math.max(0, step - 1));
   }
 
   function submit() {
@@ -93,30 +140,49 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       setErrors({ consent: "Барои сабти ном розигиро тасдиқ кунед" });
       return;
     }
+    // Пароли барқароршуда нигоҳ дошта намешавад — пас аз refresh аз нав навиштан лозим
+    if (!account.password) {
+      setStep(0);
+      window.history.replaceState(null, "", window.location.pathname);
+      validateStep(0);
+      return;
+    }
+    // Ду бор пахш кардан ду аккаунт намесозад
+    if (sending.current) return;
+    sending.current = true;
     startTransition(async () => {
-      const res = await signupClient({
-        account, body, place: placePayload(), schedule, health: healthPayload(), consent: true,
-      } as Parameters<typeof signupClient>[0], spam.meta());
-      if (!res.ok) {
-        setFormError(res.error);
-        if (res.fields) {
-          setErrors(res.fields);
-          const first = Object.keys(res.fields)[0] ?? "";
-          const idx = ["account", "body", "place", "schedule", "health"].indexOf(first.split(".")[0]);
-          if (idx >= 0) setStep(idx);
-        }
-        return;
+      try {
+        await send();
+      } finally {
+        sending.current = false;
       }
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({ email: res.data!.email, password: account.password });
-      if (error) {
-        router.push("/login?registered=1");
-        return;
-      }
-      router.replace("/onboarding/telegram");
-      // Layout (сарлавҳа, менюи поён) бояд корбари воридшударо бубинад
-      router.refresh();
     });
+  }
+
+  async function send() {
+    const res = await signupClient({
+      account, body, place: placePayload(), schedule, health: healthPayload(), consent: true,
+    } as Parameters<typeof signupClient>[0], spam.meta());
+    if (!res.ok) {
+      setFormError(res.error);
+      if (res.fields) {
+        setErrors(res.fields);
+        const first = Object.keys(res.fields)[0] ?? "";
+        const idx = ["account", "body", "place", "schedule", "health"].indexOf(first.split(".")[0]);
+        if (idx >= 0) setStep(idx);
+      }
+      return;
+    }
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithPassword({ email: res.data!.email, password: account.password });
+    clearDraft(DRAFT_KEY);
+    if (error) {
+      router.push("/login?registered=1");
+      return;
+    }
+    router.replace("/onboarding/telegram");
+    // Layout (сарлавҳа, менюи поён) бояд корбари воридшударо бубинад
+    router.refresh();
   }
 
   const age = Number(body.age) || null;
@@ -136,6 +202,10 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
         </div>
       </div>
 
+      {restored && step === 0 && !account.password && (
+        <Alert tone="info">Навиштаҳои шумо барқарор шуданд. Барои бехатарӣ паролро боз нависед.</Alert>
+      )}
+
       <Card>
         {step === 0 && <AccountSection value={account} onChange={setAccount} errors={errors} />}
         {step === 1 && <BodySection value={body} onChange={setBody} errors={errors} />}
@@ -149,7 +219,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
 
       <div className="flex gap-3">
         {step > 0 && (
-          <Button variant="secondary" className="w-1/3" onClick={() => { setErrors({}); setStep(step - 1); }} disabled={pending}>
+          <Button variant="secondary" className="w-1/3" onClick={back} disabled={pending}>
             Ба қафо
           </Button>
         )}
