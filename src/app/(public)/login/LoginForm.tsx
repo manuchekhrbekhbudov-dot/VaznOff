@@ -8,6 +8,7 @@ import { Alert, Button, Card, Field, Input, PhoneInput } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { normalizePhone, phoneToLoginEmail } from "@/lib/phone";
 import { useT } from "@/i18n/client";
+import { PasswordInput } from "@/components/PasswordInput";
 
 export function LoginForm() {
   const router = useRouter();
@@ -50,7 +51,7 @@ export function LoginForm() {
           <PhoneInput id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />
         </Field>
         <Field label={t("login.password")} htmlFor="password">
-          <Input id="password" type="password" autoComplete="current-password" value={password}
+          <PasswordInput id="password" autoComplete="current-password" value={password}
             onChange={(e) => setPassword(e.target.value)} />
         </Field>
         {error && <Alert tone="error">{error}</Alert>}

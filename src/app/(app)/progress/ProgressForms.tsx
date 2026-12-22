@@ -19,7 +19,7 @@ export function WeightForm({ isWeighDay, lastKg }: { isWeighDay: boolean; lastKg
       <Field label="Вазни имрӯза (кг)" htmlFor="kg" error={a.errors.kg}
         hint={isWeighDay ? "Имрӯз рӯзи вазнкашӣ аст: саҳар, пеш аз хӯрок баркашед" : `Охирин вазн: ${lastKg} кг`}>
         <div className="flex gap-2">
-          <Input id="kg" inputMode="decimal" placeholder="84,5" value={kg} invalid={!!a.errors.kg}
+          <Input id="kg" inputMode="decimal" placeholder={String(lastKg).replace(".", ",")} value={kg} invalid={!!a.errors.kg}
             onChange={(e) => setKg(e.target.value)} className="text-lg font-bold" />
           <Button type="submit" loading={a.pending} className="w-auto shrink-0 px-6">Нигоҳ доштан</Button>
         </div>

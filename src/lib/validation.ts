@@ -8,11 +8,20 @@ import { suggestedDayCount, type Level } from "./health";
 /** «82,5» ва «82.5»-ро қабул мекунад; ҳарф, холӣ ва 0 — хато */
 function num(label: string, min: number, max: number, opts: { int?: boolean } = {}) {
   return z.preprocess(
-    (v) => (typeof v === "string" ? (v.trim() === "" ? NaN : Number(v.trim().replace(",", "."))) : v),
-    z.number({ error: `${label}: танҳо рақам нависед` })
+    (v) => (typeof v === "string" ? (v.trim() === "" ? undefined : Number(v.trim().replace(",", "."))) : v),
+    // холӣ → «рақамро нависед»; ҳарф → «танҳо рақам нависед»
+    z.number({ error: (iss) => (iss.input === undefined || iss.input === null ? `${label}: рақамро нависед` : `${label}: танҳо рақам нависед`) })
       .refine((n) => Number.isFinite(n), `${label}: танҳо рақам нависед`)
       .refine((n) => !opts.int || Number.isInteger(n), `${label}: адади бутун нависед`)
       .refine((n) => n >= min && n <= max, `${label} бояд аз ${min} то ${max} бошад`),
+  );
+}
+
+/** Интихоб аз рӯйхат (масалан шаҳр): агар интихоб нашуда бошад — «… интихоб кунед», на «рақам нависед» */
+function pick(message: string) {
+  return z.preprocess(
+    (v) => (typeof v === "string" ? (v.trim() === "" ? NaN : Number(v)) : v),
+    z.number({ error: message }).refine((n) => Number.isInteger(n) && n >= 1 && n <= 32767, message),
   );
 }
 
@@ -58,7 +67,11 @@ export const accountSchema = z.object({
 
 export const bodySchema = z.object({
   age: num("Синну сол", 18, 80, { int: true }),
-  height_cm: num("Қад", 140, 220),
+  // «1.75» (метр) → 175 см: бисёриҳо қадро бо метр менависанд
+  height_cm: z.preprocess((v) => {
+    const n = typeof v === "string" ? Number(v.trim().replace(",", ".")) : v;
+    return typeof n === "number" && n >= 1.4 && n <= 2.2 ? Math.round(n * 1000) / 10 : v;
+  }, num("Қад", 140, 220)),
   start_weight: num("Вазн", 40, 250),
   goal_weight: num("Вазни мақсад", 40, 250),
 }).refine((d) => d.goal_weight < d.start_weight, {
@@ -66,7 +79,7 @@ export const bodySchema = z.object({
 });
 
 export const placeSchema = z.object({
-  city_id: num("Шаҳр", 1, 32767, { int: true }),
+  city_id: pick("Шаҳрро интихоб кунед"),
   train_location: z.enum(["gym", "home"], { error: "Ҷои тренировкаро интихоб кунед" }),
   gym_id: z.number().int().positive().nullable().optional(),
   new_gym_name: z.string().trim().max(80, "Номи зал хеле дароз аст").optional(),
@@ -114,7 +127,7 @@ export type ClientSignupInput = z.input<typeof clientSignupSchema>;
 
 export const trainerSignupSchema = z.object({
   account: accountSchema,
-  city_id: num("Шаҳр", 1, 32767, { int: true }),
+  city_id: pick("Шаҳрро интихоб кунед"),
   gym_id: z.number().int().positive().nullable().optional(),
   new_gym_name: z.string().trim().max(80).optional(),
   experience_years: num("Таҷриба", 0, 60, { int: true }),

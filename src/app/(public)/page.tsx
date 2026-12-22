@@ -85,7 +85,6 @@ export default function Home() {
           {t("landing.start")} <IconArrowRight size={20} />
         </Link>
       </section>
-      <p className="text-center text-xs text-fg-subtle">{t("landing.note")}</p>
     </div>
   );
 }

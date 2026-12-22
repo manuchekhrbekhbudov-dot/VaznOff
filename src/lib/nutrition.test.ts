@@ -87,7 +87,16 @@ describe("матни порсия", () => {
   it("каср бо аломат", () => {
     expect(["0.25", "0.5", "1", "1.25", "1.5", "2.25", "2.5"].map((x) => multText(Number(x)))).toEqual(["¼", "½", "1", "1¼", "1½", "2¼", "2½"]);
     expect(portionText(1, "1 коса", 250)).toBe("1 коса (250 г)");
-    expect(portionText(2.25, "1 сих", 338)).toBe("2¼ × 1 сих (338 г)");
+    expect(portionText(2.25, "1 сих", 338)).toBe("2¼ сих (338 г)");
+    // бе зарб: мизоҷ як рақамро мебинад
+    expect(portionText(1.5, "½ дона", 225)).toBe("¾ дона (225 г)");
+    expect(portionText(1.75, "1 косаи хурд", 263)).toBe("1¾ косаи хурд (263 г)");
+    expect(portionText(2, "1 банкаи хурд", 200)).toBe("2 банкаи хурд (200 г)");
+    expect(portionText(1.75, "5 дона", 438)).toBe("≈ 9 дона (438 г)");
+    expect(portionText(1.5, "4–5 дона", 300)).toBe("≈ 6–8 дона (300 г)");
+    expect(portionText(1.5, "4–5 дона", 300)).not.toContain("×");
+    expect(portionText(0.5, "3 тухм", 75)).toBe("1½ тухм (75 г)");
+    expect(portionText(1.5, null, 150)).toBe("150 г");
   });
 });
 

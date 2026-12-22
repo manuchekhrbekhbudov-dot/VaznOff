@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { renderFigure, renderFrame, renderStatic } from "@/lib/exercise-figure/model";
 import { FIGURES } from "@/lib/exercise-figure/poses";
 
@@ -32,33 +31,6 @@ export function hasExerciseFigure(slug: string) {
   return slug in FIGURES;
 }
 
-export const figureColors = {
-  "--fig-body": "var(--color-fg)",
-  "--fig-far": "var(--color-fg-subtle)",
-  "--fig-eq": "var(--color-line-strong)",
-  "--fig-acc": "var(--color-brand)",
-  "--fig-floor": "var(--color-line)",
-  "--fig-bg": "var(--color-surface)",
-} as CSSProperties;
-
-/** Дар болои заминаи сабзи бренд: футболкаи сафед, то аз замина ҷудо намояд */
-const onBrand = {
-  "--fig-body": "#ffffff",
-  "--fig-far": "rgb(255 255 255 / 0.55)",
-  "--fig-eq": "rgb(255 255 255 / 0.4)",
-  "--fig-acc": "#ffffff",
-  "--fig-floor": "rgb(255 255 255 / 0.3)",
-  "--fig-bg": "#15803d",
-  "--fig-shirt": "#ffffff",
-  "--fig-shirt-2": "#dcfce7",
-  "--fig-pants": "#14532d",
-  "--fig-pants-2": "#0f3d22",
-  "--fig-shoe": "#ffffff",
-  "--fig-shoe-2": "#dcfce7",
-  "--fig-iron": "#0f3d22",
-  "--fig-shadow": "rgb(0 0 0 / 0.18)",
-} as CSSProperties;
-
 /**
  * Расми ҳаракаткунандаи машқ (худи барнома мекашад). Агар корбар «ҳаракати кам»-ро
  * дар телефонаш фаъол карда бошад, расми беҳаракат нишон дода мешавад: ҳолати аввал хира, охир равшан.
@@ -72,13 +44,15 @@ export function ExerciseFigure({ slug, label, className = "", tone = "default", 
   if (!svg) return null;
   const fill = "h-full w-full [&>svg]:h-full [&>svg]:w-full";
   const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
+  // дар болои заминаи сабз: майкаи сафед (рангҳо дар globals.css)
+  const cls = tone === "onBrand" ? `fig-on-brand ${className}` : className;
   if (still) return (
-    <div {...a11y} className={className} style={tone === "onBrand" ? onBrand : figureColors}>
+    <div {...a11y} className={cls}>
       <div className={fill} dangerouslySetInnerHTML={{ __html: svg.still }} />
     </div>
   );
   return (
-    <div {...a11y} className={className} style={tone === "onBrand" ? onBrand : figureColors}>
+    <div {...a11y} className={cls}>
       {/* SVG-ро худи код месозад (аз маълумоти корбар нест) */}
       <div className={`${fill} motion-reduce:hidden`} dangerouslySetInnerHTML={{ __html: svg.moving }} />
       <div className={`${fill} hidden motion-reduce:block`} dangerouslySetInnerHTML={{ __html: svg.still }} />

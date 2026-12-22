@@ -219,7 +219,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
 
       <div className="flex gap-3">
         {step > 0 && (
-          <Button variant="secondary" className="w-1/3" onClick={back} disabled={pending}>
+          <Button variant="secondary" className="w-auto shrink-0 whitespace-nowrap px-5" onClick={back} disabled={pending}>
             Ба қафо
           </Button>
         )}

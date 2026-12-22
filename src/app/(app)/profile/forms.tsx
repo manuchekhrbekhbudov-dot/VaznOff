@@ -15,6 +15,7 @@ import { phoneToLoginEmail } from "@/lib/phone";
 import type { ActionResult } from "@/app/actions/account";
 import { changePhone, deleteAccount } from "@/app/actions/account";
 import { updateClientProfile, updatePersonal, updateTrainerProfile } from "@/app/actions/profile";
+import { PasswordInput } from "@/components/PasswordInput";
 
 type Msg = { ok: boolean; text: string } | null;
 
@@ -216,13 +217,13 @@ export function PasswordForm({ phone }: { phone: string }) {
   return (
     <form className="space-y-4" noValidate onSubmit={submit}>
       <Field label="Пароли ҳозира" htmlFor="pw-cur">
-        <Input id="pw-cur" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        <PasswordInput id="pw-cur" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
       </Field>
       <Field label="Пароли нав" htmlFor="pw-new" hint="Камаш 8 аломат">
-        <Input id="pw-new" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <PasswordInput id="pw-new" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
       </Field>
       <Field label="Пароли навро такрор кунед" htmlFor="pw-new2">
-        <Input id="pw-new2" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+        <PasswordInput id="pw-new2" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
       </Field>
       <Result msg={msg} />
       <Button type="submit" variant="secondary" disabled={pending}>Иваз кардани парол</Button>
@@ -241,7 +242,7 @@ export function PhoneForm() {
         <PhoneInput id="ph-new" value={phone} onChange={(e) => setPhone(e.target.value)} />
       </Field>
       <Field label="Парол барои тасдиқ" htmlFor="ph-pw">
-        <Input id="ph-pw" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <PasswordInput id="ph-pw" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
       </Field>
       <Result msg={a.msg} />
       <Button type="submit" variant="secondary" disabled={a.pending}>Иваз кардани рақам</Button>
@@ -261,7 +262,7 @@ export function DeleteAccountForm() {
         Ҳамаи маълумоти шумо — вазн, андозаҳо, хӯрокҳо, аксҳо ва паёмҳо — пурра нест карда мешаванд.
       </Alert>
       <Field label="Барои тасдиқ паролро ворид кунед" htmlFor="del-pw">
-        <Input id="del-pw" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <PasswordInput id="del-pw" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
       </Field>
       <Result msg={a.msg} />
       <div className="flex gap-2">

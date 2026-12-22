@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, buttonClass, Card, Field, Input, PhoneInput } from "@/components/ui";
 import { requestPasswordReset, resetPasswordWithCode } from "@/app/actions/account";
+import { PasswordInput } from "@/components/PasswordInput";
 
 export function ForgotForm({ adminUrl }: { adminUrl: string }) {
   const router = useRouter();
@@ -44,7 +45,7 @@ export function ForgotForm({ adminUrl }: { adminUrl: string }) {
               <Input id="code" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" />
             </Field>
             <Field label="Пароли нав" htmlFor="pw" hint="Ақаллан 8 аломат">
-              <Input id="pw" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+              <PasswordInput id="pw" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
             </Field>
             <Button onClick={reset} disabled={pending}>Паролро нав кардан</Button>
           </>

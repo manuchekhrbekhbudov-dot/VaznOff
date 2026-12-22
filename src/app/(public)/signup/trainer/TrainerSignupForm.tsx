@@ -108,7 +108,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
         )}
         <Field label="Таҷриба (сол)" htmlFor="exp" error={errors.experience_years}>
           <Input id="exp" inputMode="numeric" value={experience} onChange={(e) => setExperience(e.target.value)}
-            invalid={!!errors.experience_years} placeholder="5" />
+            invalid={!!errors.experience_years} placeholder="Масалан: 5" />
         </Field>
         <Field label="Дар бораи худ (ихтиёрӣ)" htmlFor="bio" error={errors.bio}>
           <Textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={1000}

@@ -3,14 +3,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { figureColors, figureSvgs } from "@/components/ExerciseFigure";
+import { figureSvgs } from "@/components/ExerciseFigure";
 
 /**
  * Одамчаи хурд → ангушт занед → дар тамоми экран калон: ҳаракат, Ист/Аз нав/Оҳиста,
  * ҳолати аввал ва охир, қадамҳои «Чӣ тавр машқ кунем». Одамчаҳо худашон тағйир намеёбанд.
  */
-export function FigureZoom({ slug, title, steps, href, children, className = "" }: {
+export function FigureZoom({ slug, title, steps, href, children, className = "", hint = true }: {
   slug: string; title: string; steps: string[]; href?: string; children: ReactNode; className?: string;
+  /** Нишони ⤢ дар кунҷ (агар корт аломати худро дошта бошад — false) */
+  hint?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -19,7 +21,7 @@ export function FigureZoom({ slug, title, steps, href, children, className = "" 
       <div className={`relative ${className}`}>
         {children}
         <button type="button" onClick={() => setOpen(true)} aria-label={`Калон кардан: ${title}`} className="fig-zoom-btn">
-          <span className="fig-zoom-hint" aria-hidden="true">⤢</span>
+          {hint && <span className="fig-zoom-hint" aria-hidden="true">⤢</span>}
         </button>
       </div>
       {open && <ZoomDialog slug={slug} title={title} steps={steps} href={href} onClose={() => setOpen(false)} />}
@@ -68,7 +70,7 @@ function ZoomDialog({ slug, title, steps, href, onClose }: {
           <button ref={closeBtn} type="button" onClick={onClose} aria-label="Пӯшидан" className="fig-zoom-close">✕</button>
         </div>
 
-        <div ref={stage} className="fig-stage relative aspect-[4/3] w-full overflow-hidden rounded-3xl ring-1 ring-line" style={figureColors}>
+        <div ref={stage} className="fig-comic relative aspect-[4/3] w-full overflow-hidden rounded-3xl ring-1 ring-line">
           <div key={slow ? "slow" : "norm"} className="h-full w-full p-2 motion-reduce:hidden [&>svg]:h-full [&>svg]:w-full"
             dangerouslySetInnerHTML={{ __html: svgs.moving }} />
           <div className="hidden h-full w-full p-2 motion-reduce:block [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svgs.still }} />
@@ -89,8 +91,8 @@ function ZoomDialog({ slug, title, steps, href, onClose }: {
           <div className="grid grid-cols-2 gap-2" aria-hidden="true">
             {[["1. Ҳолати аввал", svgs.start], ["2. Ҳолати охир", svgs.end]].map(([label, svg]) => (
               <figure key={label} className="space-y-1">
-                <div className="fig-stage aspect-[4/3] overflow-hidden rounded-2xl p-1 ring-1 ring-line [&>svg]:h-full [&>svg]:w-full"
-                  style={figureColors} dangerouslySetInnerHTML={{ __html: svg! }} />
+                <div className="fig-comic aspect-[4/3] overflow-hidden rounded-2xl p-1 ring-1 ring-line [&>svg]:h-full [&>svg]:w-full"
+                  dangerouslySetInnerHTML={{ __html: svg! }} />
                 <figcaption className="text-center text-xs font-bold text-fg-muted">{label}</figcaption>
               </figure>
             ))}

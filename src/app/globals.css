@@ -288,6 +288,20 @@ body {
   --fig-shoe: #f1f5f9; --fig-shoe-2: #c3ccd6; --fig-sole: #64748b;
   --fig-iron: #a3b1c2; --fig-shadow: rgb(0 0 0 / 0.35);
 }
+/* Одамчаи машқ, услуби «Комикс» (танҳо барои расм; -f = тарафи дур) */
+:root {
+  --fc-skin: #f2b283; --fc-skin2: #d48d5c; --fc-skin3: #ffd6b3;
+  --fc-skin-f: #d99a6a; --fc-skin2-f: #b9784b; --fc-skin3-f: #eab68c;
+  --fc-top: #22c55e; --fc-top2: #15803d; --fc-top3: #86efac; --fc-top-f: #16a34a;
+  --fc-short: #1e293b; --fc-short-f: #111827; --fc-stripe: #facc15; --fc-band: #facc15;
+  --fc-sock: #ffffff; --fc-sock-f: #e2e8f0; --fc-shoe: #ffffff; --fc-shoe-f: #e2e8f0; --fc-sole: #111827;
+  --fc-hair: #1a120c; --fc-eye: #111827; --fc-ink: #111827;
+  --fc-eq: #94a3b8; --fc-iron: #111827; --fc-acc: #16a34a; --fc-bg: #ffffff; --fc-shadow: rgb(15 23 42 / 0.18);
+}
+[data-theme="dark"] {
+  --fc-ink: #0b1120;
+  --fc-eq: #475569; --fc-iron: #a3b1c2; --fc-acc: #22c55e; --fc-bg: #111827; --fc-shadow: rgb(0 0 0 / 0.35);
+}
 [data-theme="dark"] {
   --brand-glow: 0 10px 26px -10px rgb(22 163 74 / 0.8), 0 0 0 1px rgb(22 163 74 / 0.25);
   --brand-glow-strong: 0 18px 38px -12px rgb(22 163 74 / 0.9), 0 0 0 1px rgb(22 163 74 / 0.35);
@@ -518,6 +532,22 @@ body {
   background:
     radial-gradient(60% 70% at 50% 42%, rgb(22 163 74 / 0.22), transparent 72%),
     linear-gradient(180deg, var(--surface) 55%, rgb(255 255 255 / 0.03) 100%);
+}
+
+/* Саҳнаи одамчаи «Комикс»: шуоъҳои зард (дар режими торик — кабуди торик) */
+.fig-comic {
+  position: relative;
+  isolation: isolate;
+  background: repeating-conic-gradient(from 0deg at 50% 45%, #fff3b0 0deg 9deg, #ffe680 9deg 18deg);
+}
+[data-theme="dark"] .fig-comic {
+  background: repeating-conic-gradient(from 0deg at 50% 45%, #1f2a44 0deg 9deg, #18223a 9deg 18deg);
+}
+/* Одамча дар болои заминаи сабзи бренд: майкаи сафед, то аз замина ҷудо намояд */
+.fig-on-brand {
+  --fc-top: #ffffff; --fc-top2: #dcfce7; --fc-top3: #ffffff; --fc-top-f: #dcfce7;
+  --fc-short: #14532d; --fc-short-f: #0f3d22;
+  --fc-eq: rgb(255 255 255 / 0.4); --fc-acc: #ffffff; --fc-bg: #15803d; --fc-iron: #0f3d22; --fc-shadow: rgb(0 0 0 / 0.18);
 }
 
 /* Хати пешрафт: дурахши ҳаракаткунанда */
