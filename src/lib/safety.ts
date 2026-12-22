@@ -34,6 +34,14 @@ export function medicalFlags(h: HealthRow): MedicalFlag[] {
   return out;
 }
 
+/**
+ * Мизоҷи пешина ҳанӯз ба саволҳои гурда ва ҷарроҳӣ ҷавоб надодааст: то ҷавоб надиҳад, нақша нишон дода намешавад.
+ * (То миграция ба база расад, сутун нест: undefined, на null.)
+ */
+export function healthUnknown(h: HealthRow): boolean {
+  return medicalFlags(h).length === 0 && (h.health_kidney === null || h.health_surgery === null);
+}
+
 /** То 18 сол: сабти ном қабул намешавад */
 export const UNDER_AGE_TEXT = "Аввал ба духтур: то 18 сол нақшаи камкунии вазн намедиҳем. Бо волидон ва духтур маслиҳат кунед.";
 

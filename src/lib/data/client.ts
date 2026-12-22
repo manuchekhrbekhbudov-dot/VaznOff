@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "../supabase/server";
 import { ageFromBirthYear, bmi, needsLightProgram, riskReasons, todayISO } from "../health";
 import { dailyTargets, estimateGoal, weeklyLossKg } from "../energy";
-import { medicalFlags, minGoalKg } from "../safety";
+import { healthUnknown, medicalFlags, minGoalKg } from "../safety";
 import { paceOf } from "../pace";
 import { mondayOf } from "../nutrition";
 import type { WeightPoint } from "../progress";
@@ -54,6 +54,7 @@ export async function getClientProfile(userId: string) {
     weeklyKg: targets.maintenance ? 0 : weeklyLossKg(targets.deficit),
     eta: estimateGoal({ startKg: currentWeight, goalKg, heightCm: height, age, trainingDays: cp.training_days.length, trainerPct }),
     medical: medicalFlags(cp),
+    askHealth: healthUnknown(cp),
     risks: riskReasons({ age, bmi: currentBmi, ...health }),
     lightProgram: needsLightProgram({ age, bmi: currentBmi, ...health }),
   };

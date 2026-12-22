@@ -45,7 +45,7 @@ export default async function ProfilePage() {
         schedule: { level: cp.level, training_days: cp.training_days, training_time: cp.training_time.slice(0, 5) },
         health: {
           health_heart: cp.health_heart, health_bp: cp.health_bp, health_diabetes: cp.health_diabetes, health_joint: cp.health_joint,
-          health_kidney: cp.health_kidney ?? false, health_surgery: cp.health_surgery ?? false,
+          health_kidney: cp.health_kidney, health_surgery: cp.health_surgery,
           pain_areas: cp.pain_areas, health_notes: cp.health_notes ?? "",
         },
         weigh_day: cp.weigh_day,

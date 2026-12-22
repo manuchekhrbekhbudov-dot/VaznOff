@@ -11,6 +11,7 @@ import { PauseOffscreen } from "@/components/PauseOffscreen";
 import { WeightScale } from "@/components/WeightScale";
 import { DishArt } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
+import { HealthQuestions } from "@/components/HealthQuestions";
 import { MARK_LABEL, MARK_STYLE } from "@/components/day-mark";
 import {
   IconArrowRight, IconBell, IconBook, IconCheck, IconChevron, IconDumbbell, IconMoon, IconPlay, IconTelegram, IconUsers, IconWalk,
@@ -58,13 +59,17 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   });
   const list = (notes ?? []).map((n) => ({ id: n.id, title: noEmoji(n.title), body: noEmoji(n.body ?? "") }));
 
+  const hello = (
+    <header className="-mt-3 flex items-baseline justify-between gap-3">
+      <h1 className="min-w-0 truncate font-display text-lg font-bold">Салом, {givenName(user.full_name)}!</h1>
+      <p className="shrink-0 text-sm text-fg-muted">{WEEKDAYS[isoDow(today) - 1].long.toLowerCase()}, {formatISODateTj(today).replace(/ \d{4}$/, "")}</p>
+    </header>
+  );
+  if (p.askHealth) return <div className="space-y-4">{hello}<HealthQuestions /></div>;
+
   return (
     <div className="space-y-4">
-      <header className="-mt-3 flex items-baseline justify-between gap-3">
-        <h1 className="min-w-0 truncate font-display text-lg font-bold">Салом, {givenName(user.full_name)}!</h1>
-        <p className="shrink-0 text-sm text-fg-muted">{WEEKDAYS[isoDow(today) - 1].long.toLowerCase()}, {formatISODateTj(today).replace(/ \d{4}$/, "")}</p>
-      </header>
-
+      {hello}
       {sp.finished && (
         <Alert tone="success">Офарин! Тренировка тамом шуд.{state.lastFatigueHigh ? " Тренировкаи навбатӣ 20% кӯтоҳтар мешавад." : ""}</Alert>
       )}

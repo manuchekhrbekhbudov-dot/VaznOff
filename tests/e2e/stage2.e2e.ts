@@ -30,6 +30,7 @@ async function main() {
     await admin.from("client_profiles").update({
       training_days: days, stage: 2, stage_started_on: today, level: "beginner",
       train_location: "home", home_equipment: ["dumbbell", "band"], pain_areas: [], health_joint: false,
+      health_kidney: false, health_surgery: false,
       weight_test_started_on: null, deload_until: null, deload_offered_on: null, level_offer: null,
     }).eq("user_id", clientId);
 

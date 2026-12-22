@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import fixture from "./__fixtures__/library.json";
 import {
-  buildDayPlan, focusFor, isoDow, type DayPlan, type LibExercise, type LibSubstitute, type TrainingProfile,
+  REST_MESSAGE, availableEquipment, buildDayPlan, focusFor, isSafeFor, isoDow, mustNotJump, weekKinds, warmupSteps,
+  type DayKind, type DayPlan, type Equipment, type LibExercise, type LibSubstitute, type Pain, type TrainingProfile,
 } from "./plan";
-import { baseRange, exerciseRange, nextRepsBonus, nextWeight, weightWarning } from "./dumbbell";
-import { adjustDays, checkStage, levelOfferAfter, shouldOfferDeload, weekMarks } from "./progress";
+import { RIR_RULE, baseRange, exerciseRange, nextRepsBonus, nextWeight, weightWarning } from "./dumbbell";
+import { MET_STRETCH, MET_WARMUP, activeSeconds, kcalOf } from "./energy";
+import { adjustDays, checkStage, dayMark, levelOfferAfter, shouldOfferDeload, weekMarks } from "./progress";
+import { itemLine } from "./text";
 
 const lib = fixture.exercises as LibExercise[];
 const subs = fixture.substitutes as LibSubstitute[];
@@ -12,19 +15,22 @@ const bySlug = (s: string) => lib.find((e) => e.slug === s)!;
 
 // 2026-12-21 — душанбе
 const MON = "2026-12-21";
+const DAYS = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"];
 const base: TrainingProfile = {
-  age: 32, level: "beginner", stage: 1, location: "home", home_equipment: ["dumbbell"],
-  pain_areas: [], light: false, training_days: [1, 3, 5],
+  age: 32, level: "beginner", stage: 2, location: "home", home_equipment: ["dumbbell"],
+  pain_areas: [], light: false, no_jump: false, weight_kg: 95, training_days: [1, 3, 5],
 };
 const ctx = { date: MON, stageWeek: 1, weights: {}, deload: false, fatigueCut: false };
 
+const dayPlan = (p: Partial<TrainingProfile>, c: Partial<typeof ctx> = {}) => buildDayPlan({ ...base, ...p }, { ...ctx, ...c }, lib, subs);
 function workout(p: Partial<TrainingProfile>, c: Partial<typeof ctx> = {}) {
-  const plan = buildDayPlan({ ...base, ...p }, { ...ctx, ...c }, lib, subs);
+  const plan = dayPlan(p, c);
   if (plan.kind !== "workout") throw new Error("рӯзи истироҳат");
   return plan;
 }
-const main = (p: Extract<DayPlan, { kind: "workout" }>) => p.sections.find((s) => s.key === "main")!;
-const minutes = (p: Extract<DayPlan, { kind: "workout" }>) => Object.fromEntries(p.sections.map((s) => [s.key, s.minutes]));
+type Workout = Extract<DayPlan, { kind: "workout" }>;
+const main = (p: Workout) => p.sections.find((s) => s.key === "main")!;
+const section = (p: Workout, key: string) => p.sections.find((s) => s.key === key);
 
 describe("вазни гантел", () => {
   it("ҷадвали синну сол", () => {
@@ -51,6 +57,13 @@ describe("вазни гантел", () => {
     expect(weightWarning(14, { min: 10, max: 12 })).toBe("above_norm");
     expect(weightWarning(15, { min: 10, max: 12 })).toBe("too_heavy");
   });
+  it("вазн аз рӯи захираи қувва, на танҳо синну сол: баҳо онро зиёд ё кам мекунад", () => {
+    expect(RIR_RULE).toMatch(/10–12 бор тоза/);
+    expect(RIR_RULE).toMatch(/2–3 бор қувва мемонад/);
+    let w = baseRange(30, "beginner").min;
+    for (const r of ["easy", "easy", "ok", "hard"] as const) w = nextWeight(w, r, 30, { size: "big", muscle_group: "chest" });
+    expect(w).toBe(12); // 10 → 12 → 14 → 14 → 12
+  });
   it("бе вазн: такрор зиёд мешавад", () => {
     expect(nextRepsBonus(0, "easy")).toBe(2);
     expect(nextRepsBonus(10, "easy")).toBe(10);
@@ -58,156 +71,237 @@ describe("вазни гантел", () => {
   });
 });
 
-describe("рӯзҳо ва самт", () => {
-  it("рӯзи истироҳат", () => {
-    const plan = buildDayPlan(base, { ...ctx, date: "2026-12-22" }, lib, subs);
-    expect(plan.kind).toBe("rest");
-    if (plan.kind === "rest") expect(plan.message).toContain("30 дақиқа пиёдагардӣ");
+describe("ҳафта: 3 рӯз қувва + 20 дақ. кардио, 2 рӯз 45 дақ. кардио, 2 рӯз истироҳат", () => {
+  const count = (k: Record<number, DayKind>) => ["strength", "cardio", "rest"].map((x) => Object.values(k).filter((v) => v === x).length);
+  const sets = (n: number, from = 1): number[][] => (n === 0 ? [[]] : from > 7 ? [] : [...sets(n - 1, from + 1).map((s) => [from, ...s]), ...sets(n, from + 1)]);
+  it("барои ҳар интихоби рӯзҳо (аз 3 то 7)", () => {
+    for (const n of [3, 4, 5, 6, 7]) for (const days of sets(n)) for (const stage of [2, 3, 4]) {
+      const k = weekKinds(days, stage);
+      expect(count(k), days.join()).toEqual([3, 2, 2]);
+      // рӯзҳои қувва танҳо аз рӯзҳои интихобшуда
+      for (let d = 1; d <= 7; d++) if (k[d] === "strength") expect(days).toContain(d);
+    }
   });
-  it("рӯзҳои ҷудо — тамоми бадан", () => {
-    expect(focusFor(base, 1)).toBe("full");
-    expect(focusFor(base, 3)).toBe("full");
+  it("рӯзҳои қувва то ҳадди имкон дур аз ҳам", () => {
+    expect(weekKinds([1, 2, 3, 5, 6], 3)).toMatchObject({ 1: "strength", 3: "strength", 5: "strength" });
   });
-  it("рӯзҳои пай дар пай — поён/боло навбат", () => {
-    const p = { ...base, level: "intermediate" as const, training_days: [1, 2, 4, 5] };
-    expect([1, 2, 4, 5].map((d) => focusFor(p, d))).toEqual(["lower", "upper", "lower", "upper"]);
+  it("навкор, 2 ҳафтаи аввал: танҳо 3 рӯз, 20–30 дақиқа, бе кардио", () => {
+    expect(count(weekKinds([1, 3, 5], 1))).toEqual([3, 0, 4]);
+    for (const stageWeek of [1, 2]) for (const date of [DAYS[0], DAYS[2], DAYS[4]]) for (const location of ["home", "gym"] as const) for (const weight_kg of [70, 130]) {
+      const w = workout({ stage: 1, location, weight_kg, no_jump: weight_kg > 100 }, { date, stageWeek });
+      expect(w.minutes).toBeGreaterThanOrEqual(20);
+      expect(w.minutes).toBeLessThanOrEqual(30);
+      expect(w.sections.map((s) => s.key)).toEqual(["warmup", "main", "cooldown"]);
+      expect(main(w).items.every((i) => i.weight_kg === null && ["none", "pullup_bar"].includes(i.equipment))).toBe(true);
+    }
   });
-  it("якшанбе → душанбе ҳам ҳамсоя аст", () => {
-    const p = { ...base, training_days: [7, 1, 3] };
-    expect(focusFor(p, 7)).not.toBe(focusFor(p, 1));
+  it("рӯзи қувва: гармкунӣ, машқҳо, 20 дақиқа кардио, кашиш", () => {
+    for (const level of ["beginner", "intermediate", "advanced"] as const) for (const location of ["home", "gym"] as const) {
+      const w = workout({ level, location });
+      expect(w.sections.map((s) => s.key)).toEqual(["warmup", "main", "cardio", "cooldown"]);
+      expect(section(w, "cardio")!.minutes).toBe(20);
+      expect(w.minutes).toBe(w.sections.reduce((s, x) => s + x.minutes, 0));
+      expect(w.minutes).toBeLessThanOrEqual(80);
+    }
   });
-  it("марҳилаи 4 — ҳамеша тақсим ва ду рӯзи ҳамсоя як хел нестанд", () => {
-    const p = { ...base, stage: 4, level: "intermediate" as const, training_days: [1, 2, 4, 5] };
-    const f = [1, 2, 4, 5].map((d) => focusFor(p, d));
-    expect(f.every((x) => x === "upper" || x === "lower")).toBe(true);
-    expect(f[0]).not.toBe(f[1]);
-    expect(f[2]).not.toBe(f[3]);
+  it("рӯзи кардио: 45 дақиқа роҳгардии тез ё велосипед", () => {
+    const kinds = weekKinds(base.training_days, 2);
+    const cardio = DAYS.filter((_, i) => kinds[i + 1] === "cardio");
+    expect(cardio).toHaveLength(2);
+    for (const date of cardio) {
+      const w = workout({}, { date });
+      expect(w.focus).toBe("cardio");
+      expect(w.minutes).toBe(45);
+      expect(["brisk_walk", "bike_outdoor", "stationary_bike"]).toContain(w.sections[0].items[0].slug);
+    }
+    const withBike = cardio.map((date) => workout({ home_equipment: ["bike"] }, { date }).sections[0].items[0].slug);
+    expect(new Set(withBike).size).toBe(2);
   });
-  it("пешрафта: 2 рӯзи сабук аз 5", () => {
-    const p = { ...base, level: "advanced" as const, stage: 3, training_days: [1, 2, 3, 5, 6] };
-    expect([1, 2, 3, 5, 6].map((d) => focusFor(p, d)).filter((f) => f === "light")).toHaveLength(2);
-  });
-});
-
-describe("давомнокӣ (қисми 5)", () => {
-  it("навомӯз 60 = 10 + 25 + 15 + 10", () => {
-    const w = workout({});
-    expect(w.minutes).toBe(60);
-    expect(minutes(w)).toEqual({ warmup: 10, main: 25, cardio: 15, cooldown: 10 });
-  });
-  it("миёна 75", () => {
-    expect(workout({ level: "intermediate", stage: 2, training_days: [1, 3, 5, 6] }).minutes).toBe(75);
-  });
-  it("пешрафта: 120 бо HIIT ва 60 дар рӯзи сабук", () => {
-    const p = { level: "advanced" as const, stage: 3, location: "gym" as const, training_days: [1, 2, 3, 5, 6] };
-    const long = workout(p);
-    expect(minutes(long)).toEqual({ warmup: 15, main: 50, hiit: 15, cardio: 25, cooldown: 15 });
-    const light = workout(p, { date: "2026-12-22" }); // сешанбе — рӯзи 2-юм
-    expect(light.focus).toBe("light");
-    expect(light.minutes).toBe(60);
-  });
-  it("«Хеле хаста» → 20% кӯтоҳтар", () => {
-    const w = workout({ level: "intermediate", stage: 2, training_days: [1, 3, 5, 6] }, { fatigueCut: true });
-    expect(w.minutes).toBeLessThanOrEqual(65);
-    expect(w.minutes).toBeGreaterThanOrEqual(55);
-    expect(main(w).items[0].sets).toBe(2);
+  it("рӯзи истироҳат: фаъол", () => {
+    const rest = DAYS.filter((_, i) => weekKinds(base.training_days, 2)[i + 1] === "rest");
+    for (const date of rest) expect(dayPlan({}, { date })).toEqual({ kind: "rest", date, message: REST_MESSAGE });
+    expect(REST_MESSAGE).toMatch(/30 дақиқа пиёдагардии ором/);
   });
 });
 
-describe("марҳилаҳо (қисми 6)", () => {
-  it("марҳилаи 1: 5–6 машқ, бе гантел, 12–15", () => {
-    const w1 = workout({}, { stageWeek: 1 });
-    expect(main(w1).items).toHaveLength(5);
-    expect(main(w1).items.every((i) => i.weight_kg === null && !i.dumbbell)).toBe(true);
-    expect(main(w1).items.every((i) => ["none", "pullup_bar"].includes(i.equipment))).toBe(true);
-    expect(main(w1).items[0].sets).toBe(2);
-    const w2 = workout({}, { stageWeek: 2 });
-    expect(main(w2).items).toHaveLength(6);
-    expect(main(w2).items[0].sets).toBe(3);
+describe("самти рӯз", () => {
+  it("рӯзҳои ҷудо: тамоми бадан; ҳамсоя: поён ва боло навбат", () => {
+    expect([1, 3, 5].map((d) => focusFor(base, d))).toEqual(["full", "full", "full"]);
+    const f = [1, 2, 3].map((d) => focusFor({ ...base, training_days: [1, 2, 3] }, d));
+    expect(f).toEqual(["lower", "upper", "lower"]);
+    // якшанбе ва душанбе ҳам ҳамсояанд
+    expect(focusFor({ ...base, training_days: [7, 1, 4] }, 7)).not.toBe(focusFor({ ...base, training_days: [7, 1, 4] }, 1));
   });
-  it("марҳилаи 2: 6 машқ, гантел, 3 × 10–12, вазн аз диапазон", () => {
-    const w = workout({ stage: 2 });
-    const items = main(w).items;
-    expect(items).toHaveLength(6);
-    expect(items.filter((i) => i.dumbbell).length).toBeGreaterThanOrEqual(4);
-    const squat = items[0];
-    expect(squat.slug).toBe("goblet_squat");
-    expect(squat.reps).toBe("10–12");
-    expect(squat.weight_kg).toBe(11); // пой: 10+1
-    expect(squat.range).toEqual({ min: 11, max: 14 });
+  it("марҳилаи 4: боло, поён, тамоми бадан: ҳар мушак 2 бор", () => {
+    const p = { ...base, stage: 4, training_days: [1, 3, 5, 6] };
+    const k = weekKinds(p.training_days, 4);
+    const f = [1, 2, 3, 4, 5, 6, 7].filter((d) => k[d] === "strength").map((d) => focusFor(p, d));
+    expect(f).toHaveLength(3);
+    for (const half of ["upper", "lower"]) expect(f.filter((x) => x === half || x === "full").length).toBeGreaterThanOrEqual(2);
   });
-  it("марҳилаи 3: даврӣ 7 машқ, 40/20, 3 давр", () => {
+  it("дар ҳафта ҳамаи гурӯҳҳои мушак", () => {
+    const groups = new Set([DAYS[0], DAYS[2], DAYS[4]].flatMap((date) => main(workout({}, { date })).items.map((i) => i.muscle_group)));
+    for (const g of ["legs", "chest", "back", "shoulders", "arms", "core"]) expect(groups).toContain(g);
+  });
+});
+
+describe("марҳилаҳо", () => {
+  it("марҳилаи 1: 4–5 машқи бе асбоб, 2 × 12–15", () => {
+    const w1 = main(workout({ stage: 1 })), w2 = main(workout({ stage: 1 }, { stageWeek: 2 }));
+    expect([w1.items.length, w2.items.length]).toEqual([4, 5]);
+    expect(w1.items[0]).toMatchObject({ sets: 2, reps: "12–15", rest_sec: 60 });
+  });
+  it("марҳилаи 2: 3 × 10–12, гантел аз диапазон", () => {
+    const items = main(workout({})).items;
+    expect(items).toHaveLength(5);
+    expect(items[0]).toMatchObject({ slug: "goblet_squat", sets: 3, reps: "10–12", weight_kg: 11, range: { min: 11, max: 14 } });
+    expect(items.filter((i) => i.dumbbell).length).toBeGreaterThanOrEqual(3);
+  });
+  it("марҳилаи 3: даврӣ, 40/20", () => {
     const m = main(workout({ stage: 3, level: "intermediate" }));
-    expect(m.format).toBe("circuit");
+    expect(m).toMatchObject({ format: "circuit", rounds: 3 });
     expect(m.items).toHaveLength(7);
-    expect(m.rounds).toBe(3);
-    expect(m.items[0].reps).toContain("40 с");
+    expect(m.items[0].reps).toBe("40 с кор / 20 с истироҳат");
+    expect(main(workout({ stage: 3, level: "intermediate" }, { stageWeek: 4 })).rounds).toBe(4);
   });
-  it("марҳилаи 4: тақсим, 4 × 8–12, HIIT", () => {
-    const w = workout({ stage: 4, level: "intermediate", location: "gym", training_days: [1, 3, 5, 6] });
-    expect(["upper", "lower"]).toContain(w.focus);
-    expect(main(w).items[0].sets).toBe(4);
-    expect(main(w).items[0].reps).toBe("8–12");
-    expect(w.sections.some((s) => s.key === "hiit")).toBe(true);
+  it("марҳилаи 4: 4 × 8–12, 10 дақиқа HIIT + 10 дақиқа кардио, HIIT на ду рӯз пай дар пай", () => {
+    const p = { stage: 4, level: "advanced" as const, location: "gym" as const, training_days: [1, 2, 4, 6] };
+    const strong = DAYS.map((date) => dayPlan(p, { date })).filter((x): x is Workout => x.kind === "workout" && x.focus !== "cardio");
+    expect(strong).toHaveLength(3);
+    expect(main(strong[0]).items[0]).toMatchObject({ sets: 4, reps: "8–12" });
+    const hiit = strong.filter((w) => section(w, "hiit"));
+    expect(hiit.length).toBeGreaterThan(0);
+    for (const w of hiit) expect([section(w, "hiit")!.minutes, section(w, "cardio")!.minutes]).toEqual([10, 10]);
+    const dows = hiit.map((w) => isoDow(w.date));
+    for (const d of dows) expect(dows).not.toContain((d % 7) + 1);
   });
   it("машқҳои асосӣ ҳар ҳафта мемонанд, дигарон иваз мешаванд", () => {
-    const a = main(workout({ stage: 2 })).items.map((i) => i.slug);
-    const b = main(workout({ stage: 2 }, { date: "2026-12-28" })).items.map((i) => i.slug);
+    const a = main(workout({})).items.map((i) => i.slug), b = main(workout({}, { date: "2026-12-28" })).items.map((i) => i.slug);
     expect(b.slice(0, 3)).toEqual(a.slice(0, 3));
     expect(b).not.toEqual(a);
   });
-  it("дар ҳафта ҳамаи гурӯҳҳои мушак", () => {
-    const groups = new Set<string>();
-    for (const d of ["2026-12-21", "2026-12-23", "2026-12-25"]) {
-      main(workout({ stage: 2 }, { date: d })).items.forEach((i) => groups.add(i.muscle_group));
-    }
-    for (const g of ["legs", "chest", "back", "shoulders", "arms", "core"]) expect(groups).toContain(g);
-  });
-  it("ҳар машқ: сет × такрор ва истироҳат", () => {
-    for (const i of main(workout({ stage: 2 })).items) {
-      expect(i.sets).toBeGreaterThan(0);
-      expect(i.reps).toMatch(/\d/);
-      expect(i.rest_sec).toBeGreaterThan(0);
-    }
-  });
-});
-
-describe("хона, дард ва саломатӣ (қисмҳои 2, 7, 8)", () => {
-  it("бе асбоб — танҳо вазни бадан", () => {
-    const items = main(workout({ stage: 2, home_equipment: [] })).items;
-    expect(items.every((i) => i.equipment === "none")).toBe(true);
-    expect(items.every((i) => i.weight_kg === null)).toBe(true);
-  });
-  it("бе асбоб: «Осон» → такрор зиёд", () => {
-    const sq = bySlug("squat_bw");
-    const items = main(workout({ home_equipment: [] }, { stageWeek: 2, weights: { [sq.id]: { weight_kg: null, reps_bonus: 2 } } })).items;
-    expect(items.find((i) => i.slug === "squat_bw")?.reps).toBe("14–17");
-  });
-  it("дарди зону → машқҳои зонуро иваз мекунад", () => {
-    const w = workout({ stage: 2, pain_areas: ["knee"] });
-    const items = main(w).items;
-    for (const i of items) expect(bySlug(i.slug).stresses).not.toContain("knee");
-    expect(items.some((i) => i.replaced_from)).toBe(true);
-    expect(w.sections[0].steps.join(" ")).not.toContain("Нишасту хез");
-    expect(w.sections[0].steps.join(" ")).toContain("Кӯпрук аз кос");
-    // бе дарди зону — нишасту хез; калимаи англисӣ нест
-    const ok = workout({ stage: 2 }).sections[0].steps.join(" ");
-    expect(ok).toContain("Нишасту хез");
-    expect(ok).not.toMatch(/[A-Za-z]/);
-  });
-  it("барномаи сабук: бе HIIT ва ҷаҳиш", () => {
-    const w = workout({ stage: 4, level: "advanced", light: true, location: "gym", training_days: [1, 3, 5] });
-    expect(w.sections.some((s) => s.key === "hiit")).toBe(false);
-    for (const s of w.sections) for (const i of s.items) expect(bySlug(i.slug).high_impact).toBe(false);
-  });
-  it("зал: кардио дар дастгоҳ", () => {
-    const w = workout({ location: "gym" });
-    expect(w.sections.find((s) => s.key === "cardio")!.items[0].equipment).toBe("gym");
+  it("«Хеле хаста» → 20% кӯтоҳтар", () => {
+    const full = workout({ level: "intermediate" }), cut = workout({ level: "intermediate" }, { fatigueCut: true });
+    expect(cut.minutes / full.minutes).toBeLessThanOrEqual(0.85);
+    expect(cut.minutes / full.minutes).toBeGreaterThanOrEqual(0.6);
+    expect(section(cut, "cardio")!.minutes).toBe(15);
   });
   it("ҳафтаи сабук: вазн 20% камтар", () => {
     const g = bySlug("goblet_squat");
-    const w = workout({ stage: 2 }, { deload: true, weights: { [g.id]: { weight_kg: 20, reps_bonus: 0 } } });
-    expect(main(w).items[0].weight_kg).toBe(16);
+    expect(main(workout({}, { deload: true, weights: { [g.id]: { weight_kg: 20, reps_bonus: 0 } } })).items[0].weight_kg).toBe(16);
+  });
+  it("бе асбоб: «Осон» → такрор зиёд", () => {
+    const sq = bySlug("squat_bw");
+    const items = main(workout({ stage: 1, home_equipment: [] }, { weights: { [sq.id]: { weight_kg: null, reps_bonus: 2 } } })).items;
+    expect(items.find((i) => i.slug === "squat_bw")?.reps).toBe("14–17");
+  });
+});
+
+describe("≈ккал аз рӯи MET", () => {
+  it("MET-ҳои супориш (Compendium 2024)", () => {
+    const want: Record<string, number> = {
+      jump_rope: 11.8, burpee: 11, kettlebell_swing: 9.8, stair_climb: 9.3, running: 8.5, uphill_walk: 7, brisk_walk: 4.8, goblet_squat: 3.5,
+    };
+    for (const [slug, met] of Object.entries(want)) expect(Number(bySlug(slug).met), slug).toBe(met);
+  });
+  it("ҳар машқи китобхона: MET, мушакҳо, хато, варианти осон ва хонагӣ", () => {
+    for (const e of lib) {
+      expect(Number(e.met), e.slug).toBeGreaterThanOrEqual(2);
+      expect(Number(e.met), e.slug).toBeLessThanOrEqual(12);
+      for (const x of [e.muscles, e.mistake, e.easy_variant, e.home_variant]) expect(x?.length ?? 0, e.slug).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it("ккал = MET × вазн × соат, танҳо вақти кор", () => {
+    expect(kcalOf(4.8, 100, 45 * 60)).toBe(360);
+    expect(activeSeconds(3, "10–12")).toBe(132); // 3 × 11 × 4 с
+    expect(activeSeconds(3, "10–12", true)).toBe(264);
+    expect(activeSeconds(3, "30–45 с")).toBe(113);
+    expect(activeSeconds(4, "40 с кор / 20 с истироҳат")).toBe(160); // истироҳат ҳисоб нест
+    expect(activeSeconds(1, "20 дақиқа")).toBe(1200);
+    expect(kcalOf(null, 100, 60)).toBeNull();
+    const w = workout({});
+    for (const i of main(w).items) expect(i.kcal).toBe(kcalOf(i.met, 95, activeSeconds(i.sets, i.reps, i.each_side)));
+    expect(section(w, "warmup")!.kcal).toBe(kcalOf(MET_WARMUP, 95, 600));
+    expect(section(w, "cooldown")!.kcal).toBe(kcalOf(MET_STRETCH, 95, 300));
+    expect(w.kcal).toBe(w.sections.reduce((s, x) => s + (x.kcal ?? 0), 0));
+  });
+  it("одами вазнинтар бештар сарф мекунад", () => {
+    expect(workout({ weight_kg: 125 }).kcal!).toBeGreaterThan(workout({ weight_kg: 75 }).kcal!);
+  });
+  it("матни машқ", () => {
+    const w = workout({});
+    expect(itemLine(main(w).items[0], main(w))).toBe("3 × 10–12, гантел 11 кг");
+    expect(itemLine(section(w, "cardio")!.items[0], section(w, "cardio")!)).toBe("20 дақиқа");
+  });
+});
+
+describe("бехатарӣ: BMI аз 30 боло, дарди зону ё миён", () => {
+  const JUMPS = ["burpee", "jump_rope", "jumping_jack", "high_knees", "squat_jump", "mountain_climber", "running", "stair_climb"];
+  it("кай ҷаҳиш манъ аст", () => {
+    const j = (bmi: number, pain_areas: Pain[] = [], light = false) => mustNotJump({ bmi, pain_areas, light });
+    expect([j(29.9), j(30), j(24, ["knee"]), j(24, ["back"]), j(24, ["shoulder"]), j(24, [], true)]).toEqual([false, true, true, true, false, true]);
+  });
+  it("бе ҷаҳиш, берпи ва ресмон; ба ҷояш роҳгардӣ, роҳ ба боло, велосипед, эллипсоид", () => {
+    const seen = new Set<string>();
+    for (const location of ["gym", "home"] as const) for (const pain_areas of [[], ["knee"], ["back"]] as Pain[][])
+      for (const stage of [1, 2, 3, 4]) for (const level of ["beginner", "intermediate", "advanced"] as const)
+        for (let week = 0; week < 4; week++) for (const day of DAYS) {
+          const date = new Date(Date.parse(day) + week * 7 * 86400000).toISOString().slice(0, 10);
+          const plan = dayPlan({ stage, level, location, pain_areas, no_jump: true, home_equipment: ["dumbbell", "rope", "bike", "kettlebell"], training_days: [1, 3, 5, 6] }, { date });
+          if (plan.kind !== "workout") continue;
+          for (const s of plan.sections) for (const i of s.items) {
+            const e = bySlug(i.slug);
+            expect(e.high_impact, i.slug).toBe(false);
+            expect(JUMPS, i.slug).not.toContain(i.slug);
+            for (const pain of pain_areas) expect(e.stresses, i.slug).not.toContain(pain);
+            if (s.key === "cardio") seen.add(i.slug);
+          }
+        }
+    for (const slug of ["brisk_walk", "uphill_walk", "stationary_bike", "elliptical"]) expect(seen).toContain(slug);
+  });
+  it("ҳар нақшаи тасодуфӣ: машқи безарар, асбоби худи мизоҷ, на аз сатҳаш баланд", () => {
+    let seed = 7;
+    const rnd = (n: number) => { seed = (seed * 16807) % 2147483647; return seed % n; };
+    const LEVELS = ["beginner", "intermediate", "advanced"] as const;
+    const EQUIP: Equipment[] = ["dumbbell", "kettlebell", "band", "pullup_bar", "rope", "bike"];
+    for (let i = 0; i < 1500; i++) {
+      const pain_areas = (["knee", "back", "shoulder"] as Pain[]).filter(() => rnd(4) === 0);
+      const light = rnd(6) === 0, bmi = 20 + rnd(25);
+      const p: TrainingProfile = {
+        age: 18 + rnd(62), level: LEVELS[rnd(3)], stage: 1 + rnd(4), location: rnd(2) ? "gym" : "home", home_equipment: EQUIP.filter(() => rnd(2) === 0),
+        pain_areas, light, no_jump: mustNotJump({ bmi, pain_areas, light }), weight_kg: 60 + rnd(120), training_days: [1, 2, 3, 4, 5, 6, 7].filter(() => rnd(3) > 0),
+      };
+      const plan = buildDayPlan(p, { ...ctx, date: DAYS[rnd(7)], stageWeek: 1 + rnd(6), fatigueCut: rnd(5) === 0 }, lib, subs);
+      if (plan.kind === "rest") continue;
+      const equip = availableEquipment(p);
+      expect(plan.sections.length).toBeGreaterThan(0);
+      for (const s of plan.sections) {
+        expect(new Set(s.items.map((x) => x.slug)).size).toBe(s.items.length);
+        for (const it of s.items) {
+          const e = bySlug(it.slug);
+          expect(isSafeFor(p, e), `${it.slug} ${JSON.stringify(p)}`).toBe(true);
+          expect(equip.has(e.equipment), it.slug).toBe(true);
+          expect(LEVELS.indexOf(e.level), it.slug).toBeLessThanOrEqual(LEVELS.indexOf(p.level));
+          expect(it.sets).toBeGreaterThan(0);
+          expect(it.kcal, it.slug).toBeGreaterThan(0);
+        }
+        if (s.key === "hiit") expect(p.light).toBe(false);
+      }
+    }
+  });
+  it("дарди зону: гармкунӣ низ бе нишасту хез", () => {
+    expect(warmupSteps({ pain_areas: ["knee"] }).join(" ")).not.toContain("Нишасту хез");
+    expect(warmupSteps({ pain_areas: ["knee"] }).join(" ")).toContain("Кӯпрук аз кос");
+    const ok = warmupSteps({ pain_areas: [] }).join(" ");
+    expect(ok).toContain("Нишасту хез");
+    expect(ok).not.toMatch(/[A-Za-z]/);
+  });
+  it("дарди зону: машқ иваз мешавад ва номи аввала маълум аст", () => {
+    expect(main(workout({ pain_areas: ["knee"], no_jump: true })).items.some((i) => i.replaced_from)).toBe(true);
+  });
+  it("бе асбоб: танҳо вазни бадан", () => {
+    const items = main(workout({ home_equipment: [] })).items;
+    expect(items.every((i) => i.equipment === "none" && i.weight_kg === null)).toBe(true);
   });
 });
 
@@ -250,6 +344,12 @@ describe("гузаронидашуда ва баргаштан (қисми 9)", 
     expect(shouldOfferDeload({ today: "2027-01-05", lastActivity: "2026-12-27", deloadUntil: null, offeredOn: null })).toBe(false);
     expect(shouldOfferDeload({ today: "2027-01-10", lastActivity: "2026-12-27", deloadUntil: null, offeredOn: "2027-01-10" })).toBe(false);
     expect(shouldOfferDeload({ today: "2027-01-10", lastActivity: "2026-12-27", deloadUntil: "2027-01-12", offeredOn: null })).toBe(false);
+  });
+  it("рӯзи кардио низ қайд мешавад, рӯзҳои пеш аз сабти ном не", () => {
+    const o = { today: "2026-12-23", days: [1, 3, 5], doneDates: ["2026-12-22"], startDate: "2026-12-22", kinds: weekKinds([1, 3, 5], 2) };
+    expect(dayMark("2026-12-22", o)).toMatchObject({ mark: "done" });
+    expect(dayMark("2026-12-21", o).mark).not.toBe("missed");
+    expect(dayMark("2026-12-23", o)).toMatchObject({ mark: "today", kind: "strength" });
   });
   it("ҳафта: иҷро, гузаронда, имрӯз", () => {
     const marks = weekMarks({ today: "2026-12-23", days: [1, 3, 5], doneDates: [], startDate: "2026-12-01" });

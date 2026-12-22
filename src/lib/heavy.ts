@@ -34,30 +34,31 @@ const word = (body: string) => new RegExp(`(?<!\\p{L})(?:${body})(?!\\p{L})`, "i
 /** Реша: пасаш ҳар пасванд шуда метавонад (палавро, самбӯсаи) */
 const stem = (body: string) => new RegExp(`(?<!\\p{L})(?:${body})\\p{L}*`, "iu");
 
-const BANNED: RegExp[] = [
+/** Рӯйхати манъ: ном барои ҷавоб ва тарзҳои навишти он */
+const BANNED: [label: string, re: RegExp][] = [
   // «ош» = палав; «оши бурида / угро» шӯрбои угро аст, он манъ нест
-  word("ош|ошро|ошам|ошу|ошҳо|osh|plov|pilaf"),
-  /(?<!\p{L})оши(?!\p{L})(?!\s+(?:бурида|угро|тупа))/iu,
-  stem("палав|палов|пилав|плов|ошпалав"),
-  stem("самб[ӯуў]с|самс|samosa|sambus|samsa"),
-  stem("мант[уыӯ]|manti|манти"),
-  stem("чебурек|cheburek|беляш"),
-  stem("шаурм|шаверм|шавурм|shawarm|shaurm|донер|doner"),
-  /бургер|burger/iu,
-  word("фри|french fries|fries"),
-  stem("фатир|fatir"),
-  stem("[қк]ур[уo]т[оа]б|qurutob"),
-  stem("думба|думбаи|курдю"),
-  stem("[ҳх]асиб"),
-  stem("колбас|сосиск|сардел|салями|sausage|salami|hot ?dog|хот-?дог"),
-  stem("майонез|mayonnaise|mayo"),
-  stem("[қк]аймо[қк]|сливк|сметан|qaymoq|kaymak"),
-  stem("[ҳх]алво|халв|halva"),
-  stem("торт|пирож|cake"),
-  stem("чипс|chips|crisps"),
-  word("кола|coca-?cola|cola|пепси|pepsi|фанта|fanta|спрайт|sprite"),
-  stem("кока-?кола|лимонад|газировк|энергетик|lemonade"),
-  /н[ӯу]шокии ширин|шарбати ширин|сладк\p{L}* напит|soft drink|soda/iu,
+  ["Оши палав", word("ош|ошро|ошам|ошу|ошҳо|osh|plov|pilaf")],
+  ["Оши палав", /(?<!\p{L})оши(?!\p{L})(?!\s+(?:бурида|угро|тупа))/iu],
+  ["Оши палав", stem("палав|палов|пилав|плов|ошпалав")],
+  ["Самбӯса", stem("самб[ӯуў]с|самс|samosa|sambus|samsa")],
+  ["Манту", stem("мант[уыӯ]|manti|манти")],
+  ["Чебурек", stem("чебурек|cheburek|беляш")],
+  ["Шаурма", stem("шаурм|шаверм|шавурм|shawarm|shaurm|донер|doner")],
+  ["Бургер", /бургер|burger/iu],
+  ["Картошкаи фри", word("фри|french fries|fries")],
+  ["Фатир", stem("фатир|fatir")],
+  ["Қурутоб бо фатир", stem("[қк]ур[уo]т[оа]б|qurutob")],
+  ["Думба", stem("думба|думбаи|курдю")],
+  ["Ҳасиб", stem("[ҳх]асиб")],
+  ["Колбаса", stem("колбас|сосиск|сардел|салями|sausage|salami|hot ?dog|хот-?дог")],
+  ["Майонез", stem("майонез|mayonnaise|mayo")],
+  ["Қаймоқ", stem("[қк]аймо[қк]|сливк|сметан|qaymoq|kaymak")],
+  ["Ҳалво", stem("[ҳх]алво|халв|halva")],
+  ["Торт", stem("торт|пирож|cake")],
+  ["Чипс", stem("чипс|chips|crisps")],
+  ["Нӯшокии ширин", word("кола|coca-?cola|cola|пепси|pepsi|фанта|fanta|спрайт|sprite")],
+  ["Нӯшокии ширин", stem("кока-?кола|лимонад|газировк|энергетик|lemonade")],
+  ["Нӯшокии ширин", /н[ӯу]шокии ширин|шарбати ширин|сладк\p{L}* напит|soft drink|soda/iu],
 ];
 /** Шашлик ва кабоб: танҳо гӯшти бечарб (мурғ, моҳӣ, «бечарб») иҷозат аст */
 const KEBAB = stem("шашли[кқ]|шашлык|сих-?кабоб|кабоб|кебаб|люля|kebab|shashli");
@@ -69,10 +70,16 @@ const NOT_FRIED = /бирён\s*(?:не|накард\p{L}*|накун\p{L}*)|н�
 
 const present = (text: string) => text.replace(NOT_FRIED, " ").replace(WITHOUT, " ");
 
-export function isBannedName(text: string): boolean {
+/** Номи хӯроки манъ, ки дар матн ҳаст; null — нест */
+export function bannedLabel(text: string): string | null {
   const t = present(text);
-  if (BANNED.some((re) => re.test(t))) return true;
-  return KEBAB.test(t) && !LEAN.test(text);
+  const hit = BANNED.find(([, re]) => re.test(t));
+  if (hit) return hit[0];
+  return KEBAB.test(t) && !LEAN.test(text) ? "Шашлики чарб" : null;
+}
+
+export function isBannedName(text: string): boolean {
+  return bannedLabel(text) !== null;
 }
 
 export function isFriedName(text: string): boolean {

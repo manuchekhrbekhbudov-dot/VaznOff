@@ -10,7 +10,7 @@ import { attachFoodPhoto, deleteFoodLog, logCustomFood, logFood, logMenuMeal, re
 import { PORTION_LABEL, PORTION_MULT, searchFoods, type Meal } from "@/lib/nutrition";
 
 export type PickFood = { id: number; name: string; alt: string | null; label: string | null; portion_g: number; kcal_100: number | null; verify: boolean };
-export type SwapChoice = { food_id: number; name: string; total: number; diff: number; minutes: number | null; art: ReactNode };
+export type SwapChoice = { food_id: number; name: string; total: number; grams: number; diff: number; minutes: number | null; art: ReactNode };
 
 // ---------------------------------------------------------------- «Аз меню хӯрдам» ва «Иваз кардан»
 export function DishActions({ date, meal, canLog, logged, canReset, options }: {
@@ -45,8 +45,9 @@ export function DishActions({ date, meal, canLog, logged, canReset, options }: {
                   <span className="shrink-0" aria-hidden="true">{o.art}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold leading-snug">{o.name}</span>
-                    <span className="flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
-                      {o.total} ккал{o.diff !== 0 && ` (${o.diff > 0 ? "+" : "−"}${Math.abs(o.diff)})`}
+                    <span className="flex flex-wrap items-center gap-x-3 text-sm text-fg-muted">
+                      <span>{o.grams} г</span>
+                      <span>{o.total} ккал{o.diff !== 0 && ` (${o.diff > 0 ? "+" : "−"}${Math.abs(o.diff)})`}</span>
                       {o.minutes != null && <span className="inline-flex items-center gap-1"><IconClock size={14} />{o.minutes} дақиқа</span>}
                     </span>
                   </span>

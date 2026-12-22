@@ -782,9 +782,10 @@ create policy exercises_read on public.exercises for select to authenticated usi
 -- ---------------------------------------------------------------
 -- 3. Бехатарӣ: саволҳои нави саломатӣ ва мақсади беҳатар
 -- ---------------------------------------------------------------
+-- null = ҳоло напурсидаем: аз мизоҷони пешина сайт дар «Имрӯз» мепурсад
 alter table public.client_profiles
-  add column health_kidney boolean not null default false,
-  add column health_surgery boolean not null default false;
+  add column health_kidney boolean,
+  add column health_surgery boolean;
 
 -- Мақсаде, ки BMI-ро аз 18,5 поён мебарад, қабул намешавад (WHO: зери 18,5 — камвазнӣ).
 -- Дар база аст, то ягон роҳ (API, тренер, админ) онро давр занад.
@@ -804,7 +805,8 @@ create trigger client_profiles_goal_bmi before insert or update on public.client
 -- Ҳолатҳое, ки аввал духтур лозим аст: нақшаи камкунӣ дода намешавад
 create or replace function public.needs_doctor(cp public.client_profiles)
 returns boolean language sql immutable as $$
-  select cp.health_heart or cp.health_bp or cp.health_diabetes or cp.health_kidney or cp.health_surgery
+  select cp.health_heart or cp.health_bp or cp.health_diabetes
+    or coalesce(cp.health_kidney, false) or coalesce(cp.health_surgery, false)
 $$;
 
 -- Тренировка барои чунин корбар сабт намешавад (ҳатто бо API-и мустақим)

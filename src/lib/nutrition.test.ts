@@ -1,132 +1,179 @@
 import { describe, expect, it } from "vitest";
 import foodsJson from "../../tests/fixtures/foods.json";
+import { dailyTargets } from "./energy";
 import {
-  searchFoods,
-  KCAL_FLOOR, activityFactor, multText, portionText, alternatives, bmrMale, buildWeekMenu, dailyTargets, eatingAdvice, menuPool, type FoodRow,
+  MEALS, PRODUCE_MIN_G, SALT_MAX_G, SWAP_COUNT, WEEKLY_LIMIT, buildWeekMenu, countText, eatingAdvice, indexFoods, makeItem, menuPool, multText,
+  searchFoods, swapOptions, timesInWeek, type FoodRow, type MenuPick,
 } from "./nutrition";
 
 const foods = foodsJson as unknown as FoodRow[];
-const base = { weightKg: 105, heightCm: 178, age: 35, trainingDays: 3, weeklyPct: 1, goalKg: 85 };
+const index = indexFoods(foods);
+const base = { weightKg: 105, heightCm: 178, age: 35, trainingDays: 3, goalKg: 85 };
+const targets = dailyTargets(base);
+const build = (o: Partial<Parameters<typeof buildWeekMenu>[0]> = {}) => buildWeekMenu({ foods, date: "2026-12-23", targets, seed: "client-a", ...o });
 
-describe("калорияи рӯзона (қисми 11)", () => {
-  it("BMR бо Mifflin-St Jeor барои мард", () => {
-    expect(bmrMale(80, 180, 30)).toBe(10 * 80 + 6.25 * 180 - 5 * 30 + 5);
+describe("базаи хӯрок", () => {
+  it("камаш 45 хӯрок: 15 наҳорӣ, 15 нисфирӯзӣ, 15 шом (ва газакҳо)", () => {
+    expect(MEALS.map((m) => menuPool(foods, m).length)).toEqual([15, 15, 15, 8]);
   });
-  it("коэффисиенти фаъолият: 3 рӯз 1,375; 4–5 рӯз 1,55", () => {
-    expect(activityFactor(3)).toBe(1.375);
-    expect(activityFactor(4)).toBe(1.55);
-    expect(activityFactor(5)).toBe(1.55);
+  it("ҳар хӯрок: грамм, таркиб, қадамҳо, то 30 дақиқа, манбаъ санҷида", () => {
+    for (const f of menuPool(foods)) {
+      expect(f.verified, f.name_tj).toBe(true);
+      expect(f.parts!.length, f.name_tj).toBeGreaterThanOrEqual(2);
+      expect(f.steps!.length, f.name_tj).toBeGreaterThanOrEqual(2);
+      expect(f.cook_minutes, f.name_tj).toBeLessThanOrEqual(30);
+      expect(f.portion_g, f.name_tj).toBeGreaterThan(100);
+      for (const x of [f.kcal_100, f.protein_100, f.fat_100, f.carb_100, f.sodium_mg_100]) expect(x, f.name_tj).not.toBeNull();
+    }
   });
-  it("камбуд на зиёда аз 1000 ккал", () => {
-    const t = dailyTargets(base);
-    expect(t.tdee - t.kcal).toBeLessThanOrEqual(1000);
-    expect(t.tdee - t.kcal).toBeGreaterThanOrEqual(990);
+  it("рақами хӯрок = ҷамъи таркибаш (на рақами аз худ бофта)", () => {
+    for (const f of menuPool(foods)) {
+      const sum = f.parts!.reduce((s, p) => s + (Number(index.get(p.food_id)!.kcal_100) * Number(p.grams)) / 100, 0);
+      expect(Math.abs(sum - (Number(f.kcal_100) * f.portion_g) / 100), f.name_tj).toBeLessThan(5);
+    }
   });
-  it("камбуд на камтар аз 300 ккал", () => {
-    const t = dailyTargets({ ...base, weightKg: 70, goalKg: 68, weeklyPct: 0.5, heightCm: 175 });
-    expect(t.tdee - t.kcal).toBeGreaterThanOrEqual(290);
+  it("наҳорӣ, нисфирӯзӣ ва шом: сафеда, сабзавот ё мева, ва картошка/нон/ғалла/лӯбиёӣ", () => {
+    for (const meal of ["breakfast", "lunch", "dinner"] as const) for (const f of menuPool(foods, meal)) {
+      const item = makeItem(f, 1, index);
+      expect(item.protein, f.name_tj).toBeGreaterThanOrEqual(15);
+      expect(item.produce, f.name_tj).toBeGreaterThanOrEqual(80);
+    }
   });
-  it("ҳеҷ гоҳ аз 1500 ккал кам нест", () => {
-    const t = dailyTargets({ weightKg: 60, heightCm: 160, age: 70, trainingDays: 1, weeklyPct: 1.5, goalKg: 55 });
-    expect(t.kcal).toBe(KCAL_FLOOR);
-    expect(t.floored).toBe(true);
-  });
-  it("сафеда 1,6 г × вазни мақсад, чарб ≈ 27,5 %, тақсими 25/35/25/15", () => {
-    const t = dailyTargets(base);
-    expect(t.protein).toBe(136);
-    expect(Math.abs(t.fat * 9 / t.kcal - 0.275)).toBeLessThan(0.01);
-    expect(t.meals.lunch).toBeGreaterThan(t.meals.breakfast);
-    expect(t.meals.breakfast + t.meals.lunch + t.meals.dinner + t.meals.snack).toBeGreaterThanOrEqual(t.kcal - 20);
-  });
-  it("об 30–35 мл барои ҳар кг", () => {
-    const t = dailyTargets(base);
-    expect(t.water).toEqual({ min: 3.2, max: 3.7 });
-  });
-  it("ба мақсад расид — камбуд нест", () => {
-    const t = dailyTargets({ ...base, weightKg: 84 });
-    expect(t.maintenance).toBe(true);
-    expect(t.kcal).toBeGreaterThanOrEqual(t.tdee);
+  it("маҳсулоти қимат ва ҳаром нест", () => {
+    const names = foods.filter((f) => f.on_menu).flatMap((f) => [f.name_tj, ...f.parts!.map((p) => index.get(p.food_id)!.name_tj)]).join(" ").toLowerCase();
+    expect(names).not.toMatch(/авокадо|лосос|киноа|чиа|хук|свинин|вино|пиво|арақ/);
   });
 });
 
 describe("менюи ҳафта", () => {
-  const t = dailyTargets(base);
-  const week = buildWeekMenu(foods, "2026-12-23", t, "client-a");
+  const week = build();
   it("аз душанбе то якшанбе, 4 вақти хӯрок", () => {
     expect(week.map((d) => d.date)).toEqual(["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"]);
-    for (const d of week) expect(d.meals.map((m) => m.meal)).toEqual(["breakfast", "lunch", "dinner", "snack"]);
+    for (const d of week) expect(d.meals.map((m) => m.meal)).toEqual(MEALS);
   });
-  it("як хӯрок дар ҳафта зиёда аз 2 бор нест", () => {
-    const cnt = new Map<string, number>();
-    for (const d of week) for (const m of d.meals) for (const i of m.items) cnt.set(i.slug, (cnt.get(i.slug) ?? 0) + 1);
-    expect([...cnt.entries()].filter(([, c]) => c > 2)).toEqual([]);
+  it("як хӯрок дар ҳафта на зиёда аз 2 бор", () => {
+    const ids = week.flatMap((d) => d.meals.map((m) => m.dish!.food_id));
+    for (const id of ids) expect(timesInWeek(week, id)).toBeLessThanOrEqual(WEEKLY_LIMIT);
+    expect(new Set(ids).size).toBeGreaterThanOrEqual(25);
   });
-  it("хӯроки бе калория ва нусхаи равғанин ба меню намеояд", () => {
-    const slugs = new Set(week.flatMap((d) => d.meals.flatMap((m) => m.items.map((i) => i.slug))));
-    for (const s of slugs) expect(s).not.toMatch(/_normal$|qurut|fatir|butter|_oil$|^sugar$/);
-    expect(menuPool(foods).every((f) => f.kcal_100 != null)).toBe(true);
-  });
-  it("калорияи рӯз ба норм наздик (±15 %)", () => {
-    for (const d of week) expect(Math.abs(d.kcal - t.kcal) / t.kcal).toBeLessThan(0.15);
-  });
-  it("ҳамон мизоҷ — ҳамон меню; мизоҷи дигар — менюи дигар", () => {
-    expect(buildWeekMenu(foods, "2026-12-25", t, "client-a")).toEqual(week);
-    expect(JSON.stringify(buildWeekMenu(foods, "2026-12-25", t, "client-b"))).not.toEqual(JSON.stringify(week));
-  });
-  it("иваз: ҳамон калория (±20 %)", () => {
-    const item = week[0].meals[1].items[0];
-    const alts = alternatives(foods, item, "lunch");
-    expect(alts.length).toBeGreaterThan(0);
-    for (const a of alts) {
-      expect(a.food_id).not.toBe(item.food_id);
-      expect(Math.abs(a.kcal - item.kcal)).toBeLessThanOrEqual(Math.max(25, item.kcal * 0.2));
+  // вазнҳои гуногун: хурд, миёна, хеле калон
+  const PEOPLE = [
+    base,
+    { weightKg: 95, heightCm: 176, age: 30, trainingDays: 3, goalKg: 80 },
+    { weightKg: 125, heightCm: 178, age: 45, trainingDays: 3, goalKg: 95 },
+    { weightKg: 75, heightCm: 175, age: 22, trainingDays: 4, goalKg: 68 },
+    { weightKg: 70, heightCm: 165, age: 60, trainingDays: 3, goalKg: 62 },
+    { weightKg: 160, heightCm: 185, age: 28, trainingDays: 5, goalKg: 110 },
+    { weightKg: 200, heightCm: 190, age: 25, trainingDays: 5, goalKg: 120 },
+  ];
+  it.each(PEOPLE)("$weightKg кг, $age сола: калория ±3%, намак то 5 г, сабзавоту мева аз 400 г, сафеда аз 1,2 г/кг", (p) => {
+    const t = dailyTargets(p);
+    for (const seed of ["a", "b", "c", "d"]) for (const d of build({ targets: t, seed })) {
+      expect(Math.abs(d.kcal - t.kcal) / t.kcal, d.date).toBeLessThan(0.03);
+      expect(d.salt, d.date).toBeLessThanOrEqual(SALT_MAX_G);
+      expect(d.produce, d.date).toBeGreaterThanOrEqual(PRODUCE_MIN_G);
+      expect(d.protein, d.date).toBeGreaterThanOrEqual(t.proteinMin);
     }
   });
+  it("ҳамон мизоҷ — ҳамон меню; мизоҷи дигар ё ҳафтаи дигар — менюи дигар", () => {
+    expect(build({ date: "2026-12-25" })).toEqual(week);
+    const names = (w: typeof week) => w.flatMap((d) => d.meals.map((m) => m.dish!.slug)).join();
+    expect(names(build({ seed: "client-b" }))).not.toBe(names(week));
+    expect(names(build({ date: "2026-12-30" }))).not.toBe(names(week));
+  });
+  it("вазн дар миёнаи ҳафта кам шуд: хӯрокҳо ҳамон, танҳо грамм каме камтар", () => {
+    const now = dailyTargets({ ...base, weightKg: 103 });
+    const next = build({ targets: now, basis: targets });
+    expect(next.map((d) => d.meals.map((m) => m.dish!.slug))).toEqual(week.map((d) => d.meals.map((m) => m.dish!.slug)));
+    expect(next[0].kcal).toBeLessThan(week[0].kcal);
+  });
+  it("дар базаи холӣ ё бе хӯроки санҷидашуда вайрон намешавад", () => {
+    expect(build({ foods: [] })[0].meals[0].dish).toBeNull();
+    expect(menuPool(foods.map((f) => ({ ...f, verified: false })))).toEqual([]);
+  });
 });
 
-describe("матни порсия", () => {
+describe("интихоби мизоҷ ва пешниҳоди тренер", () => {
+  const pick = (o: Partial<MenuPick>): MenuPick => ({ date: "2026-12-23", meal: "lunch", food_id: null, custom_name: null, custom_kcal: null, grams: null, set_by: "trainer", note: null, ...o });
+  const lunch = (picks: MenuPick[]) => build({ picks })[2].meals[1];
+  const dish = menuPool(foods, "lunch")[3];
+  it("хӯроки интихобшуда ба ҷои худкор меояд", () => {
+    expect(lunch([pick({ food_id: dish.id, set_by: "client" })])).toMatchObject({ source: "client", dish: { food_id: dish.id } });
+    expect(lunch([pick({ food_id: dish.id, note: "Бо кабудӣ" })])).toMatchObject({ source: "trainer", note: "Бо кабудӣ" });
+  });
+  it("хӯроки худи тренер: ном, грамм ва ккал", () => {
+    expect(lunch([pick({ custom_name: "Моҳии тандирӣ", custom_kcal: 520, grams: 480 })])).toMatchObject({ source: "trainer", kcal: 520, custom: { name: "Моҳии тандирӣ" } });
+  });
+  it("хӯроки вазнин ҳатто агар дар база бошад, нишон дода намешавад", () => {
+    expect(lunch([pick({ custom_name: "Оши палав", custom_kcal: 400, grams: 480 })]).source).toBe("auto");
+    expect(lunch([pick({ custom_name: "Моҳии тандирӣ", custom_kcal: 1500, grams: 480 })]).source).toBe("auto");
+    const osh = foods.find((f) => f.slug.startsWith("osh"))!;
+    expect(lunch([pick({ food_id: osh.id })]).source).toBe("auto");
+  });
+});
+
+describe("«Иваз кардан»", () => {
+  const week = build();
+  it("3 хӯроки дигар, фарқи калория то 10%", () => {
+    for (const d of week) for (const m of d.meals) {
+      const list = swapOptions({ foods, week, date: d.date, meal: m.meal, targets, seed: "client-a" });
+      expect(list, `${d.date} ${m.meal}`).toHaveLength(SWAP_COUNT);
+      for (const o of list) {
+        expect(o.food_id).not.toBe(m.dish!.food_id);
+        expect(Math.abs(o.total - m.kcal) / m.kcal).toBeLessThanOrEqual(0.1);
+        expect(o.total / o.totalGrams).toBeLessThanOrEqual(1.5);
+      }
+    }
+  });
+  it("хӯроке, ки аллакай 2 бор ҳаст, пешниҳод намешавад", () => {
+    const [d1, d2, d3] = week;
+    const twice = menuPool(foods, "lunch")[0];
+    const picks: MenuPick[] = [d1, d2].map((d) => ({ date: d.date, meal: "lunch", food_id: twice.id, custom_name: null, custom_kcal: null, grams: null, set_by: "client", note: null }));
+    const w = build({ picks });
+    const list = swapOptions({ foods, week: w, date: d3.date, meal: "lunch", targets, seed: "client-a", max: Infinity });
+    expect(list.map((x) => x.food_id)).not.toContain(twice.id);
+  });
+});
+
+describe("матни миқдор", () => {
   it("каср бо аломат", () => {
-    expect(["0.25", "0.5", "1", "1.25", "1.5", "2.25", "2.5"].map((x) => multText(Number(x)))).toEqual(["¼", "½", "1", "1¼", "1½", "2¼", "2½"]);
-    expect(portionText(1, "1 коса", 250)).toBe("1 коса (250 г)");
-    expect(portionText(2.25, "1 сих", 338)).toBe("2¼ сих (338 г)");
-    // бе зарб: мизоҷ як рақамро мебинад
-    expect(portionText(1.5, "½ дона", 225)).toBe("¾ дона (225 г)");
-    expect(portionText(1.75, "1 косаи хурд", 263)).toBe("1¾ косаи хурд (263 г)");
-    expect(portionText(2, "1 банкаи хурд", 200)).toBe("2 банкаи хурд (200 г)");
-    expect(portionText(1.75, "5 дона", 438)).toBe("≈ 9 дона (438 г)");
-    expect(portionText(1.5, "4–5 дона", 300)).toBe("≈ 6–8 дона (300 г)");
-    expect(portionText(1.5, "4–5 дона", 300)).not.toContain("×");
-    expect(portionText(0.5, "3 тухм", 75)).toBe("1½ тухм (75 г)");
-    expect(portionText(1.5, null, 150)).toBe("150 г");
+    expect([0.25, 0.5, 1, 1.25, 1.5, 2.25, 2.5].map(multText)).toEqual(["¼", "½", "1", "1¼", "1½", "2¼", "2½"]);
+  });
+  it("ченаки хона", () => {
+    expect(countText(1, "1 дона")).toBe("1 дона");
+    expect(countText(1.3, "1 дона")).toBe("≈ 1¼ дона");
+    expect(countText(1.5, "2 дона")).toBe("3 дона");
+    expect(countText(0.1, "1 қошуқ")).toBe("≈ ¼ қошуқ");
+    expect(countText(1, null)).toBeNull();
   });
 });
 
-describe("маслиҳатҳо", () => {
-  const meals = { breakfast: 430, lunch: 600, dinner: 430, snack: 250 };
-  const by = (b: number, l: number, d: number, s: number) => ({ breakfast: b, lunch: l, dinner: d, snack: s });
-  it("зиёд хӯрд — бе таъна, хӯроки навбатиро сабуктар", () => {
-    const a = eatingAdvice({ eaten: 2100, target: 1710, byMeal: by(500, 900, 500, 200), mealTargets: meals, dinnerLogged: true, hour: 21 });
-    expect(a[0].title).toMatch(/зиёд/);
-    expect(a[0].text).toMatch(/сабуктар/);
+describe("маслиҳат баъди хӯрдан: бе танбеҳ, гуруснагӣ ва машқи «ҷазо»", () => {
+  it("зиёд хӯрд", () => {
+    const [a] = eatingAdvice({ eaten: 2900, target: 2240, dinnerLogged: true, hour: 21 });
+    expect(a.tone).toBe("info");
+    expect(a.title).toBe("Имрӯз 660 ккал аз норм зиёд шуд");
+    expect(a.text).toMatch(/муқаррарӣ/);
+    expect(a.text).toMatch(/гурусна намонед/);
+    expect(a.text).not.toMatch(/сабуктар|камтар хӯред|ҷазо|боз машқ кунед/);
   });
-  it("хеле кам хӯрд — огоҳии саломатӣ", () => {
-    const a = eatingAdvice({ eaten: 900, target: 1710, byMeal: by(300, 400, 200, 0), mealTargets: meals, dinnerLogged: true, hour: 21 });
-    expect(a.some((x) => x.tone === "warn" && /саломатӣ/.test(x.text))).toBe(true);
+  it("хеле кам хӯрд — огоҳӣ", () => {
+    expect(eatingAdvice({ eaten: 900, target: 1710, dinnerLogged: true, hour: 21 })[0].tone).toBe("warn");
   });
   it("субҳ кам хӯрдан огоҳӣ намедиҳад", () => {
-    expect(eatingAdvice({ eaten: 400, target: 1710, byMeal: by(400, 0, 0, 0), mealTargets: meals, dinnerLogged: false, hour: 10 })).toEqual([]);
+    expect(eatingAdvice({ eaten: 400, target: 1710, dinnerLogged: false, hour: 10 })).toEqual([]);
   });
 });
 
 describe("ҷустуҷӯи хӯрок", () => {
-  const foods = [
+  const list = [
     { name: "Мош (хушк)", alt: "Mung beans / Маш" }, { name: "Картошка (хом)", alt: "Potato" },
     { name: "Оши палав (оддӣ)", alt: "Plov / Плов" }, { name: "Шӯрбо", alt: "Soup" }, { name: "Тухми мурғ", alt: "Egg" },
   ];
   it("номе, ки бо калима сар мешавад, аввал", () => {
-    expect(searchFoods(foods, "ош").map((f) => f.name)).toEqual(["Оши палав (оддӣ)", "Мош (хушк)", "Картошка (хом)"]);
-    expect(searchFoods(foods, "плов").map((f) => f.name)).toEqual(["Оши палав (оддӣ)"]);
-    expect(searchFoods(foods, "мурғ")[0].name).toBe("Тухми мурғ");
-    expect(searchFoods(foods, "  ")).toEqual([]);
+    expect(searchFoods(list, "ош").map((f) => f.name)).toEqual(["Оши палав (оддӣ)", "Мош (хушк)", "Картошка (хом)"]);
+    expect(searchFoods(list, "плов").map((f) => f.name)).toEqual(["Оши палав (оддӣ)"]);
+    expect(searchFoods(list, "мурғ")[0].name).toBe("Тухми мурғ");
+    expect(searchFoods(list, "  ")).toEqual([]);
   });
 });

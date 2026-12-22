@@ -115,14 +115,18 @@ export const scheduleSchema = z.object({
   }
 });
 
+/** Ҷавоб ба ҳар саволи саломатӣ ҳатмист: холӣ ба «не» табдил дода намешавад */
+const yesNo = z.boolean({ error: "Ҳа ё Не-ро интихоб кунед" });
+
+/** Ду саволе, ки аз мизоҷони пешина алоҳида пурсида мешаванд */
+export const twoQuestionsSchema = z.object({ health_kidney: yesNo, health_surgery: yesNo });
+
 export const healthSchema = z.object({
-  health_heart: z.boolean(),
-  health_bp: z.boolean(),
-  health_diabetes: z.boolean(),
-  health_joint: z.boolean(),
-  // саҳифаи дар браузер кушодаи кӯҳна ин ду саволро надорад
-  health_kidney: z.boolean().default(false),
-  health_surgery: z.boolean().default(false),
+  health_heart: yesNo,
+  health_bp: yesNo,
+  health_diabetes: yesNo,
+  health_joint: yesNo,
+  ...twoQuestionsSchema.shape,
   pain_areas: z.array(z.enum(["knee", "back", "shoulder"])).default([]),
   health_notes: z.string().trim().max(1000, "Матн хеле дароз аст").optional(),
 }).superRefine((d, ctx) => {

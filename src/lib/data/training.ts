@@ -7,7 +7,7 @@ import {
   addDays, buildDayPlan, daysBetween, mustNotJump, weekKinds, type DayPlan, type LibExercise, type LibSubstitute,
   type Pain, type StoredWeight, type TrainingProfile, type Equipment,
 } from "../training/plan";
-import { medicalFlags } from "../safety";
+import { healthUnknown, medicalFlags } from "../safety";
 import { checkStage, levelOfferAfter, shouldOfferDeload, weekMarks } from "../training/progress";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -69,6 +69,7 @@ export async function loadTrainingState(userId: string, supabase?: Supabase) {
     cp, profile, today, startDate, doneDates, todayRow, weightMap, deload, stageWeek, weightTestActive,
     /** бо ин ҳолатҳо нақшаи машқ дода намешавад: «Аввал ба духтур» */
     medical: medicalFlags(cp),
+    askHealth: healthUnknown(cp),
     lastFatigueHigh: lastDone?.fatigue === "high",
     stageCheck: checkStage({ stage: cp.stage, stageStartedOn: cp.stage_started_on, today, days: cp.training_days, doneDates }),
     week: weekMarks({ today, days: cp.training_days, doneDates, startDate, kinds: weekKinds(cp.training_days, cp.stage) }),

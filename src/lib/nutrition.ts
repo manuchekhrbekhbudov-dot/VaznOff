@@ -38,6 +38,13 @@ export type FoodRow = {
 };
 export type FoodIndex = ReadonlyMap<number, FoodRow>;
 export const indexFoods = (foods: readonly FoodRow[]): FoodIndex => new Map(foods.map((f) => [f.id, f]));
+/** Ҳамон индекс аз рӯи slug, як бор сохта мешавад */
+const SLUGS = new WeakMap<FoodIndex, Map<string, FoodRow>>();
+function slugIndex(index: FoodIndex): Map<string, FoodRow> {
+  let m = SLUGS.get(index);
+  if (!m) SLUGS.set(index, m = new Map([...index.values()].map((f) => [f.slug, f])));
+  return m;
+}
 
 export type Ingredient = { slug: string; name: string; grams: number; hint: string | null };
 export type MenuItem = {
@@ -146,7 +153,7 @@ export function fitMeal(dish: FoodRow, target: number, meal: Meal, index: FoodIn
   const sides: MenuItem[] = [];
   let rest = target - per * mult;
   if (rest > per * STEP / 2) {
-    const bySlug = new Map([...index.values()].map((f) => [f.slug, f]));
+    const bySlug = slugIndex(index);
     const has = new Set((dish.parts ?? []).map((p) => index.get(p.food_id)?.slug));
     for (const s of SIDES[meal]) {
       const f = bySlug.get(s.slug);
@@ -240,7 +247,7 @@ function dayCost(set: DaySet, basis: Targets): number {
   const p = sum("protein");
   const { breakfast: b, lunch: l, dinner: d, snack: s } = set;
   return Math.max(0, basis.proteinMin - p, p - basis.proteinMax) * 2
-    + Math.max(0, sum("salt") - SALT_MAX_G) * 60
+    + (sum("salt") > SALT_MAX_G ? 20 + (sum("salt") - SALT_MAX_G) * 60 : 0)
     + Math.max(0, PRODUCE_MIN_G - sum("produce")) / 5
     + (l && d && l.source === d.source ? 8 : 0) + (l && d && l.starch === d.starch ? 4 : 0)
     + (b && s && b.source === s.source ? 4 : 0);
@@ -339,7 +346,8 @@ export function timesInWeek(week: readonly DayMenu[], foodId: number, except?: {
   return c;
 }
 
-export type SwapOption = MenuItem & { total: number };
+/** total, totalGrams: табақ ҳамроҳи иловаҳо */
+export type SwapOption = MenuItem & { total: number; totalGrams: number };
 
 /**
  * «Иваз кардан»: хӯрокҳои дигари ҳамон вақт, фарқи калория то 10 %, дар ҳафта на зиёда аз 2 бор,
@@ -362,7 +370,7 @@ export function swapOptions(o: {
       const total = all.reduce((s, i) => s + i.kcal, 0), grams = all.reduce((s, i) => s + i.grams, 0);
       if (Math.abs(total - now.kcal) > now.kcal * SWAP_TOLERANCE) return [];
       if (foodHeavyReasons(f, total, grams, o.targets.kcal, index).length) return [];
-      return [{ item: { ...m.dish, total }, times, order: hash(`${o.seed}|${o.date}|${o.meal}|${f.slug}`) }];
+      return [{ item: { ...m.dish, total, totalGrams: grams }, times, order: hash(`${o.seed}|${o.date}|${o.meal}|${f.slug}`) }];
     })
     .sort((a, b) => a.times - b.times || a.order - b.order)
     .slice(0, o.max ?? SWAP_COUNT)

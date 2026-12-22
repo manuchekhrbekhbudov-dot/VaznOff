@@ -10,6 +10,7 @@ import { techniqueSteps } from "@/lib/training/technique";
 import { EMERGENCY_NUMBER } from "@/lib/safety";
 import { Alert, buttonClass } from "@/components/ui";
 import { DoctorFirst } from "@/components/DoctorFirst";
+import { HealthQuestions } from "@/components/HealthQuestions";
 import { ExerciseFigure } from "@/components/ExerciseFigure";
 import type { ExerciseText } from "@/components/ExerciseInfo";
 import { ExerciseThumb } from "@/components/ExerciseThumb";
@@ -30,6 +31,7 @@ export default async function WorkoutPage() {
   const state = await loadTrainingState(user.id, supabase);
   if (!state) redirect("/profile");
 
+  if (state.askHealth) return <div className="space-y-4"><h1 className="page-title">Тренировка</h1><HealthQuestions /></div>;
   if (state.medical.length) {
     return (
       <div className="space-y-4">

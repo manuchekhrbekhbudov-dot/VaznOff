@@ -13,6 +13,7 @@ import {
 import { Alert } from "@/components/ui";
 import { DishArt } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
+import { HealthQuestions } from "@/components/HealthQuestions";
 import { MealIcon } from "@/components/MealIcon";
 import { IconChat, IconChevron, IconClock, IconPlus } from "@/components/icons";
 import { AddFood, DishActions, LogActions, type PickFood } from "./FoodForms";
@@ -127,6 +128,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   const user = await requireUser(["client"]);
   const p = await getClientProfile(user.id);
   if (!p) redirect("/profile");
+  if (p.askHealth) return <div className="space-y-4"><h1 className="page-title">Хӯрок</h1><HealthQuestions /></div>;
   const supabase = await createClient();
   const today = todayISO();
   const sp = await searchParams;
@@ -222,7 +224,7 @@ function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, user
   const name = m?.custom?.name ?? m?.dish?.name;
   const options = m && date >= today
     ? swapOptions({ foods, week, date, meal, targets: p.targets, basis: p.weekTargets, seed }).map((o) => ({
-      food_id: o.food_id, name: o.name, total: o.total, diff: o.total - m.kcal, minutes: o.minutes,
+      food_id: o.food_id, name: o.name, total: o.total, grams: o.totalGrams, diff: o.total - m.kcal, minutes: o.minutes,
       art: <DishArt slug={o.slug} name={o.name} image={o.image} parts={o.ingredients} label={o.label} className="h-16 w-16" />,
     }))
     : [];

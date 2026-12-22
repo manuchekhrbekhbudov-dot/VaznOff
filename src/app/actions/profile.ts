@@ -8,11 +8,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { currentYear, todayISO } from "@/lib/health";
 import { normalizePhone } from "@/lib/phone";
 import {
-  bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema,
+  bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema, twoQuestionsSchema,
 } from "@/lib/validation";
 import type { ActionResult } from "./account";
 
 const GENERIC_ERROR = "Хатогӣ рух дод. Каме баъд боз кӯшиш кунед.";
+/** PostgREST: чунин сутун дар база нест */
+const UNKNOWN_COLUMN = "PGRST204";
 
 const personalSchema = z.object({
   full_name: z.string().trim().min(2, "Ном ва насабро пурра нависед").max(80, "Ном хеле дароз аст"),
@@ -80,7 +82,7 @@ export async function updateClientProfile(input: z.input<typeof clientProfileSch
   }
 
   const levelChanged = current.level !== schedule.level;
-  const { error } = await supabase.from("client_profiles").update({
+  const changes = {
     birth_year: currentYear() - body.age,
     height_cm: body.height_cm,
     start_weight: body.start_weight,
@@ -98,15 +100,28 @@ export async function updateClientProfile(input: z.input<typeof clientProfileSch
     health_bp: health.health_bp,
     health_diabetes: health.health_diabetes,
     health_joint: health.health_joint,
-    // танҳо агар иваз шуда бошад: то миграция ба база расад ҳам, профил кор мекунад
-    ...(!!current.health_kidney !== health.health_kidney ? { health_kidney: health.health_kidney } : {}),
-    ...(!!current.health_surgery !== health.health_surgery ? { health_surgery: health.health_surgery } : {}),
     pain_areas: health.health_joint ? health.pain_areas : [],
     health_notes: health.health_notes || null,
-  }).eq("user_id", user.id);
+  };
+  let { error } = await supabase.from("client_profiles")
+    .update({ ...changes, health_kidney: health.health_kidney, health_surgery: health.health_surgery }).eq("user_id", user.id);
+  // то миграция ба база расад, ин ду сутун нест
+  if (error?.code === UNKNOWN_COLUMN) ({ error } = await supabase.from("client_profiles").update(changes).eq("user_id", user.id));
   if (error) return { ok: false, error: error.message.includes("18") ? error.message : GENERIC_ERROR };
   revalidatePath("/", "layout");
   return { ok: true, message: "Профил нав шуд" };
+}
+
+/** Мизоҷони пешина: ду саволи нави саломатӣ дар «Имрӯз» */
+export async function answerHealth(input: z.input<typeof twoQuestionsSchema>): Promise<ActionResult> {
+  const user = await requireUser(["client"]);
+  const parsed = twoQuestionsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Ба ҳарду савол ҷавоб диҳед", fields: fieldErrors(parsed.error) };
+  const supabase = await createClient();
+  const { error } = await supabase.from("client_profiles").update(parsed.data).eq("user_id", user.id);
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 const trainerProfileSchema = z.object({
