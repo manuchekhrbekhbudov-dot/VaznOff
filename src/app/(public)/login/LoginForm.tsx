@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useRef, useState, useTransition } from "react";
+import { Suspense, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { QueryNotice } from "@/components/QueryNotice";
@@ -18,6 +18,29 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const sending = useRef(false);
+  // Агар дар ин телефон аллакай касе ворид бошад (масалан, админ) — нишон медиҳем,
+  // то бо профили дигар ворид шудан ё баромадан мумкин бошад
+  const [current, setCurrent] = useState<{ name: string; role: string } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const sb = createClient();
+      const { data } = await sb.auth.getUser();
+      if (!data.user) return;
+      const { data: p } = await sb.from("profiles").select("full_name, role").eq("id", data.user.id).maybeSingle();
+      if (alive && p) setCurrent({ name: p.full_name, role: p.role });
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  function signOutHere() {
+    startTransition(async () => {
+      await createClient().auth.signOut({ scope: "local" });
+      setCurrent(null);
+      router.refresh();
+    });
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -46,6 +69,21 @@ export function LoginForm() {
       <Suspense fallback={null}>
         <QueryNotice messages={{ registered: t("login.registered"), reset: t("login.reset") }} />
       </Suspense>
+      {current && (
+        <Card className="space-y-3">
+          <p className="font-semibold" data-testid="login-current">
+            {t("login.current", {
+              name: current.name,
+              role: t(current.role === "admin" ? "login.roleAdmin" : current.role === "trainer" ? "login.roleTrainer" : "login.roleClient"),
+            })}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" onClick={() => router.push("/app")}>{t("login.continue")}</Button>
+            <Button type="button" variant="secondary" disabled={pending} onClick={signOutHere}>{t("login.logout")}</Button>
+          </div>
+          <p className="text-sm text-fg-muted">{t("login.other")}</p>
+        </Card>
+      )}
       <Card className="space-y-4">
         <Field label={t("login.phone")} htmlFor="phone">
           <PhoneInput id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />

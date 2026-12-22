@@ -2,8 +2,12 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PROTECTED = ["/app", "/home", "/profile", "/trainer", "/admin", "/onboarding", "/workout", "/exercises", "/group", "/progress", "/food"];
-/** Саҳифаҳои статикии меҳмон: корбари воридшуда ба /app фиристода мешавад */
-const GUEST_ONLY = ["/", "/login", "/signup", "/signup/client", "/signup/trainer"];
+/**
+ * Саҳифаҳои статикии меҳмон: корбари воридшуда ба /app фиристода мешавад.
+ * /login дар ин рӯйхат нест: дар он ҷо корбари воридшуда мебинад, ки бо кадом профил
+ * ворид аст, ва метавонад барояд ё бо профили дигар ворид шавад (масалан, админ → мизоҷ).
+ */
+const GUEST_ONLY = ["/", "/signup", "/signup/client", "/signup/trainer"];
 
 /** Сессияи Supabase-ро нав мекунад ва корбари воруднашударо ба /login мефиристад. */
 export async function proxy(request: NextRequest) {
