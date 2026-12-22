@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { EQUIPMENT_LABEL } from "@/lib/labels";
 import { MUSCLE_LABEL } from "@/lib/training/labels";
+import { BackLink } from "@/components/BackLink";
 
 export const metadata = { title: "Машқҳо — админ" };
 
@@ -16,7 +17,7 @@ export default async function AdminExercises() {
   const noMedia = list.filter((e) => e.active && !e.video_url && !e.image_url).length;
   return (
     <div className="space-y-4">
-      <Link href="/admin" className="tap text-sm font-semibold text-brand-ink underline">← Панели админ</Link>
+      <BackLink href="/admin">Панели админ</BackLink>
       <div className="flex items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold">Машқҳо</h1>

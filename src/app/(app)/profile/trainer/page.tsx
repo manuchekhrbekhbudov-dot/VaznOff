@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Alert, Card } from "@/components/ui";
 import { CodeSearch, EndButton, RequestButton } from "./TrainerLinkForms";
+import { BackLink } from "@/components/BackLink";
 
 export const metadata = { title: "Тренер дорам" };
 
@@ -16,7 +16,7 @@ export default async function MyTrainerPage() {
 
   return (
     <div className="space-y-5">
-      <Link href="/profile" className="tap text-sm font-semibold text-fg-muted hover:text-fg">← Профил</Link>
+      <BackLink href="/profile">Профил</BackLink>
       <section className="hero-brand rise-in rounded-3xl p-5">
         <span className="chip-on-brand">🧑‍🏫 Тренер</span>
         <h1 className="mt-2 text-2xl font-extrabold">Тренер дорам</h1>
