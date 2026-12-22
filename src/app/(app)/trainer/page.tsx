@@ -186,7 +186,7 @@ export default async function TrainerHome() {
       <section aria-labelledby="code-h" className="card space-y-2 p-4 text-sm text-fg-muted">
         <h2 id="code-h" className="sec-title text-fg">Рамзи шахсии шумо</h2>
         <p className="font-mono text-2xl font-bold tracking-[0.2em] text-fg">{tp?.invite_code}</p>
-        <p>Мизоҷ дар «Профил», «Тренер дорам» ин рамзро ворид мекунад ва шумо дархостро қабул мекунед.</p>
+        <p>Мизоҷ дар «Профил», «Тренери ман» ин рамзро ворид мекунад ва шумо дархостро қабул мекунед.</p>
         <p><span data-xl="city">{tp?.city?.name ?? "Шаҳр нишон дода нашудааст"}</span>{tp?.gym?.name ? `, ${tp.gym.name}` : ""}. Таҷриба: {tp?.experience_years} сол.</p>
       </section>
     </div>

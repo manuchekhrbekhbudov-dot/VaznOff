@@ -91,7 +91,8 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
     if (ctx === "city" && CITY[n]) out = CITY[n][col - 1];
     else out = core(n, 0);
     if (out === null || out === n) return null;
-    const lead = /^\s/.test(text) ? " " : "";
+    // Аломат баъди пайванд фосила намехоҳад: «админ нависед.» → «админу.»
+    const lead = /^\s/.test(text) && !/^[.,;:!?]/.test(out) ? " " : "";
     const trail = /\s$/.test(text) ? " " : "";
     return lead + out + trail;
   };

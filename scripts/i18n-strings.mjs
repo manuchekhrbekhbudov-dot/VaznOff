@@ -6,7 +6,7 @@ import ts from "typescript";
 
 const ROOTS = ["src/app", "src/components", "src/lib"];
 // Матнҳое, ки ба экран намебароянд (Telegram, cron, логҳо) ё худ луғатанд
-const SKIP = [/telegram-bot/, /admin-telegram/, /admin-report/, /api\/cron/, /supabase\/admin/, /manifest\.ts$/, /\.test\./, /src\/i18n\//];
+const SKIP = [/telegram-bot/, /admin-telegram/, /admin-report/, /lib\/claims\.ts$/, /api\/cron/, /supabase\/admin/, /manifest\.ts$/, /\.test\./, /src\/i18n\//];
 const CYR = /[А-Яа-яЁёӣӯқғҳҷӢӮҚҒҲҶ]/;
 
 function files(dir) {
@@ -27,6 +27,8 @@ export function uiStrings(cwd = process.cwd()) {
       const visit = (n) => {
         // stem("…"), word("…") дар chat.ts: калимаҳо барои шинохтани савол, на матни экран
         if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && ["stem", "word"].includes(n.expression.text)) return;
+        // { ҳ: "х" }: иваз кардани ҳарф, на матн
+        if (ts.isPropertyAssignment(n) && ts.isIdentifier(n.name) && n.name.text.length === 1 && ts.isStringLiteral(n.initializer) && n.initializer.text.length === 1) return;
         let t = null;
         if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) t = n.text;
         else if (ts.isTemplateExpression(n)) t = n.head.text + n.templateSpans.map((s, i) => `{${i}}${s.literal.text}`).join("");
