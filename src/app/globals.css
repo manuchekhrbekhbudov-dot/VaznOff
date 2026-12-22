@@ -754,3 +754,37 @@ html[data-xl="pending"] main { visibility: hidden; }
   background: rgb(255 255 255 / 0.16); box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.3), 0 0 0 10px rgb(255 255 255 / 0.06); }
 .wk-float { animation: wk-float 3.2s ease-in-out infinite; }
 @keyframes wk-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* ===============================================================
+   Саҳифаи машқ: «Фоидааш», қадамҳо ва ёрдамчии давр/истироҳат
+   =============================================================== */
+.coach-ring { position: relative; width: 6.5rem; height: 6.5rem; flex-shrink: 0; border-radius: 9999px; }
+.coach-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.coach-ring circle { fill: none; stroke-width: 9; }
+.coach-ring .bg { stroke: var(--muted-strong); }
+.coach-ring .fg { stroke: var(--brand); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.coach-rest .coach-ring .fg { stroke: var(--brand-strong); }
+.coach-time { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--fg); }
+.coach-idle .coach-time, .coach-done .coach-time { color: var(--brand-ink); font-size: 1.75rem; }
+.coach.is-running .coach-ring { animation: wk-breathe 2s ease-in-out infinite; }
+.coach-done .coach-ring { animation: medal-pop 600ms var(--ease) both; }
+.coach-dot { width: 0.75rem; height: 0.75rem; border-radius: 9999px; background: var(--muted-strong); transition: background 300ms var(--ease), transform 300ms var(--ease); }
+.coach-dot.is-done { background: var(--brand); }
+.coach-dot.is-now { background: var(--brand-line); box-shadow: 0 0 0 2px var(--brand); transform: scale(1.15); }
+.coach-main { min-height: 3.25rem; }
+.coach-side {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
+  min-height: 3.25rem; padding: 0 1rem; border-radius: 16px; font-size: 0.9375rem; font-weight: 700;
+  color: var(--fg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-1);
+  transition: transform 150ms var(--ease), box-shadow 200ms var(--ease), color 200ms var(--ease);
+}
+.coach-side:active { transform: scale(0.95); }
+@media (hover: hover) { .coach-side:hover { color: var(--brand-ink); box-shadow: inset 0 0 0 1px var(--brand-line), var(--shadow-2); } }
+.coach-side > span { font-size: 0.75rem; }
+
+/* «Фоидааш» */
+.ex-benefit { display: flex; gap: 0.75rem; align-items: center; }
+.ex-chip {
+  display: inline-flex; align-items: center; gap: 0.25rem; min-height: 1.75rem; padding: 0 0.75rem;
+  border-radius: 9999px; font-size: 0.8125rem; font-weight: 600; color: var(--fg-muted); background: var(--muted);
+}

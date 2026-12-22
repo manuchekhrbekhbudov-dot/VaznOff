@@ -7,6 +7,7 @@ import { Alert, Button, Card, Choice } from "@/components/ui";
 import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 import type { PlanItem, PlanSection } from "@/lib/training/plan";
 import { weightWarning, WARNING_TEXT } from "@/lib/training/dumbbell";
+import { claimTimer, releaseTimer } from "@/components/timer-bus";
 import { completeExercise, finishWorkout, setExerciseWeight, swapExercise } from "@/app/actions/training";
 
 export type SubOption = { id: number; name: string; pain: string | null };
@@ -21,14 +22,17 @@ function mmss(sec: number) {
 function Timer({ seconds, label, compact }: { seconds: number; label: string; compact?: boolean }) {
   const [left, setLeft] = useState(seconds);
   const [running, setRunning] = useState(false);
+  const [id] = useState(() => Symbol("timer"));
   useEffect(() => {
     if (!running) return;
+    // таймери дигар (агар кор кунад) меистад
+    claimTimer(id, () => setRunning(false));
     const t = setInterval(() => setLeft((x) => {
       if (x <= 1) { setRunning(false); return 0; }
       return x - 1;
     }), 1000);
-    return () => clearInterval(t);
-  }, [running]);
+    return () => { clearInterval(t); releaseTimer(id); };
+  }, [running, id]);
   const done = left === 0;
   const C = 2 * Math.PI * 20;
   return (
