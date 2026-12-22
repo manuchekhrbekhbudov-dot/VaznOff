@@ -8,6 +8,8 @@ import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 import type { PlanItem, PlanSection } from "@/lib/training/plan";
 import { weightWarning, WARNING_TEXT } from "@/lib/training/dumbbell";
 import { claimTimer, releaseTimer } from "@/components/timer-bus";
+import { loadClock, saveClock, sweepClocks, useNow } from "@/components/useClock";
+import { countdownIdle, countdownLeftMs, countdownPause, countdownResume, countdownStart, isCountdown, type Countdown } from "@/lib/clock";
 import { PauseOffscreen } from "@/components/PauseOffscreen";
 import { FigureZoom } from "@/components/FigureZoom";
 import { STEP_HOW, stepFigure } from "@/lib/training/step-figures";
@@ -21,22 +23,58 @@ function mmss(sec: number) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-/** Таймер: барои қисм (дақиқа) ё истироҳат (сония) — бо доираи пешрафт */
-function Timer({ seconds, label, compact }: { seconds: number; label: string; compact?: boolean }) {
-  const [left, setLeft] = useState(seconds);
-  const [running, setRunning] = useState(false);
+/**
+ * Таймер: барои қисм (дақиқа) ё истироҳат (сония) — бо доираи пешрафт.
+ * Вақт аз соати телефон ҳисоб мешавад: экран хомӯш шавад ё мизоҷ аз барнома
+ * барояд — вақт меравад; баргардад — рақам дуруст аст. Ҳатто агар саҳифа аз нав
+ * кушода шавад, таймер аз хотираи телефон идома меёбад.
+ */
+function Timer({ seconds, label, compact, storeKey }: { seconds: number; label: string; compact?: boolean; storeKey: string }) {
+  const totalMs = seconds * 1000;
+  const [c, setC] = useState<Countdown>(() => countdownIdle(totalMs));
   const [id] = useState(() => Symbol("timer"));
+  const now = useNow(c.endsAt != null);
+  const left = Math.ceil(countdownLeftMs(c, totalMs, now) / 1000);
+  const done = left === 0;
+  const running = c.endsAt != null && !done;
+  const finished = c.endsAt != null && done;
+
+  const commit = (next: Countdown) => {
+    setC(next);
+    saveClock(storeKey, next.endsAt == null && next.leftMs >= totalMs ? null : next);
+  };
+
+  // Пас аз аз нав кушодани саҳифа — таймерро аз хотираи телефон бармегардонад
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const saved = loadClock(storeKey);
+      if (isCountdown(saved, totalMs)) setC(saved);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [storeKey, totalMs]);
+
+  // Вақт тамом шуд (шояд вақте экран хомӯш буд) — соат меистад
+  useEffect(() => {
+    if (!finished) return;
+    const t = setTimeout(() => {
+      const end = { endsAt: null, leftMs: 0 };
+      setC(end);
+      saveClock(storeKey, end);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [finished, storeKey]);
+
+  // Дар як вақт танҳо як таймер: таймери дигар оғоз шавад — ин меистад (вақташ нигоҳ дошта мешавад)
   useEffect(() => {
     if (!running) return;
-    // таймери дигар (агар кор кунад) меистад
-    claimTimer(id, () => setRunning(false));
-    const t = setInterval(() => setLeft((x) => {
-      if (x <= 1) { setRunning(false); return 0; }
-      return x - 1;
-    }), 1000);
-    return () => { clearInterval(t); releaseTimer(id); };
-  }, [running, id]);
-  const done = left === 0;
+    claimTimer(id, () => setC((cur) => {
+      const paused = countdownPause(cur, totalMs, Date.now());
+      saveClock(storeKey, paused);
+      return paused;
+    }));
+    return () => releaseTimer(id);
+  }, [running, id, totalMs, storeKey]);
+
   const C = 2 * Math.PI * 20;
   return (
     <div className={`wk-timer ${running ? "is-running" : ""} ${done ? "is-done" : ""} ${compact ? "is-compact" : ""}`}>
@@ -47,12 +85,17 @@ function Timer({ seconds, label, compact }: { seconds: number; label: string; co
         </svg>
       </span>
       <span className="wk-time font-mono" aria-live="polite">{done ? "✓ Тамом" : mmss(left)}</span>
-      <button type="button" onClick={() => (done ? (setLeft(seconds), setRunning(true)) : setRunning(!running))} className="wk-tbtn">
+      <button type="button" className="wk-tbtn" onClick={() => {
+        const now = Date.now();
+        if (done) commit(countdownStart(totalMs, now));
+        else if (running) commit(countdownPause(c, totalMs, now));
+        else commit(countdownResume(c, now));
+      }}>
         <span className="ico" aria-hidden="true">{running ? "❚❚" : done ? "↻" : "▶"}</span>
         {running ? "Ист" : done ? "Аз нав" : label}
       </button>
       {!running && left !== seconds && !done && (
-        <button type="button" onClick={() => setLeft(seconds)} className="wk-chip px-3" aria-label="Аз нав">↻</button>
+        <button type="button" onClick={() => commit(countdownIdle(totalMs))} className="wk-chip px-3" aria-label="Аз нав">↻</button>
       )}
     </div>
   );
@@ -210,7 +253,7 @@ function ExerciseCard({ item, index, section, workoutId, logged, subs, testWeek,
           <Button className="wk-do w-auto min-w-36 flex-1 whitespace-nowrap px-4" loading={pending} disabled={pending} onClick={() => (isMain ? setAsking(true) : complete(null))}>
             <CheckIcon /> Иҷро кардам
           </Button>
-          {section.format === "sets" && <Timer seconds={item.rest_sec} label="Истироҳат" compact />}
+          {section.format === "sets" && <Timer seconds={item.rest_sec} label="Истироҳат" compact storeKey={`w${workoutId}:${section.key}:${item.exercise_id}:rest`} />}
         </div>
       )}
 
@@ -257,6 +300,7 @@ export function WorkoutView({ workoutId, sections, logged, subs, testWeek, techn
   const pct = Math.round((doneCount / Math.max(1, total)) * 100);
   const C = 2 * Math.PI * 16;
   const allDone = total > 0 && doneCount === total;
+  useEffect(() => sweepClocks(), []);
 
   return (
     <div className="space-y-4">
@@ -287,7 +331,7 @@ export function WorkoutView({ workoutId, sections, logged, subs, testWeek, techn
               <span className={`wk-sec-ico is-${s.key}`} aria-hidden="true">{SECTION_ICON[s.key] ?? "•"}</span>
               <h2 className="text-lg font-bold leading-tight">{s.title} <span className="block text-sm font-medium text-fg-subtle">{s.minutes} дақиқа</span></h2>
             </div>
-            <Timer seconds={s.minutes * 60} label="Оғоз" />
+            <Timer seconds={s.minutes * 60} label="Оғоз" storeKey={`w${workoutId}:${s.key}`} />
           </div>
           {s.note && <p className="rounded-2xl bg-canvas px-3 py-2 text-sm text-fg-muted">{s.note}</p>}
           {s.steps.length > 0 && (
