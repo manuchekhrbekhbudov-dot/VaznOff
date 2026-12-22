@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useT } from "@/i18n/client";
 import type { Role } from "@/lib/auth";
+import { areaOwner } from "@/lib/areas";
 import { IconBook, IconChart, IconDumbbell, IconFood, IconHome, IconShield, IconUser, IconUsers } from "./icons";
 
 export type NavItem = { href: string; key: string; icon: "home" | "workout" | "book" | "user" | "users" | "shield" | "chart" | "food" };
@@ -35,11 +37,29 @@ export function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
+/**
+ * Менюи поён як бор бо саҳифа сохта мешавад. Агар нақши корбар иваз шавад (масалан,
+ * мизоҷ админ шуд), вақте барнома кушода аст, менюи кӯҳна мемонд ва ҳар тугма ба
+ * «Панели админ» бармегардонд. Агар саҳифа ба нақши дигар тааллуқ дошта бошад —
+ * маълумотро як бор аз сервер нав мекунем ва менюи дуруст пайдо мешавад.
+ */
+function useRoleSync(role: Role, pathname: string) {
+  const router = useRouter();
+  const refreshedFor = useRef<string | null>(null);
+  useEffect(() => {
+    const owner = areaOwner(pathname);
+    if (!owner || owner === role || refreshedFor.current === pathname) return;
+    refreshedFor.current = pathname;
+    router.refresh();
+  }, [role, pathname, router]);
+}
+
 /** Менюи поёнӣ дар телефон (мисли app) */
 export function BottomNav({ role }: { role: Role }) {
   const t = useT();
   const pathname = usePathname();
   const items = navItemsFor(role);
+  useRoleSync(role, pathname);
   return (
     <nav aria-label={t("common.mainNav")}
       className="glass fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">
