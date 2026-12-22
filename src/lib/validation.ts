@@ -2,8 +2,11 @@
  * Санҷиши майдонҳо (ҳам дар браузер, ҳам дар сервер). Хатоҳо бо забони оддии тоҷикӣ.
  */
 import { z } from "zod";
+import { dec } from "./format";
 import { normalizePhone } from "./phone";
 import { suggestedDayCount, type Level } from "./health";
+import { HOME_EQUIPMENT } from "./labels";
+import { MIN_AGE, UNDER_AGE_TEXT, goalUnsafe, minGoalKg } from "./safety";
 
 /** «82,5» ва «82.5»-ро қабул мекунад; ҳарф, холӣ ва 0 — хато */
 function num(label: string, min: number, max: number, opts: { int?: boolean } = {}) {
@@ -65,8 +68,14 @@ export const accountSchema = z.object({
   password2: z.string(),
 }).refine((d) => d.password === d.password2, { path: ["password2"], message: "Паролҳо мувофиқ нестанд" });
 
+/** «Ин мақсад хеле кам аст …» — ҳам дар форма ва ҳам дар сервер */
+export function goalUnsafeText(heightCm: number): string {
+  return `Ин мақсад хеле кам аст: BMI аз 18,5 поён меравад. Барои қади шумо аз ${dec(minGoalKg(heightCm))} кг кам намешавад.`;
+}
+
 export const bodySchema = z.object({
-  age: num("Синну сол", 18, 80, { int: true }),
+  // то 18 сол — нақша дода намешавад, «Аввал ба духтур» (қисми бехатарӣ)
+  age: num("Синну сол", 1, 80, { int: true }).refine((n) => n >= MIN_AGE, UNDER_AGE_TEXT),
   // «1.75» (метр) → 175 см: бисёриҳо қадро бо метр менависанд
   height_cm: z.preprocess((v) => {
     const n = typeof v === "string" ? Number(v.trim().replace(",", ".")) : v;
@@ -74,8 +83,12 @@ export const bodySchema = z.object({
   }, num("Қад", 140, 220)),
   start_weight: num("Вазн", 40, 250),
   goal_weight: num("Вазни мақсад", 40, 250),
-}).refine((d) => d.goal_weight < d.start_weight, {
-  path: ["goal_weight"], message: "Вазни мақсад бояд аз вазни ҳозира камтар бошад",
+}).superRefine((d, ctx) => {
+  if (d.goal_weight >= d.start_weight) {
+    ctx.addIssue({ code: "custom", path: ["goal_weight"], message: "Вазни мақсад бояд аз вазни ҳозира камтар бошад" });
+  } else if (goalUnsafe(d.goal_weight, d.height_cm)) {
+    ctx.addIssue({ code: "custom", path: ["goal_weight"], message: goalUnsafeText(d.height_cm) });
+  }
 });
 
 export const placeSchema = z.object({
@@ -83,7 +96,7 @@ export const placeSchema = z.object({
   train_location: z.enum(["gym", "home"], { error: "Ҷои тренировкаро интихоб кунед" }),
   gym_id: z.number().int().positive().nullable().optional(),
   new_gym_name: z.string().trim().max(80, "Номи зал хеле дароз аст").optional(),
-  home_equipment: z.array(z.enum(["dumbbell", "band", "pullup_bar"])).default([]),
+  home_equipment: z.array(z.enum(HOME_EQUIPMENT)).default([]),
 }).superRefine((d, ctx) => {
   if (d.train_location === "gym" && !d.gym_id && (!d.new_gym_name || d.new_gym_name.length < 2)) {
     ctx.addIssue({ code: "custom", path: ["gym_id"], message: "Зали худро интихоб кунед ё номашро нависед" });
@@ -102,11 +115,18 @@ export const scheduleSchema = z.object({
   }
 });
 
+/** Ҷавоб ба ҳар саволи саломатӣ ҳатмист: холӣ ба «не» табдил дода намешавад */
+const yesNo = z.boolean({ error: "Ҳа ё Не-ро интихоб кунед" });
+
+/** Ду саволе, ки аз мизоҷони пешина алоҳида пурсида мешаванд */
+export const twoQuestionsSchema = z.object({ health_kidney: yesNo, health_surgery: yesNo });
+
 export const healthSchema = z.object({
-  health_heart: z.boolean(),
-  health_bp: z.boolean(),
-  health_diabetes: z.boolean(),
-  health_joint: z.boolean(),
+  health_heart: yesNo,
+  health_bp: yesNo,
+  health_diabetes: yesNo,
+  health_joint: yesNo,
+  ...twoQuestionsSchema.shape,
   pain_areas: z.array(z.enum(["knee", "back", "shoulder"])).default([]),
   health_notes: z.string().trim().max(1000, "Матн хеле дароз аст").optional(),
 }).superRefine((d, ctx) => {

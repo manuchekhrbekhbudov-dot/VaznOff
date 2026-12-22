@@ -53,7 +53,11 @@ const nextConfig: NextConfig = {
   // Ҳамаи саҳифаҳо шахсӣ ва динамикӣ мебошанд — Cache Components ҳоло лозим нест (ниг. docs/DECISIONS.md)
   cacheComponents: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // расмҳои хӯрок бо нусха дар суроға (?v=…): телефон онҳоро як бор бор мекунад
+      { source: "/dishes/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
   turbopack: {
     rules: {

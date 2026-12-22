@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  bmi, estimateGoal, goalTooLow, healthyWeight, needsLightProgram, riskReasons,
-  suggestedDayCount, weeklyGoalPct, MAX_WEEKLY_LOSS_KG,
-} from "./health";
+import { bmi, defaultDays, goalTooLow, healthyWeight, needsLightProgram, riskReasons, suggestedDayCount } from "./health";
 import { normalizePhone, phoneToLoginEmail, formatPhone } from "./phone";
+import { DOCTOR_FIRST_TEXT, EMERGENCY_NUMBER, MEDICAL_LABEL, UNDER_AGE_TEXT, goalUnsafe, healthUnknown, medicalFlags, minGoalKg } from "./safety";
+import { bodySchema, fieldErrors, healthSchema } from "./validation";
 
 const none = { heart: false, bp: false, diabetes: false, joint: false };
 
@@ -17,9 +16,7 @@ describe("BMI ва вазни солим", () => {
   });
   it("вазни солимро пешниҳод мекунад", () => {
     const h = healthyWeight(180);
-    expect(h.min).toBe(65);
-    expect(h.suggested).toBe(71);
-    expect(h.max).toBe(80);
+    expect([h.min, h.suggested, h.max]).toEqual([65, 71, 80]);
   });
 });
 
@@ -40,32 +37,51 @@ describe("огоҳии саломатӣ ва барномаи сабук", () =>
   });
 });
 
-describe("мақсади ҳафтаина", () => {
-  it("аз рӯи BMI", () => {
-    expect(weeklyGoalPct(31)).toBe(1);
-    expect(weeklyGoalPct(30)).toBe(1);
-    expect(weeklyGoalPct(29.9)).toBe(0.7);
-    expect(weeklyGoalPct(25)).toBe(0.7);
-    expect(weeklyGoalPct(24.9)).toBe(0.5);
+describe("«Аввал ба духтур» (хомӯш карда намешавад)", () => {
+  it("дил, фишор, диабет, гурда, ҷарроҳии нав", () => {
+    expect(medicalFlags({})).toEqual([]);
+    expect(medicalFlags({ health_heart: true })).toEqual(["heart"]);
+    expect(medicalFlags({ health_heart: true, health_bp: true, health_diabetes: true, health_kidney: true, health_surgery: true }))
+      .toEqual(["heart", "bp", "diabetes", "kidney", "surgery"]);
+    for (const l of Object.values(MEDICAL_LABEL)) expect(l.length).toBeGreaterThan(3);
+    expect(DOCTOR_FIRST_TEXT).toMatch(/духтур/);
+    expect(EMERGENCY_NUMBER).toBe("103");
   });
-  it("қарори тренер муҳимтар аст", () => {
-    expect(weeklyGoalPct(31, 0.5)).toBe(0.5);
+  it("мақсаде, ки BMI-ро аз 18,5 поён мебарад, қабул намешавад", () => {
+    expect(minGoalKg(180)).toBe(60); // 18,5 × 1,8² = 59,94
+    expect(goalUnsafe(59.9, 180)).toBe(true);
+    expect(goalUnsafe(60, 180)).toBe(false);
+    for (let h = 140; h <= 210; h++) expect(bmi(minGoalKg(h), h)).toBeGreaterThanOrEqual(18.5 - 1e-9);
   });
 });
 
-describe("санаи тахминии мақсад", () => {
-  it("98 → 82 кг, қад 178", () => {
-    const r = estimateGoal({ startKg: 98, goalKg: 82, heightCm: 178, from: new Date("2026-01-01") })!;
-    // ҳафтаҳои аввал ~0.9–0.98 кг (бо ҳадди 0.91), баъд 0.7%
-    expect(r.weeks).toBeGreaterThan(18);
-    expect(r.weeks).toBeLessThan(28);
+describe("санҷиши форма", () => {
+  const body = { age: "30", height_cm: "176", start_weight: "95", goal_weight: "80" };
+  const errorsOf = (r: ReturnType<typeof bodySchema.safeParse>) => (r.success ? {} : fieldErrors(r.error));
+  it("то 18 сол қабул намешавад, матн ба духтур мефиристад", () => {
+    expect(errorsOf(bodySchema.safeParse({ ...body, age: "17" }))).toEqual({ age: UNDER_AGE_TEXT });
+    expect(UNDER_AGE_TEXT).toMatch(/^Аввал ба духтур/);
+    expect(bodySchema.safeParse({ ...body, age: "18" }).success).toBe(true);
   });
-  it("ҳеҷ гоҳ аз ҳадди камбуди калория зиёд кам намекунад", () => {
-    const r = estimateGoal({ startKg: 200, goalKg: 190, heightCm: 180 })!;
-    expect(r.weeks).toBeGreaterThanOrEqual(Math.ceil(10 / MAX_WEEKLY_LOSS_KG));
+  it("мақсади BMI < 18,5 қабул намешавад ва камтарин вазнро мегӯяд", () => {
+    // 18,5 × 1,76² = 57,3 кг
+    expect(errorsOf(bodySchema.safeParse({ ...body, goal_weight: "57" })).goal_weight).toBe("Ин мақсад хеле кам аст: BMI аз 18,5 поён меравад. Барои қади шумо аз 57,4 кг кам намешавад.");
+    expect(bodySchema.safeParse({ ...body, goal_weight: "57.4" }).success).toBe(true);
   });
-  it("агар мақсад аз вазн зиёд бошад — null", () => {
-    expect(estimateGoal({ startKg: 80, goalKg: 85, heightCm: 180 })).toBeNull();
+  it("ҷавоб ба ҳар саволи саломатӣ ҳатмист: холӣ ба «не» табдил намеёбад", () => {
+    const r = healthSchema.safeParse({});
+    expect(r.success).toBe(false);
+    expect(fieldErrors(r.error!)).toEqual(Object.fromEntries(
+      ["health_heart", "health_bp", "health_diabetes", "health_joint", "health_kidney", "health_surgery"].map((k) => [k, "Ҳа ё Не-ро интихоб кунед"])));
+  });
+  it("мизоҷи пешина: то ба саволҳои нав ҷавоб надиҳад, нақша нест", () => {
+    expect(healthUnknown({ health_kidney: null, health_surgery: null })).toBe(true);
+    expect(healthUnknown({ health_kidney: false, health_surgery: null })).toBe(true);
+    expect(healthUnknown({ health_kidney: false, health_surgery: false })).toBe(false);
+    // то миграция сутунҳо нестанд
+    expect(healthUnknown({ health_heart: false })).toBe(false);
+    // аллакай «Аввал ба духтур»
+    expect(healthUnknown({ health_heart: true, health_kidney: null, health_surgery: null })).toBe(false);
   });
 });
 
@@ -74,6 +90,7 @@ describe("рӯзҳои тренировка", () => {
     expect(suggestedDayCount("beginner")).toBe(3);
     expect(suggestedDayCount("intermediate")).toBe(4);
     expect(suggestedDayCount("advanced")).toBe(5);
+    for (const l of ["beginner", "intermediate", "advanced"] as const) expect(defaultDays(l)).toHaveLength(suggestedDayCount(l));
   });
 });
 

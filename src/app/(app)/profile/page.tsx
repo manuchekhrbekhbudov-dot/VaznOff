@@ -4,8 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { getPlaces } from "@/lib/data/places";
 import { ageFromBirthYear } from "@/lib/health";
 import { formatPhone } from "@/lib/phone";
-import { ROLE_LABEL } from "@/lib/labels";
-import { buttonClass, Card } from "@/components/ui";
+import { HOME_EQUIPMENT, ROLE_LABEL } from "@/lib/labels";
+import { Fold } from "@/components/Fold";
+import { InfoLinks } from "@/components/InfoPage";
+import { IconArrowRight, IconGroup, IconHome, IconKey, IconPhone, IconTelegram, IconTrash, IconUser } from "@/components/icons";
+import { buttonClass } from "@/components/ui";
 import { TelegramConnect } from "@/components/TelegramConnect";
 import { logout } from "@/app/actions/account";
 import {
@@ -14,23 +17,20 @@ import {
 
 export const metadata = { title: "Профил" };
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <Card className="space-y-4">
-      <h2 className="text-lg font-bold">{title}</h2>
-      {children}
-    </Card>
-  );
-}
-
 export default async function ProfilePage() {
   const user = await requireUser();
   const supabase = await createClient();
   const places = user.role === "admin" ? { cities: [], gyms: [] } : await getPlaces();
 
   let clientInitial: ClientInitial | null = null;
+  let trainer: { name: string; pending: boolean } | null = null;
   if (user.role === "client") {
-    const { data: cp } = await supabase.from("client_profiles").select("*").eq("user_id", user.id).single();
+    const [{ data: cp }, { data: link }] = await Promise.all([
+      supabase.from("client_profiles").select("*").eq("user_id", user.id).single(),
+      supabase.from("trainer_clients").select("status, trainer:profiles!trainer_clients_trainer_id_fkey(full_name)")
+        .eq("client_id", user.id).in("status", ["pending", "active"]).maybeSingle(),
+    ]);
+    if (link) trainer = { name: link.trainer?.full_name ?? "", pending: link.status === "pending" };
     if (cp) {
       clientInitial = {
         body: {
@@ -39,14 +39,15 @@ export default async function ProfilePage() {
         },
         place: {
           city_id: cp.city_id, train_location: cp.train_location, gym_id: cp.gym_id, new_gym_name: "", gym_mode: "list",
-          home_equipment: cp.home_equipment.filter((e): e is "dumbbell" | "band" | "pullup_bar" => e !== "gym" && e !== "none"),
+          home_equipment: HOME_EQUIPMENT.filter((e) => cp.home_equipment.includes(e)),
         },
         schedule: { level: cp.level, training_days: cp.training_days, training_time: cp.training_time.slice(0, 5) },
         health: {
           health_heart: cp.health_heart, health_bp: cp.health_bp, health_diabetes: cp.health_diabetes, health_joint: cp.health_joint,
+          health_kidney: cp.health_kidney, health_surgery: cp.health_surgery,
           pain_areas: cp.pain_areas, health_notes: cp.health_notes ?? "",
         },
-        weigh_day: cp.weigh_day,
+        weigh_day: cp.weigh_day, stage: cp.stage,
         trainerPct: cp.weekly_goal_pct == null ? null : Number(cp.weekly_goal_pct),
       };
     }
@@ -59,67 +60,59 @@ export default async function ProfilePage() {
   }
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-extrabold">Профил</h1>
-        <p className="text-fg-muted">{formatPhone(user.phone)} · {ROLE_LABEL[user.role]}</p>
-      </div>
+    <div className="space-y-6">
+      <header>
+        <h1 className="page-title">{user.full_name}</h1>
+        <p className="mt-1 text-fg-muted"><span>{ROLE_LABEL[user.role]}</span>, <span translate="no">{formatPhone(user.phone)}</span></p>
+      </header>
 
-      <Section title="Маълумоти шахсӣ">
-        <PersonalForm fullName={user.full_name} phone2={user.phone2 ? user.phone2.slice(4) : ""} />
-      </Section>
-
+      {clientInitial && (
+        <section aria-labelledby="plan-h" className="space-y-3">
+          <h2 id="plan-h" className="sec-title">Барои нақша</h2>
+          <ClientProfileForm initial={clientInitial} cities={places.cities} gyms={places.gyms} />
+        </section>
+      )}
       {user.role === "client" && (
-        <Link href="/profile/trainer" className="card group flex items-center gap-4 p-5 transition duration-300 ease-premium hover:-translate-y-0.5 active:scale-[.98]">
-          <span className="icon-tile" aria-hidden="true">🧑‍🏫</span>
-          <div className="min-w-0 flex-1">
-            <p className="font-bold">Тренер дорам</p>
-            <p className="text-sm text-fg-muted">Тренерро аз рӯйхат ёбед ё рамзи даъватро ворид кунед</p>
-          </div>
-          <span className="font-bold text-brand-ink transition group-hover:translate-x-1" aria-hidden="true">→</span>
+        <Link href="/profile/trainer" className="card flex min-h-16 items-center gap-3.5 px-4 py-3">
+          <span className="icon-tile shrink-0" aria-hidden="true"><IconGroup /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Тренери ман</span>
+            <span className="block text-sm text-fg-muted">{trainer ? <>{trainer.pending && "Дархост фиристода шуд: "}<span translate="no">{trainer.name}</span></> : "Аз рӯйхат ё бо рамзи тренер"}</span>
+          </span>
+          <IconArrowRight className="shrink-0 text-brand-ink" />
         </Link>
       )}
 
-      {clientInitial && (
-        <Section title="Маълумоти тренировка">
-          <ClientProfileForm initial={clientInitial} cities={places.cities} gyms={places.gyms} />
-        </Section>
-      )}
-      {trainerInitial && (
-        <Section title="Маълумоти тренер">
-          <TrainerProfileForm initial={trainerInitial} cities={places.cities} gyms={places.gyms} />
-        </Section>
-      )}
-
-      <Section title="Telegram">
-        <TelegramConnect linked={user.telegram_linked} />
-      </Section>
-
-      <Section title="Иловаи VaznOff ба экрани телефон">
-        <ul className="list-disc space-y-1 pl-5 text-sm text-fg-muted">
-          <li><b>Android (Chrome):</b> менюи ⋮ → «Ба экрани асосӣ илова кардан» (Add to Home screen).</li>
-          <li><b>iPhone (Safari):</b> тугмаи «Мубодила» ⬆️ → «Ба экрани Home» (Add to Home Screen).</li>
-        </ul>
-        <p className="text-sm text-fg-muted">Баъд VaznOff мисли барнома аз экрани телефон кушода мешавад.</p>
-      </Section>
-
-      <Section title="Парол">
-        <PasswordForm phone={user.phone} />
-      </Section>
-
-      <Section title="Рақами телефон (логин)">
-        <PhoneForm />
-      </Section>
+      <section aria-labelledby="acc-h" className="space-y-3">
+        <h2 id="acc-h" className="sec-title">Аккаунт</h2>
+        <div className="card divide-y divide-line overflow-hidden">
+          <Fold id="personal" icon={<IconUser />} title="Ном ва рақами дуюм">
+            <PersonalForm fullName={user.full_name} phone2={user.phone2 ? user.phone2.slice(4) : ""} />
+          </Fold>
+          {trainerInitial && (
+            <Fold id="trainer" icon={<IconGroup />} title="Маълумоти тренер" sub="Шаҳр, зал, таҷриба">
+              <TrainerProfileForm initial={trainerInitial} cities={places.cities} gyms={places.gyms} />
+            </Fold>
+          )}
+          <Fold id="telegram" icon={<IconTelegram />} title="Telegram" sub={user.telegram_linked ? "Пайваст аст" : "Пайваст нест: ёдраскунӣ намеояд"}>
+            <TelegramConnect linked={user.telegram_linked} />
+          </Fold>
+          <Fold id="install" icon={<IconHome />} title="VaznOff дар экрани телефон">
+            <ul className="space-y-2 text-sm">
+              <li><b>Android, Chrome:</b> менюи ⋮, баъд «Добавить на главный экран».</li>
+              <li><b>iPhone, Safari:</b> «Поделиться», баъд «На экран Домой».</li>
+            </ul>
+          </Fold>
+          <Fold id="password" icon={<IconKey />} title="Парол"><PasswordForm phone={user.phone} /></Fold>
+          <Fold id="phone" icon={<IconPhone />} title="Рақами телефон" sub="Бо ин рақам ворид мешавед"><PhoneForm /></Fold>
+          {user.role !== "admin" && <Fold id="delete" danger icon={<IconTrash />} title="Нест кардани аккаунт"><DeleteAccountForm /></Fold>}
+        </div>
+      </section>
 
       <form action={logout}>
         <button type="submit" className={buttonClass("secondary")}>Баромадан</button>
       </form>
-
-      {user.role !== "admin" && (
-        <Section title="Нест кардани аккаунт">
-          <DeleteAccountForm />
-        </Section>
-      )}
+      <InfoLinks className="border-t border-line pt-3" />
     </div>
   );
 }

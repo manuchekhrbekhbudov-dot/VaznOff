@@ -3,7 +3,7 @@
  * Функсияҳои тоза — барои санҷиш.
  */
 import type { Level } from "../health";
-import { addDays, daysBetween, isoDow, STAGE_WEEKS } from "./plan";
+import { addDays, daysBetween, isoDow, STAGE_WEEKS, type DayKind } from "./plan";
 
 /** Рӯзҳои тренировка дар фосилаи [from, to] (ҳарду дохил) */
 export function scheduledDates(days: number[], from: string, to: string): string[] {
@@ -76,23 +76,39 @@ export function shouldOfferDeload(opts: {
   return true;
 }
 
+/** Тренировкаи бо «Ҳолам бад шуд» қатъшуда (нақшаи рӯз дар база) */
+export const isStopped = (plan: unknown): boolean => (plan as { stopped?: unknown } | null)?.stopped === true;
+/** Филтри PostgREST барои тақвим: иҷрошуда ё қатъшуда */
+export const DONE_OR_STOPPED = "status.eq.done,plan->>stopped.eq.true";
+
 export type DayMark = "done" | "missed" | "today" | "planned" | "rest";
+export type MarkedDay = { date: string; dow: number; mark: DayMark; kind: DayKind };
+type MarkOptions = {
+  today: string; days: number[]; doneDates: string[]; startDate: string; kinds?: Record<number, DayKind>;
+  /** Рӯзҳое, ки мизоҷ «Ҳолам бад шуд» гуфта, тренировкаро қатъ кард: ин истироҳат аст, на «гузаронида» */
+  stoppedDates?: string[];
+};
+
+/**
+ * Ҳолати як рӯз. Рӯзи кардиое, ки мизоҷ худаш интихоб накардааст, тавсия аст:
+ * иҷро нашавад ҳам, «гузаронида шуд» ҳисоб намешавад.
+ */
+export function dayMark(date: string, o: MarkOptions): MarkedDay {
+  const dow = isoDow(date);
+  const own = o.days.includes(dow);
+  const kind: DayKind = o.kinds?.[dow] ?? (own ? "strength" : "rest");
+  let mark: DayMark;
+  if (o.doneDates.includes(date)) mark = "done";
+  else if (kind === "rest" || o.stoppedDates?.includes(date)) mark = "rest";
+  else if (!own) mark = date === o.today ? "today" : date > o.today ? "planned" : "rest";
+  else if (date === o.today) mark = "today";
+  else if (daysBetween(date, o.today) > 0) mark = daysBetween(o.startDate, date) >= 0 ? "missed" : "rest";
+  else mark = "planned";
+  return { date, dow, mark, kind };
+}
 
 /** Ҳафтаи ҷорӣ (душанбе–якшанбе) барои нишон додан */
-export function weekMarks(opts: {
-  today: string; days: number[]; doneDates: string[]; startDate: string;
-}): { date: string; dow: number; mark: DayMark }[] {
-  const monday = addDays(opts.today, 1 - isoDow(opts.today));
-  const done = new Set(opts.doneDates);
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(monday, i);
-    const dow = i + 1;
-    let mark: DayMark;
-    if (done.has(date)) mark = "done";
-    else if (!opts.days.includes(dow)) mark = "rest";
-    else if (date === opts.today) mark = "today";
-    else if (daysBetween(date, opts.today) > 0) mark = daysBetween(opts.startDate, date) >= 0 ? "missed" : "rest";
-    else mark = "planned";
-    return { date, dow, mark };
-  });
+export function weekMarks(o: MarkOptions): MarkedDay[] {
+  const monday = addDays(o.today, 1 - isoDow(o.today));
+  return Array.from({ length: 7 }, (_, i) => dayMark(addDays(monday, i), o));
 }

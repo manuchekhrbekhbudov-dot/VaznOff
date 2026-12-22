@@ -1,34 +1,43 @@
 import Link from "next/link";
 import { requireUser, homePathFor } from "@/lib/auth";
-import { Card } from "@/components/ui";
 import { TelegramConnect } from "@/components/TelegramConnect";
+import { IconChat, IconClock, IconGroup, IconKey, IconScale, IconTelegram } from "@/components/icons";
 
 export const metadata = { title: "Telegram-ро пайваст кунед" };
 
-const BENEFITS = [
-  "⏰ Ёдраскунӣ 30 дақиқа пеш аз тренировка",
-  "🍽️ Саволҳо дар бораи хӯрок — саҳар, нисфирӯзӣ ва бегоҳ",
-  "⚖️ Ёдраскунии вазни ҳафтаина ва андозаҳо",
-  "📸 Акси хӯрокро бевосита аз Telegram фиристодан",
-  "🔐 Агар паролро фаромӯш кунед — рамз дар Telegram",
-  "📊 Ҳисоботи ҳафтаина ҳар якшанбе",
+// Танҳо он чи бот ҳоло воқеан мекунад
+const CLIENT = [
+  { icon: IconClock, text: "Ёдраскунӣ 30 дақиқа пеш аз тренировка" },
+  { icon: IconChat, text: "Хӯрок ва хабар аз тренер" },
+  { icon: IconScale, text: "Огоҳӣ, агар вазн хеле тез кам шавад" },
+];
+const TRAINER = [
+  { icon: IconGroup, text: "Хабар, агар мизоҷ се тренировкаро гузаронад" },
+  { icon: IconScale, text: "Огоҳӣ, агар мизоҷ хеле тез вазн кам кунад ё ҳолаш бад шавад" },
+];
+const ALL = [
+  { icon: IconKey, text: "Рамз, агар паролро фаромӯш кунед" },
+  { icon: IconTelegram, text: "Навиштан ба админ" },
 ];
 
 export default async function TelegramOnboardingPage() {
   const user = await requireUser();
+  const items = [...(user.role === "client" ? CLIENT : user.role === "trainer" ? TRAINER : []), ...ALL];
   return (
-    <div className="space-y-4">
-      <p className="text-sm font-semibold text-brand-ink">Қадами охирин</p>
-      <h1 className="text-2xl font-extrabold">Telegram-ро пайваст кунед</h1>
-      <Card className="space-y-3">
-        <p className="text-fg-muted">Бо Telegram шумо ҳеҷ тренировка ва хӯрокро фаромӯш намекунед:</p>
-        <ul className="space-y-2 text-sm">{BENEFITS.map((b) => <li key={b}>{b}</li>)}</ul>
-      </Card>
+    <div className="space-y-6">
+      <header>
+        <p className="text-sm font-semibold text-brand-ink">Қадами охирин</p>
+        <h1 className="page-title">Telegram-ро пайваст кунед</h1>
+      </header>
+      <ul className="card divide-y divide-line px-4">
+        {items.map(({ icon: I, text }) => (
+          <li key={text} className="flex items-center gap-3.5 py-3"><span className="icon-tile shrink-0"><I /></span><span className="min-w-0 font-medium">{text}</span></li>
+        ))}
+      </ul>
       <TelegramConnect linked={user.telegram_linked} />
-      <Link href={homePathFor(user.role)} className="block py-3 text-center font-semibold text-fg-muted underline">
-        Ҳоло не, баъдтар
+      <Link href={homePathFor(user.role)} className="block py-3 text-center font-semibold text-fg-muted underline underline-offset-4">
+        {user.telegram_linked ? "Давом" : "Ҳоло не, баъдтар"}
       </Link>
-      <p className="text-center text-xs text-fg-subtle">Бе Telegram ҳамаи хабарҳо дар худи платформа (зангӯлача 🔔) нишон дода мешаванд.</p>
     </div>
   );
 }

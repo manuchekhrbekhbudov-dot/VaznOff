@@ -13,6 +13,8 @@ export type NavItem = { href: string; key: string; icon: "home" | "workout" | "b
 export function navItemsFor(role: Role): NavItem[] {
   if (role === "admin") return [
     { href: "/admin", key: "common.admin", icon: "shield" },
+    { href: "/admin/users", key: "common.users", icon: "users" },
+    { href: "/admin/foods", key: "common.food", icon: "food" },
     { href: "/admin/exercises", key: "common.exercises", icon: "book" },
     { href: "/profile", key: "common.profile", icon: "user" },
   ];
@@ -33,7 +35,8 @@ export function navItemsFor(role: Role): NavItem[] {
 const ICONS = { chart: IconChart, food: IconFood, home: IconHome, workout: IconDumbbell, book: IconBook, user: IconUser, users: IconUsers, shield: IconShield };
 
 export function isActive(pathname: string, href: string) {
-  if (href === "/admin") return pathname === "/admin";
+  // залҳо дар меню тугмаи худро надоранд: онҳо аз панел кушода мешаванд
+  if (href === "/admin") return pathname === "/admin" || pathname.startsWith("/admin/gyms");
   return pathname === href || pathname.startsWith(href + "/");
 }
 
@@ -70,10 +73,14 @@ export function BottomNav({ role }: { role: Role }) {
           return (
             <li key={it.href} className="flex-1">
               <Link href={it.href} prefetch aria-current={active ? "page" : undefined}
-                className={`group flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold leading-tight transition-colors duration-150 ${active ? "text-brand-ink" : "text-fg-subtle hover:text-fg"}`}>
-                <span className={`nav-pill grid h-8 w-14 place-items-center rounded-full transition duration-300 ease-premium group-active:scale-90 ${active ? "text-white shadow-[var(--brand-glow)] [background:var(--brand-grad)]" : "group-hover:bg-muted"}`}>
-                  <Icon size={22} />
-                </span>
+                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-1 text-[11px] leading-tight transition-colors duration-150 ${active ? "font-bold text-brand-ink" : "font-medium text-fg-subtle hover:text-fg"}`}>
+                {/* ақрабаки тарозу саҳифаи кушодаро нишон медиҳад */}
+                {active && (
+                  <svg viewBox="0 0 22 14" width="16" height="10" className="absolute -top-px left-1/2 -translate-x-1/2" aria-hidden="true">
+                    <path d="M3 2.5 11 10.5 19 2.5" fill="none" stroke="currentColor" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+                <Icon size={24} strokeWidth={active ? 2.2 : 1.8} />
                 <span className="max-w-full truncate">{t(it.key)}</span>
               </Link>
             </li>

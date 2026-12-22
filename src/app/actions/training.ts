@@ -6,7 +6,11 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { defaultDays, suggestedDayCount, type Level } from "@/lib/health";
 import { getLibrary, loadTrainingState, syncStage, todayPlan } from "@/lib/data/training";
-import { addDays, type DayPlan, type PlanItem } from "@/lib/training/plan";
+import { notify } from "@/lib/data/notify";
+import { formatPhone } from "@/lib/phone";
+import { addDays, isSafeFor, isStepEachSide, STOPPED_MESSAGE, type DayPlan, type PlanItem } from "@/lib/training/plan";
+import { activeSeconds, kcalOf } from "@/lib/training/energy";
+import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT } from "@/lib/safety";
 import { adjustDays } from "@/lib/training/progress";
 import {
   exerciseRange, MAX_KG, MIN_KG, nextRepsBonus, nextWeight, weightWarning, WARNING_TEXT,
@@ -29,7 +33,8 @@ async function clientState() {
 }
 
 function findItem(plan: WorkoutPlan, exerciseId: number): PlanItem | null {
-  for (const s of plan.sections) for (const i of s.items) if (i.exercise_id === exerciseId) return i;
+  // нақшаи қатъшуда («Ҳолам бад шуд») қисм надорад
+  for (const s of plan.sections ?? []) for (const i of s.items) if (i.exercise_id === exerciseId) return i;
   return null;
 }
 
@@ -37,6 +42,8 @@ function findItem(plan: WorkoutPlan, exerciseId: number): PlanItem | null {
 export async function startWorkout(): Promise<ActionResult> {
   const { user, supabase, state } = await clientState();
   if (!state) return { ok: false, error: GENERIC_ERROR };
+  // база ҳам ҳаминро манъ мекунад (триггери workouts_medical)
+  if (state.medical.length) return { ok: false, error: `${DOCTOR_FIRST}. ${DOCTOR_FIRST_TEXT}` };
   if (state.todayRow?.status === "done") return { ok: false, error: "Тренировкаи имрӯз аллакай тамом шудааст" };
   if (state.todayRow?.started_at) return { ok: true };
   const plan = await todayPlan(state);
@@ -68,6 +75,49 @@ const completeSchema = z.object({
   failedTest: z.boolean().default(false),
 });
 
+type Db = Awaited<ReturnType<typeof createClient>>;
+type State = NonNullable<Awaited<ReturnType<typeof loadTrainingState>>>;
+
+/** Як машқро қайд мекунад ва вазн ё такрори навбатиро ҳисоб мекунад. Матни натиҷа ё null (хато). */
+async function saveItem(o: {
+  supabase: Db; state: State; userId: string; workoutId: number; plan: WorkoutPlan; item: PlanItem;
+  weight: number | null; rating: "easy" | "ok" | "hard" | null; failedTest: boolean;
+}): Promise<string | null> {
+  const { supabase, state, userId, workoutId, plan, item, weight, rating, failedTest } = o;
+  const id = item.exercise_id;
+  const { error } = await supabase.from("exercise_logs").upsert({
+    client_id: userId, workout_id: workoutId, exercise_id: id, log_date: state.today,
+    weight_kg: item.uses_weight ? weight : null, sets: item.sets, reps: item.reps, rating, failed_test: failedTest,
+  }, { onConflict: "workout_id,exercise_id" });
+  if (error) return null;
+
+  // Вазн ё такрори навбатӣ. Дар ҳафтаи сабук вазни асосӣ иваз намешавад.
+  const isMain = plan.sections.find((s) => s.key === "main")?.items.some((i) => i.exercise_id === id);
+  if (!rating || !isMain || state.deload) return "Қайд шуд";
+  const stored = state.weightMap[id];
+  if (item.uses_weight) {
+    if (weight == null) return "Қайд шуд";
+    const next = nextWeight(weight, rating, state.profile.age, item, failedTest);
+    await supabase.from("exercise_weights").upsert({ client_id: userId, exercise_id: id, weight_kg: next, reps_bonus: stored?.reps_bonus ?? 0, set_by: "auto" });
+    const warn = item.range ? weightWarning(next, item.range) : null;
+    const text = next > weight ? `Офарин! Дафъаи навбатӣ: ${next} кг`
+      : next < weight ? `Дафъаи навбатӣ вазн камтар: ${next} кг` : `Дафъаи навбатӣ ҳамин вазн: ${next} кг`;
+    return warn ? `${text}. ${WARNING_TEXT.above_norm}` : text;
+  }
+  const before = stored?.reps_bonus ?? 0;
+  const bonus = nextRepsBonus(before, rating);
+  await supabase.from("exercise_weights").upsert({ client_id: userId, exercise_id: id, weight_kg: null, reps_bonus: bonus, set_by: "auto" });
+  return bonus > before ? "Офарин! Дафъаи навбатӣ +2 такрор" : bonus < before ? "Дафъаи навбатӣ 2 такрор камтар" : "Қайд шуд";
+}
+
+/** Тренировкаи имрӯзаи худи мизоҷ */
+async function openWorkout(supabase: Db, state: State, workoutId: number): Promise<{ plan: WorkoutPlan } | { error: string }> {
+  const { data: w } = await supabase.from("workouts").select("id, workout_date, status, plan").eq("id", workoutId).single();
+  const plan = w?.plan as DayPlan | null | undefined;
+  if (!w || w.workout_date !== state.today || plan?.kind !== "workout") return { error: "Танҳо тренировкаи имрӯзро қайд кардан мумкин аст" };
+  return { plan };
+}
+
 /** «Иҷро кардам» + «Осон / Мӯътадил / Душвор» → вазни навбатӣ худкор */
 export async function completeExercise(input: z.input<typeof completeSchema>): Promise<ActionResult> {
   const parsed = completeSchema.safeParse(input);
@@ -75,43 +125,38 @@ export async function completeExercise(input: z.input<typeof completeSchema>): P
   const { workoutId, exerciseId, weight, rating, failedTest } = parsed.data;
   const { user, supabase, state } = await clientState();
   if (!state) return { ok: false, error: GENERIC_ERROR };
-
-  const { data: w } = await supabase.from("workouts").select("id, workout_date, status, plan").eq("id", workoutId).single();
-  if (!w || w.workout_date !== state.today) return { ok: false, error: "Танҳо тренировкаи имрӯзро қайд кардан мумкин аст" };
-  const plan = w.plan as WorkoutPlan;
-  const item = findItem(plan, exerciseId);
+  const w = await openWorkout(supabase, state, workoutId);
+  if ("error" in w) return { ok: false, error: w.error };
+  const item = findItem(w.plan, exerciseId);
   if (!item) return { ok: false, error: "Машқ дар нақшаи имрӯз нест" };
-
-  const { error } = await supabase.from("exercise_logs").upsert({
-    client_id: user.id, workout_id: workoutId, exercise_id: exerciseId, log_date: state.today,
-    weight_kg: item.uses_weight ? weight : null, sets: item.sets, reps: item.reps, rating, failed_test: failedTest,
-  }, { onConflict: "workout_id,exercise_id" });
-  if (error) return { ok: false, error: GENERIC_ERROR };
-
-  // Вазн ё такрори навбатӣ. Дар ҳафтаи сабук вазни асосӣ иваз намешавад.
-  let message = "Қайд шуд ✅";
-  const isMain = plan.sections.find((s) => s.key === "main")?.items.some((i) => i.exercise_id === exerciseId);
-  if (rating && isMain && !state.deload) {
-    const stored = state.weightMap[exerciseId];
-    if (item.uses_weight && weight != null) {
-      const next = nextWeight(weight, rating, state.profile.age, item, failedTest);
-      await supabase.from("exercise_weights").upsert({
-        client_id: user.id, exercise_id: exerciseId, weight_kg: next, reps_bonus: stored?.reps_bonus ?? 0, set_by: "auto",
-      });
-      if (next > weight) message = `Офарин! Дафъаи навбатӣ: ${next} кг`;
-      else if (next < weight) message = `Дафъаи навбатӣ вазн камтар: ${next} кг`;
-      const warn = item.range ? weightWarning(next, item.range) : null;
-      if (warn === "above_norm" || warn === "too_heavy") message += `. ${WARNING_TEXT.above_norm}`;
-    } else if (!item.uses_weight) {
-      const bonus = nextRepsBonus(stored?.reps_bonus ?? 0, rating);
-      await supabase.from("exercise_weights").upsert({
-        client_id: user.id, exercise_id: exerciseId, weight_kg: null, reps_bonus: bonus, set_by: "auto",
-      });
-      if (bonus > (stored?.reps_bonus ?? 0)) message = "Офарин! Дафъаи навбатӣ +2 такрор";
-    }
-  }
+  const message = await saveItem({ supabase, state, userId: user.id, workoutId, plan: w.plan, item, weight, rating, failedTest });
+  if (message == null) return { ok: false, error: GENERIC_ERROR };
   refresh();
   return { ok: true, message };
+}
+
+const circuitSchema = z.object({
+  workoutId: z.number().int().positive(),
+  section: z.enum(["main", "hiit"]),
+  rating: z.enum(["easy", "ok", "hard"]).nullable(),
+});
+
+/** Давра (circuit) ё HIIT тамом шуд: ҳамаи машқҳои он якбора қайд мешаванд, вазнҳо аз нақша */
+export async function completeCircuit(input: z.input<typeof circuitSchema>): Promise<ActionResult> {
+  const parsed = circuitSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Маълумот нодуруст аст" };
+  const { workoutId, section, rating } = parsed.data;
+  const { user, supabase, state } = await clientState();
+  if (!state) return { ok: false, error: GENERIC_ERROR };
+  const w = await openWorkout(supabase, state, workoutId);
+  if ("error" in w) return { ok: false, error: w.error };
+  const items = w.plan.sections.find((s) => s.key === section)?.items ?? [];
+  if (!items.length) return { ok: false, error: "Машқ дар нақшаи имрӯз нест" };
+  const done = await Promise.all(items.map((item) =>
+    saveItem({ supabase, state, userId: user.id, workoutId, plan: w.plan, item, weight: item.weight_kg, rating, failedTest: false })));
+  refresh();
+  if (done.some((m) => m == null)) return { ok: false, error: GENERIC_ERROR };
+  return { ok: true, message: rating === "easy" ? "Офарин! Дафъаи навбатӣ каме душвортар мешавад" : rating === "hard" ? "Дафъаи навбатӣ каме осонтар мешавад" : "Қайд шуд" };
 }
 
 /** Мизоҷ вазнро бо дасти худ иваз мекунад */
@@ -150,7 +195,9 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
   const allowed = lib.substitutes.some((s) => s.exercise_id === exerciseId && s.substitute_id === substituteId);
   const sub = lib.exercises.find((e) => e.id === substituteId);
   if (!allowed || !sub) return { ok: false, error: "Ин машқ ивазкунанда нест" };
+  if (!isSafeFor(state.profile, sub)) return { ok: false, error: "Ин машқ барои шумо мувофиқ нест: бо дард ё BMI аз 30 боло ҷаҳиш мумкин нест" };
   const plan = w.plan as WorkoutPlan;
+  if (!findItem(plan, exerciseId)) return { ok: false, error: GENERIC_ERROR };
   if (findItem(plan, substituteId)) return { ok: false, error: "Ин машқ аллакай дар нақша ҳаст" };
 
   for (const s of plan.sections) {
@@ -160,6 +207,7 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
     const dumbbell = sub.uses_weight && sub.equipment === "dumbbell" && old.uses_weight;
     const range = dumbbell ? exerciseRange(state.profile.age, state.profile.level, sub) : null;
     const usesWeight = sub.uses_weight && plan.stage > 1;
+    const eachSide = isStepEachSide(sub.slug, old.reps);
     s.items[idx] = {
       ...old,
       exercise_id: sub.id, slug: sub.slug, name: sub.name_tj, name_alt: sub.name_alt, muscle_group: sub.muscle_group,
@@ -167,7 +215,11 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
       weight_kg: usesWeight ? (state.weightMap[sub.id]?.weight_kg ?? range?.min ?? null) : null,
       range: dumbbell && plan.stage > 1 ? range : null,
       replaced_from: old.replaced_from ?? old.name, video_url: sub.video_url, image_url: sub.image_url,
+      each_side: eachSide, muscles: sub.muscles ?? null, met: sub.met ?? null,
+      kcal: kcalOf(sub.met, state.profile.weight_kg, activeSeconds(old.sets, old.reps, eachSide)),
     };
+    s.kcal = s.items.reduce((n, i) => n + (i.kcal ?? 0), 0) || null;
+    plan.kcal = plan.sections.reduce((n, x) => n + (x.kcal ?? 0), 0) || null;
     const { error } = await supabase.from("workouts").update({ plan }).eq("id", workoutId);
     if (error) return { ok: false, error: GENERIC_ERROR };
     refresh();
@@ -176,20 +228,43 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
   return { ok: false, error: GENERIC_ERROR };
 }
 
+/** «Ҳолам бад шуд»: тренировкаи имрӯз қатъ, ҳафтаи оянда вазнҳо 20% камтар, тренер хабар мегирад */
+export async function stopFeelingBad(workoutId: number): Promise<ActionResult> {
+  const { user, supabase, state } = await clientState();
+  if (!state) return { ok: false, error: GENERIC_ERROR };
+  const w = await openWorkout(supabase, state, workoutId);
+  if ("error" in w) return { ok: false, error: w.error };
+  const plan: DayPlan = { kind: "rest", date: state.today, message: STOPPED_MESSAGE, stopped: true };
+  const { error } = await supabase.from("workouts").update({ plan }).eq("id", workoutId);
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  const [{ data: link }] = await Promise.all([
+    supabase.from("trainer_clients").select("trainer_id").eq("client_id", user.id).eq("status", "active").maybeSingle(),
+    supabase.from("client_profiles").update({ deload_until: addDays(state.today, 7), deload_offered_on: state.today }).eq("user_id", user.id),
+  ]);
+  if (link) {
+    await notify({
+      user_id: link.trainer_id, kind: "client_feel_bad", title: "Ҳоли мизоҷ бад шуд",
+      body: `${user.full_name} тренировкаро қатъ кард. Ба ӯ занг занед: ${formatPhone(user.phone)}`, data: { client_id: user.id },
+    });
+  }
+  refresh();
+  return { ok: true };
+}
+
 /** «Тренировка тамом шуд» + «Чӣ қадар хаста шудед?» */
 export async function finishWorkout(workoutId: number, fatigue: "low" | "medium" | "high"): Promise<ActionResult> {
   if (!["low", "medium", "high"].includes(fatigue)) return { ok: false, error: GENERIC_ERROR };
   const { user, supabase, state } = await clientState();
   if (!state) return { ok: false, error: GENERIC_ERROR };
-  const { data: w } = await supabase.from("workouts").select("id, workout_date, status").eq("id", workoutId).single();
-  if (!w || w.workout_date !== state.today) return { ok: false, error: GENERIC_ERROR };
+  const w = await openWorkout(supabase, state, workoutId);
+  if ("error" in w) return { ok: false, error: w.error };
   const { error } = await supabase.from("workouts")
     .update({ status: "done", fatigue, finished_at: new Date().toISOString() }).eq("id", workoutId);
   if (error) return { ok: false, error: GENERIC_ERROR };
   const fresh = await loadTrainingState(user.id, supabase);
   const stageUp = fresh ? await syncStage(fresh, supabase) : false;
   refresh();
-  let message = "Офарин! Тренировка тамом шуд 💪";
+  let message = "Офарин! Тренировка тамом шуд.";
   if (fatigue === "high") message += " Тренировкаи навбатӣ 20% кӯтоҳтар мешавад.";
   if (stageUp) message += " Шумо ба марҳилаи нав гузаштед!";
   return { ok: true, message };

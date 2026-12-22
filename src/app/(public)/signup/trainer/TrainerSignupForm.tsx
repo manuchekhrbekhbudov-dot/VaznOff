@@ -40,7 +40,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
       /* eslint-disable react-hooks/set-state-in-effect -- sessionStorage танҳо дар браузер аст */
       setAccount({ ...emptyAccount, full_name: d.full_name, phone: d.phone, phone2: d.phone2 });
       setCityId(d.cityId); setGymId(d.gymId); setNewGym(d.newGym); setExperience(d.experience); setBio(d.bio);
-      setRestored(true);
+      setRestored(Boolean(d.full_name || d.phone || d.bio));
       /* eslint-enable react-hooks/set-state-in-effect */
     }
     loaded.current = true;
@@ -81,8 +81,10 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
   return (
     <form onSubmit={submit} className="relative space-y-4" noValidate>
       {spam.field}
-      <h1 className="text-2xl font-extrabold">Сабти номи тренер</h1>
-      <Alert tone="info">Пас аз сабти ном шумо фавран кор оғоз мекунед: гурӯҳ кушоед ва рамзи онро ба мизоҷон диҳед.</Alert>
+      <div>
+        <h1 className="page-title">Сабти номи тренер</h1>
+        <p className="mt-2 text-fg-muted">Баъди сабти ном гурӯҳ кушоед ва рамзи онро ба мизоҷон диҳед.</p>
+      </div>
       {restored && !account.password && <Alert tone="info">Навиштаҳои шумо барқарор шуданд. Барои бехатарӣ паролро боз нависед.</Alert>}
       <Card><AccountSection value={account} onChange={setAccount} errors={errors} /></Card>
       <Card className="space-y-4">
@@ -115,7 +117,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
             placeholder="Масалан: тренери фитнес, мутахассиси кам кардани вазн" />
         </Field>
       </Card>
-      <ConsentBox checked={consent} onChange={setConsent} error={errors.consent} />
+      <Card><ConsentBox role="trainer" checked={consent} onChange={setConsent} error={errors.consent} /></Card>
       {formError && <Alert tone="error">{formError}</Alert>}
       <Button type="submit" disabled={pending}>{pending ? "Сабт шуда истодааст…" : "Сабти ном"}</Button>
       <p className="text-center text-sm text-fg-muted">

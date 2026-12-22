@@ -1,21 +1,25 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import type { ZodError } from "zod";
 import { Alert, Button, Field, Input, PhoneInput, Select, Textarea } from "@/components/ui";
 import {
-  BodySection, HealthSection, PlaceSection, ScheduleSection,
+  BodySection, HEALTH_QUESTIONS, HealthSection, PlaceSection, ScheduleSection,
   type BodyState, type City, type Errors, type Gym, type HealthState, type PlaceState, type ScheduleState,
 } from "@/components/client-form/sections";
 import { bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema } from "@/lib/validation";
 import { bmi } from "@/lib/health";
-import { WEEKDAYS } from "@/lib/labels";
+import { LEVEL_LABEL, LOCATION_LABEL, WEEKDAYS } from "@/lib/labels";
+import { medicalFlags, MEDICAL_LABEL } from "@/lib/safety";
+import { dec } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { phoneToLoginEmail } from "@/lib/phone";
 import type { ActionResult } from "@/app/actions/account";
 import { changePhone, deleteAccount } from "@/app/actions/account";
 import { updateClientProfile, updatePersonal, updateTrainerProfile } from "@/app/actions/profile";
 import { PasswordInput } from "@/components/PasswordInput";
+import { Fold } from "@/components/Fold";
+import { IconCalendar, IconHeart, IconHome, IconScale } from "@/components/icons";
 
 type Msg = { ok: boolean; text: string } | null;
 
@@ -61,14 +65,18 @@ export function PersonalForm({ fullName, phone2 }: { fullName: string; phone2: s
 
 /* ---------- Профили мизоҷ ---------- */
 export type ClientInitial = {
-  body: BodyState; place: PlaceState; schedule: ScheduleState; health: HealthState; weigh_day: number; trainerPct: number | null;
+  body: BodyState; place: PlaceState; schedule: ScheduleState; health: HealthState; weigh_day: number; trainerPct: number | null; stage: number;
 };
 
 function prefixed(prefix: string, e: Errors): Errors {
   return Object.fromEntries(Object.entries(e).map(([k, v]) => [`${prefix}.${k}`, v]));
 }
 
+type Part = "body" | "place" | "schedule" | "health";
+
+/** Чор қисми анкета. Ҳар кадомаш алоҳида кушода мешавад, вале «Нигоҳ доштан» ҳамаашро месанҷад ва нигоҳ медорад. */
 export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientInitial; cities: City[]; gyms: Gym[] }) {
+  const [open, setOpen] = useState<Part | null>(null);
   const [body, setBody] = useState(initial.body);
   const [place, setPlace] = useState(initial.place);
   const [schedule, setSchedule] = useState(initial.schedule);
@@ -85,10 +93,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
     new_gym_name: place.gym_id ? undefined : place.new_gym_name.trim() || undefined,
     home_equipment: place.home_equipment,
   };
-  const healthPayload = {
-    ...health, health_heart: health.health_heart ?? undefined, health_bp: health.health_bp ?? undefined,
-    health_diabetes: health.health_diabetes ?? undefined, health_joint: health.health_joint ?? undefined,
-  };
+  const healthPayload = { ...health, ...Object.fromEntries(HEALTH_QUESTIONS.map((q) => [q.key, health[q.key] ?? undefined])) };
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -100,7 +105,8 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
     for (const [p, r] of checks) if (!r.success && r.error) Object.assign(errs, prefixed(p, fieldErrors(r.error)));
     if (Object.keys(errs).length) {
       a.setErrors(errs);
-      a.setMsg({ ok: false, text: "Хатоҳоро дар боло ислоҳ кунед" });
+      a.setMsg({ ok: false, text: "Хатоҳоро ислоҳ кунед" });
+      setOpen(Object.keys(errs)[0].split(".")[0] as Part);
       return;
     }
     a.run(() => updateClientProfile({ body, place: placePayload, schedule, health: healthPayload, weigh_day: weighDay } as Parameters<typeof updateClientProfile>[0]));
@@ -110,32 +116,51 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
   const h = Number(body.height_cm.replace(",", ".")), w = Number(body.start_weight.replace(",", "."));
   const currentBmi = h && w ? bmi(w, h) : null;
 
+  const flags = medicalFlags(health);
+  const parts: { id: Part; icon: ReactNode; title: string; sub: ReactNode; form: ReactNode }[] = [
+    {
+      id: "body", icon: <IconScale />, title: "Бадан ва мақсад",
+      sub: <span translate="no">{dec(Number(initial.body.start_weight))} → {dec(Number(initial.body.goal_weight))} кг</span>,
+      form: <BodySection value={body} onChange={setBody} errors={a.errors} trainerPct={initial.trainerPct} trainingDays={schedule.training_days.length} />,
+    },
+    {
+      id: "place", icon: <IconHome />, title: "Ҷои тренировка",
+      sub: initial.place.train_location ? LOCATION_LABEL[initial.place.train_location] : null,
+      form: <PlaceSection value={place} onChange={setPlace} errors={a.errors} cities={cities} gyms={gyms} />,
+    },
+    {
+      id: "schedule", icon: <IconCalendar />, title: "Ҷадвал ва сатҳ",
+      sub: <>{initial.schedule.level && <span>{LEVEL_LABEL[initial.schedule.level]}</span>}, {WEEKDAYS.filter((d) => initial.schedule.training_days.includes(d.n)).map((d) => <span key={d.n}>{d.short} </span>)}</>,
+      form: (
+        <div className="space-y-4">
+          <ScheduleSection value={schedule} onChange={setSchedule} errors={a.errors} stage={levelChanged ? null : initial.stage} />
+          {levelChanged && <Alert tone="warn">Агар сатҳро иваз кунед, барнома аз марҳилаи аввали сатҳи нав оғоз мешавад.</Alert>}
+          <Field label="Рӯзи вазнкашии ҳафтаина" htmlFor="pf-weigh">
+            <Select id="pf-weigh" value={weighDay} onChange={(e) => setWeighDay(Number(e.target.value))}>
+              {WEEKDAYS.map((d) => <option key={d.n} value={d.n}>{d.long}</option>)}
+            </Select>
+          </Field>
+        </div>
+      ),
+    },
+    {
+      id: "health", icon: <IconHeart />, title: "Саломатӣ",
+      sub: flags.length ? <>{flags.map((f, i) => <span key={f}>{i > 0 && ", "}<span>{MEDICAL_LABEL[f]}</span></span>)}</> : "Ҷавобҳои шумо",
+      form: <HealthSection value={health} onChange={setHealth} errors={a.errors} age={age} currentBmi={currentBmi} />,
+    },
+  ];
+
   return (
-    <form className="space-y-6" noValidate onSubmit={submit}>
-      <section className="space-y-4">
-        <h3 className="font-bold">Бадан ва мақсад</h3>
-        <BodySection value={body} onChange={setBody} errors={a.errors} trainerPct={initial.trainerPct} />
-      </section>
-      <section className="space-y-4 border-t border-line pt-4">
-        <h3 className="font-bold">Ҷои тренировка</h3>
-        <PlaceSection value={place} onChange={setPlace} errors={a.errors} cities={cities} gyms={gyms} />
-      </section>
-      <section className="space-y-4 border-t border-line pt-4">
-        <h3 className="font-bold">Ҷадвал</h3>
-        <ScheduleSection value={schedule} onChange={setSchedule} errors={a.errors} />
-        {levelChanged && <Alert tone="warn">Агар сатҳро иваз кунед, барнома аз марҳилаи аввали сатҳи нав оғоз мешавад.</Alert>}
-        <Field label="Рӯзи вазнкашии ҳафтаина" htmlFor="pf-weigh">
-          <Select id="pf-weigh" value={weighDay} onChange={(e) => setWeighDay(Number(e.target.value))}>
-            {WEEKDAYS.map((d) => <option key={d.n} value={d.n}>{d.long}</option>)}
-          </Select>
-        </Field>
-      </section>
-      <section className="space-y-4 border-t border-line pt-4">
-        <h3 className="font-bold">Саломатӣ</h3>
-        <HealthSection value={health} onChange={setHealth} errors={a.errors} age={age} currentBmi={currentBmi} />
-      </section>
-      <Result msg={a.msg} />
-      <Button type="submit" disabled={a.pending}>Нигоҳ доштан</Button>
+    <form noValidate onSubmit={submit} className="card divide-y divide-line overflow-hidden">
+      {parts.map((x) => (
+        <Fold key={x.id} id={x.id} icon={x.icon} title={x.title} sub={x.sub} open={open === x.id} onToggle={() => { a.setMsg(null); setOpen(open === x.id ? null : x.id); }}>
+          <div className="space-y-4">
+            {x.form}
+            <Result msg={a.msg} />
+            <Button type="submit" disabled={a.pending}>Нигоҳ доштан</Button>
+          </div>
+        </Fold>
+      ))}
     </form>
   );
 }

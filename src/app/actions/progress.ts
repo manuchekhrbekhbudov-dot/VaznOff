@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { todayISO } from "@/lib/health";
+import { notifyFastLoss } from "@/lib/data/notify";
 import { fieldErrors } from "@/lib/validation";
 import type { ActionResult } from "./account";
 
@@ -46,8 +47,9 @@ export async function logWeight(input: z.input<typeof weightSchema>): Promise<Ac
     { onConflict: "client_id,log_date,by_trainer" },
   );
   if (error) return { ok: false, error: GENERIC_ERROR };
+  await notifyFastLoss(user.id);
   refresh();
-  return { ok: true, message: "Вазн нигоҳ дошта шуд ✅" };
+  return { ok: true, message: "Вазн нигоҳ дошта шуд" };
 }
 
 export async function deleteWeight(id: number): Promise<ActionResult> {
@@ -83,7 +85,7 @@ export async function saveMeasurements(input: z.input<typeof measureSchema>): Pr
   }, { onConflict: "client_id,measured_on" });
   if (error) return { ok: false, error: GENERIC_ERROR };
   refresh();
-  return { ok: true, message: "Андозаҳо нигоҳ дошта шуданд ✅" };
+  return { ok: true, message: "Андозаҳо нигоҳ дошта шуданд" };
 }
 
 // ---------------------------------------------------------------- хоб ва қадамҳо
@@ -105,7 +107,7 @@ export async function saveDailyMetrics(input: z.input<typeof dailySchema>): Prom
   const { error } = await supabase.from("daily_metrics").upsert(row, { onConflict: "client_id,day" });
   if (error) return { ok: false, error: GENERIC_ERROR };
   refresh();
-  return { ok: true, message: "Нигоҳ дошта шуд ✅" };
+  return { ok: true, message: "Нигоҳ дошта шуд" };
 }
 
 // ---------------------------------------------------------------- аксҳои «пеш ва баъд» (танҳо худи мизоҷ)
@@ -126,7 +128,7 @@ export async function saveProgressPhoto(input: { front_path?: string | null; sid
     return { ok: false, error: GENERIC_ERROR };
   }
   refresh();
-  return { ok: true, message: "Аксҳо нигоҳ дошта шуданд. Онҳоро танҳо шумо мебинед 🔒" };
+  return { ok: true, message: "Аксҳо нигоҳ дошта шуданд. Онҳоро танҳо шумо мебинед" };
 }
 
 export async function deleteProgressPhoto(id: number): Promise<ActionResult> {

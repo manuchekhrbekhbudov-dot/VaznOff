@@ -4,22 +4,24 @@ import { createClient } from "../supabase/server";
 import { createAdminClient } from "../supabase/admin";
 import { ageFromBirthYear, bmi, needsLightProgram, todayISO, type Level } from "../health";
 import {
-  addDays, buildDayPlan, daysBetween, type DayPlan, type LibExercise, type LibSubstitute,
+  addDays, buildDayPlan, daysBetween, mustNotJump, weekKinds, type DayPlan, type LibExercise, type LibSubstitute,
   type Pain, type StoredWeight, type TrainingProfile, type Equipment,
 } from "../training/plan";
-import { checkStage, levelOfferAfter, shouldOfferDeload, weekMarks } from "../training/progress";
+import { healthUnknown, medicalFlags } from "../safety";
+import { checkStage, isStopped, levelOfferAfter, shouldOfferDeload, weekMarks } from "../training/progress";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 export const getLibrary = cache(async () => {
   const supabase = await createClient();
   const [{ data: ex }, { data: subs }] = await Promise.all([
-    supabase.from("exercises")
-      .select("id, slug, name_tj, name_alt, muscle_group, category, equipment, level, size, pattern, is_core_lift, uses_weight, high_impact, stresses, video_url, image_url")
-      .eq("active", true).order("id"),
+    // «*»: то миграция ба база расад, сутунҳои нав набошанд ҳам, сайт кор мекунад
+    supabase.from("exercises").select("*").eq("active", true).order("id"),
     supabase.from("exercise_substitutes").select("exercise_id, substitute_id, pain"),
   ]);
-  return { exercises: (ex ?? []) as LibExercise[], substitutes: (subs ?? []) as LibSubstitute[] };
+  // машқи бе манбаъ (verified = false) ба мизоҷ нишон дода намешавад; RLS ҳам ҳаминро мекунад
+  const exercises = (ex ?? []).filter((e) => e.verified !== false).map((e) => ({ ...e, met: e.met == null ? null : Number(e.met) }));
+  return { exercises: exercises as (LibExercise & { technique: string })[], substitutes: (subs ?? []) as LibSubstitute[] };
 });
 
 /** Ҳамаи маълумоте, ки барои тренировкаи мизоҷ лозим аст */
@@ -38,18 +40,21 @@ export async function loadTrainingState(userId: string, supabase?: Supabase) {
 
   const age = ageFromBirthYear(cp.birth_year);
   const weight = lastWeight ? Number(lastWeight.weight) : Number(cp.start_weight);
+  const nowBmi = bmi(weight, Number(cp.height_cm));
   const light = needsLightProgram({
-    age, bmi: bmi(weight, Number(cp.height_cm)),
-    heart: cp.health_heart, bp: cp.health_bp, diabetes: cp.health_diabetes, joint: cp.health_joint,
+    age, bmi: nowBmi, heart: cp.health_heart, bp: cp.health_bp, diabetes: cp.health_diabetes, joint: cp.health_joint,
   });
+  const pain = cp.pain_areas as Pain[];
   const profile: TrainingProfile = {
     age, level: cp.level as Level, stage: cp.stage, location: cp.train_location,
-    home_equipment: cp.home_equipment as Equipment[], pain_areas: cp.pain_areas as Pain[], light,
+    home_equipment: cp.home_equipment as Equipment[], pain_areas: pain, light,
+    no_jump: mustNotJump({ bmi: nowBmi, pain_areas: pain, light }), weight_kg: weight,
     training_days: cp.training_days,
   };
 
   const list = workouts ?? [];
   const doneDates = list.filter((w) => w.status === "done").map((w) => w.workout_date);
+  const stoppedDates = list.filter((w) => w.status !== "done" && isStopped(w.plan)).map((w) => w.workout_date);
   const lastDone = list.find((w) => w.status === "done");
   const startDate = cp.created_at.slice(0, 10);
   const todayRow = list.find((w) => w.workout_date === today) ?? null;
@@ -63,9 +68,12 @@ export async function loadTrainingState(userId: string, supabase?: Supabase) {
 
   return {
     cp, profile, today, startDate, doneDates, todayRow, weightMap, deload, stageWeek, weightTestActive,
+    /** бо ин ҳолатҳо нақшаи машқ дода намешавад: «Аввал ба духтур» */
+    medical: medicalFlags(cp),
+    askHealth: healthUnknown(cp),
     lastFatigueHigh: lastDone?.fatigue === "high",
     stageCheck: checkStage({ stage: cp.stage, stageStartedOn: cp.stage_started_on, today, days: cp.training_days, doneDates }),
-    week: weekMarks({ today, days: cp.training_days, doneDates, startDate }),
+    week: weekMarks({ today, days: cp.training_days, doneDates, stoppedDates, startDate, kinds: weekKinds(cp.training_days, cp.stage) }),
     deloadOffer: shouldOfferDeload({
       today, lastActivity: lastDone?.workout_date ?? startDate, deloadUntil: cp.deload_until, offeredOn: cp.deload_offered_on,
     }),

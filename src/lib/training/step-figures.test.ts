@@ -1,14 +1,13 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIGURES } from "../exercise-figure/poses";
+import { COOLDOWN_STEPS, warmupSteps } from "./plan";
 import { STEP_HOW, stepFigure } from "./step-figures";
 
-// Матнҳои қадамҳо аз худи plan.ts гирифта мешаванд, то қадами нав бе одамча намонад
-const src = readFileSync(new URL("./plan.ts", import.meta.url), "utf8");
-const block = (name: string) => src.slice(src.indexOf(name), src.indexOf("];", src.indexOf(name)));
-const steps = [block("function warmupSteps"), block("const COOLDOWN_STEPS")]
-  .flatMap((b) => [...b.matchAll(/"([^"\n]{8,})"/g)].map((m) => m[1]))
-  .filter((t) => /[А-Яа-яӣӯқғҳҷ]/.test(t)); // танҳо матни тоҷикӣ (на номи майдонҳо)
+/** Ҳамаи қадамҳо: муқаррарӣ ва кӯтоҳ, бо дарди зону ва бе он */
+const steps = [...new Set([
+  ...[false, true].flatMap((short) => [warmupSteps({ pain_areas: [] }, short), warmupSteps({ pain_areas: ["knee"] }, short)].flat()),
+  ...COOLDOWN_STEPS,
+])];
 
 describe("одамчаҳои гармкунӣ ва кашиш", () => {
   it("ҳар қадам одамча дорад", () => {

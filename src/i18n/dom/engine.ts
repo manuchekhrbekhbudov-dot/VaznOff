@@ -37,7 +37,7 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
       re += "(.+?)";
       order.push(Number(p));
       // Ҷойи ном (номи одам, машқ, хӯрок): «Тренер: {0}», «{0}-ро …», «барои {0}», «{0} (…)»
-      names.push(/(: |«|барои |Акси )$/.test(parts[i - 1]) || /^(-ро|»| \()/.test(parts[i + 1] ?? ""));
+      names.push(/(: |«|барои |Акси )$/.test(parts[i - 1]) || /^(-ро|»| \(|, соати )/.test(parts[i + 1] ?? ""));
     });
     patterns.push({ re: new RegExp(`${re}$`, "s"), order, names, dst, weight: parts.filter((_, i) => i % 2 === 0).join("").replace(/\s/g, "").length });
   }
@@ -54,7 +54,7 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
     const first = s.charAt(0);
     if (first !== first.toUpperCase()) {
       const up = exact.get(first.toUpperCase() + s.slice(1));
-      if (up !== undefined) return up.charAt(0).toLowerCase() + up.slice(1);
+      if (up !== undefined) return /^[A-Z]\w+day$/.test(up) ? up : up.charAt(0).toLowerCase() + up.slice(1); // Monday ҳамеша калон
     }
     if (depth > 2) return null;
     // Порсия («1¾ коса (263 г)») пеш аз қолибҳо: қолиби умумии «{0}{1} ({2} г)» рақамро аз воҳид ҷудо мекард
@@ -81,6 +81,13 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
       monthRe.lastIndex = 0;
       return s.replace(monthRe, (_, d: string, mo: string) => `${d} ${MONTHS[mo][col - 1]}`);
     }
+    // «Ҷм 25»; «душанбе, чоршанбе, ҷумъа»: ҳар қисм алоҳида, агар ҳамааш дар луғат бошад
+    const day = /^(\S+) (\d{1,2})$/.exec(s);
+    if (day && exact.has(day[1])) return `${exact.get(day[1])} ${day[2]}`;
+    if (s.includes(", ")) {
+      const list = s.split(", ").map((x) => core(x, 3));
+      if (list.every((x) => x !== null)) return list.join(", ");
+    }
     return null;
   };
 
@@ -91,7 +98,8 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
     if (ctx === "city" && CITY[n]) out = CITY[n][col - 1];
     else out = core(n, 0);
     if (out === null || out === n) return null;
-    const lead = /^\s/.test(text) ? " " : "";
+    // Аломат баъди пайванд фосила намехоҳад: «админ нависед.» → «админу.»
+    const lead = /^\s/.test(text) && !/^[.,;:!?]/.test(out) ? " " : "";
     const trail = /\s$/.test(text) ? " " : "";
     return lead + out + trail;
   };

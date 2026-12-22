@@ -46,3 +46,10 @@ export function todayDushanbe() {
 /** loading.tsx аввал skeleton нишон медиҳад — то пайдо шудани мундариҷа интизор мешавем */
 export const settled = (p: Page) =>
   p.waitForFunction(() => !document.querySelector("main .skeleton"), undefined, { timeout: 15000 }).catch(() => {});
+
+/** Қисми пӯшидаи саҳифаро (details) мекушояд */
+export async function unfold(p: Page, id: string) {
+  const d = p.locator(`#${id}`);
+  await d.waitFor({ state: "attached", timeout: 15000 });
+  if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator("summary").first().click();
+}

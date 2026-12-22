@@ -23,6 +23,8 @@ export type ActionResult =
   | { ok: false; error: string; fields?: Record<string, string> };
 
 const GENERIC_ERROR = "Хатогӣ рух дод. Каме баъд боз кӯшиш кунед.";
+/** PostgREST: чунин сутун дар база нест */
+const UNKNOWN_COLUMN = "PGRST204";
 
 /** Зали навро месозад (тасдиқнашуда) ё зали ҳамноми мавҷударо бармегардонад */
 async function resolveGym(
@@ -81,7 +83,7 @@ export async function signupClient(input: ClientSignupInput, meta?: SignupMeta):
       ? await resolveGym(admin, place.city_id, place.gym_id, place.new_gym_name, uid)
       : null;
     const level = schedule.level;
-    const { error: cpErr } = await admin.from("client_profiles").insert({
+    const profile = {
       user_id: uid,
       birth_year: currentYear() - body.age,
       height_cm: body.height_cm,
@@ -101,7 +103,11 @@ export async function signupClient(input: ClientSignupInput, meta?: SignupMeta):
       health_joint: health.health_joint,
       pain_areas: health.health_joint ? health.pain_areas : [],
       health_notes: health.health_notes || null,
-    });
+    };
+    let { error: cpErr } = await admin.from("client_profiles")
+      .insert({ ...profile, health_kidney: health.health_kidney, health_surgery: health.health_surgery });
+    // то миграция ба база расад, ин ду сутун нест: сабт мекунем, ва «Имрӯз» саволро дубора медиҳад
+    if (cpErr?.code === UNKNOWN_COLUMN) ({ error: cpErr } = await admin.from("client_profiles").insert(profile));
     if (cpErr) throw cpErr;
   } catch {
     await admin.auth.admin.deleteUser(uid);

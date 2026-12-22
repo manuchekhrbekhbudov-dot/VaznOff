@@ -30,6 +30,7 @@ async function main() {
     await admin.from("client_profiles").update({
       training_days: days, stage: 2, stage_started_on: today, level: "beginner",
       train_location: "home", home_equipment: ["dumbbell", "band"], pain_areas: [], health_joint: false,
+      health_kidney: false, health_surgery: false,
       weight_test_started_on: null, deload_until: null, deload_offered_on: null, level_offer: null,
     }).eq("user_id", clientId);
 
@@ -41,69 +42,72 @@ async function main() {
     await shot(p, "stage2-01-home");
 
     // Пешнамоиш
-    await p.getByRole("link", { name: "Аввал нақшаро дидан" }).click();
+    await p.getByRole("link", { name: /Нақшаро дидан/ }).click();
     await p.waitForURL(`${BASE}/workout`);
     await settled(p);
-    for (const t of ["Гармкунӣ", "Машқҳо", "Кардиои сабук", "Кашиш"]) {
+    for (const t of ["Гармкунӣ", "Машқҳо", "Кардио", "Кашиш"]) {
       check(await p.getByText(new RegExp(`^${t} · `)).first().isVisible(), `Қисм: ${t}`);
     }
+    const rows = await p.locator("ol li ul li").count();
+    check((await p.getByText(/3 × 10–12, гантел \d+ кг/).count()) > 0, "Нақша: сет × такрор ва вазни гантел");
     await p.getByRole("button", { name: "Оғоз кардан" }).click();
     await p.locator("[data-exercise]").first().waitFor();
-    const cards = await p.locator("[data-exercise]").count();
-    check((await p.getByRole("img", { name: /^Намунаи машқ: / }).count()) === cards, "Ҳар машқ расми намуна дорад");
+    check((await p.locator("[data-exercise]").count()) === rows, `Ҳамаи ${rows} машқи нақша дар тренировка ҳастанд`);
     await shot(p, "stage2-02-workout");
 
-    // Машқи аввал: Goblet squat бо гантел
-    const first = p.locator("[data-exercise]").first();
-    const line = await first.locator("p.text-sm").first().textContent();
-    check(/3 × 10–12 — гантел \d+ кг — истироҳат 60–90 сония/.test(line ?? ""), `Сатри машқ: «${line}»`);
-    check(await first.getByText(/Тавсия барои шумо: \d+–\d+ кг/).isVisible(), "Диапазони тавсияшуда дар паҳлӯ");
-    const slug = await first.getAttribute("data-exercise");
+    // Гармкунӣ: ҳамаи ҳаракатҳоро мегузаронем
+    for (let i = 0; i < 20 && !(await p.locator("article[data-open][data-exercise]").count()); i++) {
+      await p.getByRole("button", { name: /^(Гузаштан|Ба машқҳо)$/ }).first().click();
+      await p.waitForTimeout(150);
+    }
+    const card = p.locator("article[data-open][data-exercise]");
+    await card.waitFor();
+    check(await card.getByRole("img", { name: /^Намунаи машқ: / }).isVisible(), "Машқ одамчаи намуна дорад");
+    check(await card.getByText(/Тавсия барои шумо: \d+–\d+ кг/).isVisible(), "Диапазони тавсияшуда дар паҳлӯ");
+    const slug = await card.getAttribute("data-exercise");
     const { data: ex } = await admin.from("exercises").select("id").eq("slug", slug!).single();
 
     // Вазни хеле вазнин → огоҳӣ ва «Не»
-    await first.getByLabel(/Вазн барои/).fill("40");
-    await first.getByLabel(/Вазн барои/).blur();
-    check(await first.getByText("Ин вазн барои шумо вазнин аст, хатари ҷароҳат ҳаст. Боварӣ доред?").isVisible(), "Огоҳии +20% аз диапазон");
-    await first.getByRole("button", { name: "Не", exact: true }).click();
+    await card.getByLabel(/Вазн барои/).fill("40");
+    await card.getByLabel(/Вазн барои/).blur();
+    check(await card.getByText("Ин вазн барои шумо вазнин аст, хатари ҷароҳат ҳаст. Боварӣ доред?").isVisible(), "Огоҳии +20% аз диапазон");
+    await card.getByRole("button", { name: "Не", exact: true }).click();
+    const startW = Number((await card.getByLabel(/Вазн барои/).inputValue()).replace(",", "."));
 
-    // Таймери истироҳат
-    await first.getByRole("button", { name: "Истироҳат" }).click();
+    // Давр → истироҳат (таймер худ сар мешавад) → давр
+    await card.getByRole("button", { name: "Давраи 1 тамом" }).click();
     await p.waitForTimeout(2200);
-    const t = (await first.locator(".font-mono").textContent()) ?? "";
-    check(/^1:1[0-3]$/.test(t), `Таймери истироҳат кор мекунад (${t})`);
+    const t = (await card.getByRole("timer").getAttribute("aria-label")) ?? "";
+    check(/1:1[0-3]$/.test(t), `Таймери истироҳат кор мекунад (${t})`);
+    await shot(p, "stage2-02b-rest");
+    await card.getByRole("button", { name: "Гузаштан" }).click();
+    await card.getByRole("button", { name: "Давраи 2 тамом" }).click();
+    await card.getByRole("button", { name: "Гузаштан" }).click();
+    await card.getByRole("button", { name: "Давраи охирин тамом" }).click();
 
-    // «Иҷро кардам» → «Осон» → вазн +2
-    const startW = Number((await first.getByLabel(/Вазн барои/).inputValue()));
-    await first.getByRole("button", { name: "Иҷро кардам" }).click();
-    await first.getByRole("button", { name: "Осон" }).click();
-    await p.getByText(/Дафъаи навбатӣ: \d+ кг/).waitFor();
+    // «Осон» → вазн +2
+    await card.getByRole("button", { name: "Осон" }).click();
+    await p.locator(`[data-exercise="${slug}"]`).getByText(/Иҷро шуд/).waitFor();
     const { data: w } = await admin.from("exercise_weights").select("weight_kg").eq("client_id", clientId).eq("exercise_id", ex!.id).single();
     check(Number(w?.weight_kg) === startW + 2, `«Осон» → вазн ${startW} → ${w?.weight_kg} кг (+2, машқи калон)`);
 
     // Машқи дуюм → «Душвор»
-    const second = p.locator("[data-exercise]").nth(1);
-    await second.getByRole("button", { name: "Иҷро кардам" }).click();
-    await second.getByRole("button", { name: "Душвор" }).click();
-    await p.waitForTimeout(800);
+    await card.getByRole("button", { name: "Иҷро кардам" }).click();
+    await card.getByRole("button", { name: "Душвор" }).click();
+    await p.getByText(/Иҷро шуд: 2 аз/).waitFor();
 
-    // Иваз кардани машқи сеюм
-    const third = p.locator("[data-exercise]").nth(2);
-    const oldName = await third.locator("p.font-bold").textContent();
-    const swap = third.getByRole("button", { name: /Иваз кардан/ });
-    if (await swap.count()) {
-      await swap.click();
-      await third.locator("div.mt-1 button").first().click();
-      await p.getByText(/Иваз шуд:/).waitFor();
-      await p.locator("[data-exercise]").nth(2).getByText(/Ба ҷои «/).waitFor();
-      const newName = await p.locator("[data-exercise]").nth(2).locator("p.font-bold").textContent();
-      check(newName !== oldName, `Машқ иваз шуд: ${oldName} → ${newName}`);
-    }
+    // Машқи сеюмро иваз мекунем (аввалин машқе, ки ивазкунанда дорад)
+    const oldName = await card.locator("h3").textContent();
+    await card.getByRole("button", { name: "Иваз кардан" }).click();
+    await card.locator("[data-sub]").first().click();
+    await card.getByText(/Ба ҷои «/).waitFor();
+    const newName = await card.locator("h3").textContent();
+    check(newName !== oldName, `Машқ иваз шуд: ${oldName} → ${newName}`);
 
     // Кардио — бе савол
-    const cardio = p.locator("[data-exercise]").last();
-    await cardio.getByRole("button", { name: "Иҷро кардам" }).click();
-    await p.waitForTimeout(800);
+    await p.getByRole("button", { name: /^Кушодан: / }).last().click();
+    await card.getByRole("button", { name: /Иҷро кардам/ }).first().click();
+    await p.getByText(/Иҷро шуд: 3 аз/).waitFor({ timeout: 8000 }).catch(() => {});
     check(await p.getByText(/Иҷро шуд: 3 аз/).isVisible(), "Ҳисоби иҷро: 3 машқ");
 
     // Тамом → «Хеле»
@@ -112,8 +116,8 @@ async function main() {
     await p.getByRole("button", { name: "Нигоҳ доштан" }).click();
     await p.waitForURL(/\/home\?finished=1/);
     await settled(p);
-    check(await p.getByText(/Тренировкаи навбатӣ 20% кӯтоҳтар/).isVisible(), "«Хеле хаста» → тренировкаи навбатӣ 20% кӯтоҳтар");
-    check(await p.getByText("Тренировкаи имрӯз иҷро шуд ✅").isVisible(), "/home: имрӯз иҷро шуд");
+    check(await p.getByText(/[Тт]ренировкаи навбатӣ 20% кӯтоҳтар/).first().isVisible(), "«Хеле хаста» → тренировкаи навбатӣ 20% кӯтоҳтар");
+    check(await p.getByText("Тренировкаи имрӯз иҷро шуд").isVisible(), "/home: имрӯз иҷро шуд");
     const { data: done } = await admin.from("workouts").select("status, fatigue").eq("client_id", clientId).eq("workout_date", today).single();
     check(done?.status === "done" && done?.fatigue === "high", "Дар база: done, fatigue=high");
     await shot(p, "stage2-03-home-done");
@@ -123,7 +127,7 @@ async function main() {
     await settled(p);
     check(await p.getByText("Вазнҳои шумо").isVisible(), "Саҳифаи машқ: таърихи вазнҳо");
     check(await p.getByRole("img", { name: /^Намунаи машқ: / }).isVisible(), "Саҳифаи машқ: расми намунаи ҳаракат");
-    check(await p.getByText("Видео ҳоло нест — админ илова мекунад").isVisible(), "Видео холӣ — админ пур мекунад");
+    check(await p.getByText(/Видео ҳоло нест — админ илова мекунад/).isVisible(), "Видео холӣ — админ пур мекунад");
     await shot(p, "stage2-04-exercise");
     await p.goto(`${BASE}/exercises?g=legs`);
     await settled(p);
@@ -145,7 +149,7 @@ async function main() {
     await admin.from("workouts").delete().eq("client_id", clientId).eq("workout_date", today);
     await p.goto(`${BASE}/workout`);
     await settled(p);
-    check(await p.getByText("Имрӯз истироҳат — 30 дақиқа пиёдагардӣ тавсия мешавад").isVisible(), "Рӯзи истироҳат: пиёдагардӣ");
+    check(await p.getByRole("heading", { name: "Имрӯз истироҳат" }).isVisible() || await p.getByText(/роҳгардии тез|Пиёдагардии тез|Велосипедронӣ/).first().isVisible(), "Рӯзи дигар: истироҳати фаъол ё кардио");
 
     // Ҳафтаи сабук пас аз 2 ҳафта
     await admin.from("client_profiles").update({ created_at: new Date(Date.now() - 20 * 86400000).toISOString() }).eq("user_id", clientId);
@@ -154,7 +158,7 @@ async function main() {
     await settled(p);
     check(await p.getByText("Хуш омадед! Аз ҳафтаи сабук оғоз кунем?").isVisible(), "Пас аз 2 ҳафта: пешниҳоди ҳафтаи сабук");
     await p.getByRole("button", { name: "Ҳа, ҳафтаи сабук" }).click();
-    await p.getByText(/Ҳафтаи сабук то .*20% камтар/).waitFor();
+    await p.getByText("Хуш омадед! Аз ҳафтаи сабук оғоз кунем?").waitFor({ state: "detached", timeout: 10000 });
     const { data: dl } = await admin.from("client_profiles").select("deload_until").eq("user_id", clientId).single();
     check(!!dl?.deload_until, "deload_until гузошта шуд");
     await logout(p);

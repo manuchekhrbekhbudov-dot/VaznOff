@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   coachAdvance, coachIdle, coachPause, coachResume, coachSeconds, countdownIdle, countdownLeftMs, countdownPause,
-  countdownResume, countdownStart, isCoachState, isCountdown, type CoachState,
+  countdownResume, countdownStart, intervalSegments, isCoachState, isCountdown, isRunState, mmss, runIdle, runMs, runPause, runResume, runSkip,
+  segmentAt, segmentBeeps, workRest, type CoachState,
 } from "./clock";
 
 const T0 = 1_800_000_000_000;
@@ -68,5 +69,50 @@ describe("ёрдамчии машқ аз рӯи соат", () => {
     expect(isCoachState(work(2, T0))).toBe(true);
     expect(isCoachState({ ...work(2, T0), set: 5 })).toBe(false);
     expect(isCoachState({ ...work(2, T0), phase: "x" })).toBe(false);
+  });
+});
+
+describe("давра ва HIIT: як соат барои ҳамаи порчаҳо", () => {
+  // 3 машқ × 2 давр, 40 с кор / 20 с истироҳат, байни даврҳо 90 с
+  const segs = intervalSegments(3, 2, 40, 20, 90);
+  const total = segs.reduce((s, x) => s + x.ms, 0);
+  it("тартиби порчаҳо", () => {
+    expect(segs.map((s) => `${s.round}.${s.item}${s.phase[0]}${s.ms / 1000}`)).toEqual([
+      "1.0w40", "1.0r20", "1.1w40", "1.1r20", "1.2w40", "1.2r90", "2.0w40", "2.0r20", "2.1w40", "2.1r20", "2.2w40",
+    ]);
+  });
+  it("экран 3 дақиқа хомӯш буд: машқи дуруст ва вақти дуруст", () => {
+    const run = runResume(runIdle, T0);
+    expect(segmentAt(segs, runMs(run, T0 + 65_000))).toEqual({ index: 2, leftMs: 35_000 });
+    expect(segmentAt(segs, runMs(run, T0 + 245_000))).toEqual({ index: 5, leftMs: 5_000 }); // 160…250 с: истироҳати байни даврҳо
+    expect(segmentAt(segs, runMs(run, T0 + total))).toBeNull();
+  });
+  it("ист, давом ва гузаштан", () => {
+    let run = runPause(runResume(runIdle, T0), T0 + 10_000);
+    expect(runMs(run, T0 + 999_000)).toBe(10_000);
+    run = runResume(run, T0 + 1_000_000);
+    run = runSkip(segs, run, T0 + 1_005_000);          // 15 с аз 40 гузашт → порчаи навбатӣ
+    expect(segmentAt(segs, runMs(run, T0 + 1_005_000))).toEqual({ index: 1, leftMs: 20_000 });
+  });
+  it("«40 с кор / 20 с истироҳат» аз матни нақша", () => {
+    expect(workRest("40 с кор / 20 с истироҳат")).toEqual({ work: 40, rest: 20 });
+    expect(workRest("10–12")).toBeNull();
+    expect([mmss(75), mmss(5), mmss(600)]).toEqual(["1:15", "0:05", "10:00"]);
+  });
+  it("маълумоти вайрон қабул намешавад", () => {
+    expect(isRunState({ base: 0, at: null }, total)).toBe(true);
+    expect(isRunState({ base: total + 1, at: null }, total)).toBe(false);
+    expect(isRunState({ base: -1, at: null }, total)).toBe(false);
+    expect(isRunState("x", total)).toBe(false);
+  });
+});
+
+describe("садоҳои таймер", () => {
+  it("дар охири ҳар порча як садо, баъди истироҳат ва дар анҷом «оғоз»", () => {
+    // 2 машқ × 2 давр, 40 с кор, 20 с истироҳат
+    const beeps = segmentBeeps(intervalSegments(2, 2, 40, 20));
+    expect(beeps.map((b) => b.ms / 1000)).toEqual([40, 60, 100, 120, 160, 180, 220]);
+    expect(beeps.map((b) => b.go)).toEqual([false, true, false, true, false, true, true]);
+    expect(segmentBeeps([])).toEqual([]);
   });
 });

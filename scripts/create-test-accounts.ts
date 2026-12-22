@@ -79,6 +79,8 @@ async function main() {
     training_days: [1, 3, 5],
     training_time: "18:00",
     weigh_day: 1,
+    health_kidney: false,
+    health_surgery: false,
   });
   if (cpErr) throw cpErr;
 

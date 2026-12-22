@@ -1,89 +1,149 @@
-"use client";
-
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { LogoMark } from "@/components/Logo";
+import { DishArt } from "@/components/DishArt";
+import { ExerciseThumb } from "@/components/ExerciseThumb";
+import { HeroStage } from "@/components/HeroStage";
 import { QueryNotice } from "@/components/QueryNotice";
-import { ExerciseFigure } from "@/components/ExerciseFigure";
+import { WeightChart } from "@/components/WeightChart";
 import { buttonClass } from "@/components/ui";
-import { IconArrowRight, IconCheck } from "@/components/icons";
-import { useT } from "@/i18n/client";
+import { IconBook, IconChat, IconDoctor, IconLock, IconScale, IconTelegram } from "@/components/icons";
+import { KCAL_FLOOR } from "@/lib/energy";
+import { stageSvg } from "@/lib/exercise-figure/stage";
+import { dec } from "@/lib/format";
+import { LANDING_SAMPLE as S, LANDING_STAGE, SAMPLE_MAN as M } from "@/lib/landing-sample";
 
-const features = [
-  { key: "f1", icon: <path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11" /> },
-  { key: "f2", icon: <><path d="M4 13h16a8 8 0 0 1-16 0Z" /><path d="M9 9c0-2 2-2 2-4M14 9c0-2 2-2 2-4" /></> },
-  { key: "f3", icon: <><path d="M4 5v14h16" /><path d="m7 9 4 4 3-3 5 5" /></> },
-  { key: "f4", icon: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c1.2-3.2 3.6-5 6.5-5s5.3 1.8 6.5 5" /><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 15.3c1.6.8 2.8 2.4 3.5 4.7" /></> },
-  { key: "f5", icon: <path d="M21 4 3 11l6 2.5M21 4l-4 16-8-6.5M21 4 9 13.5V19l3-3" /> },
+export const metadata: Metadata = { title: { absolute: "VaznOff: вазнро бо машқ ва хӯроки оддӣ кам кунед" } };
+
+const MEAL = { breakfast: "Наҳорӣ", lunch: "Нисфирӯзӣ", dinner: "Шом" } as const;
+const lost = Math.round((S.weights[0].kg - S.weights[S.weights.length - 1].kg) * 10) / 10;
+
+const STEPS = [
+  { title: "Сабти ном", text: "Қад, вазн, мақсад, саломатӣ ва рӯзҳои машқ. Тахминан 3 дақиқа." },
+  { title: "Нақшаи худи шумо", text: "Барнома машқ, вазни гантел ва калорияи рӯзро барои бадани шумо ҳисоб мекунад." },
+  { title: "Ҳафтае як бор вазн", text: "Рақамро менависед, ва нақша худаш мувофиқи вазни нав иваз мешавад." },
 ];
-const steps = ["s1", "s2", "s3"];
 
-// Статикӣ: корбари воридшуда дар proxy ба /app фиристода мешавад
+const TRUST = [
+  { icon: IconScale, title: "Вазн ором кам мешавад", text: `Тахминан ${dec(S.weekly, 2)} кг дар ҳафта. Калорияи рӯз ҳеҷ гоҳ аз ${KCAL_FLOOR} ккал кам намешавад.` },
+  { icon: IconDoctor, title: "Аввал саломатӣ", text: "То 18-сола, бемории дил, фишори баланд, диабет, бемории гурда ё ҷарроҳии нав: аввал ба духтур, баъд нақша." },
+  { icon: IconLock, title: "Маълумоти шумо пинҳон аст", text: "Рақами телефонро танҳо тренери шумо ва админ мебинанд. Аксҳои «пеш ва баъд»-ро танҳо худи шумо." },
+  { icon: IconBook, title: "Ҳар рақам манбаъ дорад", text: "Хӯрок аз базаи USDA, машқ аз Compendium 2024, меъёрҳо аз WHO ва CDC.", href: "/sources", link: "Ҳамаи манбаъҳо" },
+];
+
+// Статикӣ: корбари воридшуда дар proxy ба /app фиристода мешавад. Рақамҳои намуна: src/lib/landing-sample.ts
 export default function Home() {
-  const t = useT();
+  const w = S.workout, more = w.moves.length - 3;
   return (
-    <div className="space-y-6">
+    <div data-wide className="space-y-14 md:space-y-20">
       <Suspense fallback={null}>
-        <QueryNotice messages={{ deleted: t("landing.deleted") }} />
+        <QueryNotice messages={{ deleted: "Аккаунт ва ҳамаи маълумоти шумо нест карда шуд." }} />
       </Suspense>
 
-      <section className="hero-brand rise-in p-6 sm:p-8">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-[14px] ring-2 ring-white/40"><LogoMark size={36} /></span>
-          <span className="chip-on-brand"><IconCheck size={14} /> {t("landing.free")}</span>
-          <span className="chip-on-brand"><IconCheck size={14} /> {t("landing.tajik")}</span>
+      <section className="land-hero">
+        <div className="land-text">
+          <h1 className="land-title">Вазнро бо машқ ва хӯроки оддӣ кам кунед</h1>
+          <p className="mt-2 text-[15px] text-fg-muted min-[380px]:text-base md:mt-4 lg:text-lg">Барои мардони Тоҷикистон, дар зал ё хона</p>
         </div>
-        <div className="mt-2 grid items-center gap-2 sm:grid-cols-[1fr_15rem]">
-          <div>
-            <h1 className="mt-3 text-[1.85rem] font-black leading-[1.12] tracking-tight sm:text-4xl">
-              {t("landing.title")}
-            </h1>
-            <p className="muted-on-brand mt-3 text-[15px] leading-relaxed">
-              {t("landing.lead")}
-            </p>
-          </div>
-          <ExerciseFigure slug="squat_bw" tone="onBrand" label={t("landing.figureLabel")}
-            className="mx-auto h-32 w-48 sm:h-44 sm:w-60" />
-        </div>
-        <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
-          <Link href="/signup" prefetch className={buttonClass("white", "btn-pulse", { shine: true })}>
-            {t("landing.cta")} <IconArrowRight size={20} />
-          </Link>
-          <Link href="/login" prefetch className={buttonClass("glass")}>{t("landing.haveAccount")}</Link>
+        <HeroStage first={stageSvg(LANDING_STAGE[0].slug)} still={stageSvg(LANDING_STAGE[0].slug, true)} start={M.startKg} goal={M.goalKg}
+          note={`Намуна: ${dec(S.weekly, 2)} кг дар ҳафта, тахминан ${S.weeks} ҳафта`} />
+        <div className="land-cta">
+          <Link href="/signup" prefetch className={buttonClass("primary")}>Сабти ном — ройгон</Link>
+          <p className="mt-1 text-center text-sm text-fg-muted">Аккаунт доред? <Link href="/login" prefetch className="tap link">Ворид шудан</Link></p>
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 stagger">
-        {features.map((f) => (
-          <div key={f.key} className="card flex gap-4 p-4 transition duration-300 ease-premium hover:-translate-y-0.5">
-            <span className="icon-tile">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{f.icon}</svg>
-            </span>
-            <div>
-              <h2 className="font-bold">{t(`landing.${f.key}t`)}</h2>
-              <p className="text-sm text-fg-muted">{t(`landing.${f.key}`)}</p>
-            </div>
-          </div>
-        ))}
+      <section aria-labelledby="day-h" className="space-y-5">
+        <header className="max-w-xl">
+          <h2 id="day-h" className="page-title">Як рӯзи шумо дар VaznOff</h2>
+          <p className="mt-2 text-fg-muted">Намуна барои марди {M.age}-сола: {M.heightCm} см, {M.startKg} кг, машқ дар хона бо гантел.</p>
+        </header>
+        <div className="grid gap-4 md:grid-cols-12 md:gap-5">
+          <article className="card flex flex-col p-4 md:col-span-7 md:row-span-2 md:p-6">
+            <h3 className="sec-title">Машқи имрӯз</h3>
+            <p className="mt-0.5 text-sm text-fg-muted">{w.title}, {w.minutes} дақиқа, <b className="font-semibold text-energy-ink">≈ {w.kcal} ккал</b></p>
+            <ul className="mt-2 grid flex-1 divide-y divide-line">
+              {w.moves.slice(0, 3).map((m) => (
+                <li key={m.slug} className="flex items-center gap-4 py-3">
+                  <ExerciseThumb slug={m.slug} className="md:!h-[92px] md:!w-[116px]" />
+                  <p className="min-w-0"><b className="block font-semibold leading-tight">{m.name}</b><span className="text-sm text-fg-muted">{m.sets} × {m.reps}{m.kg ? `, гантел ${dec(m.kg)} кг` : ""}</span></p>
+                </li>
+              ))}
+            </ul>
+            <p className="border-t border-line pt-3 text-sm text-fg-muted">Баъд боз {more} машқ ва {w.cardio.reps} пиёдагардии тез. Барои ҳар машқ: техника, хатои маъмул, таймер ва варианти осон.</p>
+          </article>
+
+          <article className="land-food p-4 md:order-last md:col-span-12 md:p-8">
+            <h3 className="sec-title">Хӯроки имрӯз</h3>
+            <p className="mt-0.5 text-sm text-fg-muted">Аз бозори худамон, то 30 дақиқа, бо грамм ва қадамҳои пухтан.</p>
+            <ul className="mt-4 grid grid-cols-[1fr_1.3fr_1fr] gap-x-3 md:gap-x-8">
+              {S.dishes.map((d) => (
+                <li key={d.meal} className="row-span-2 grid grid-rows-subgrid">
+                  <DishArt slug={d.slug} name={d.name} className="aspect-square w-full self-end" />
+                  <p className="pt-2">
+                    <span className="block text-xs font-medium text-fg-muted md:text-sm">{MEAL[d.meal]}</span>
+                    <b className="block text-[13px] font-semibold leading-tight md:text-base">{d.name}</b>
+                    <span className="mt-1 block text-xs text-fg-muted md:text-sm">{d.grams} г<br className="md:hidden" /><span className="hidden md:inline">, </span><b className="font-semibold text-energy-ink">{d.kcal} ккал</b></span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm text-fg-muted">Маъқул нашуд? «Иваз кардан» 3 хӯроки дигарро бо ҳамон калория нишон медиҳад.</p>
+          </article>
+
+          <article className="card p-4 md:col-span-5">
+            <h3 className="sec-title">Вазн ҳар ҳафта</h3>
+            <p className="mb-2 mt-0.5 text-sm text-fg-muted">Намуна: {dec(lost)} кг дар 9 ҳафта, ҳисоби формула.</p>
+            <WeightChart points={S.weights} goal={M.goalKg} />
+          </article>
+
+          <article className="space-y-3 px-1 py-2 md:col-span-5 md:py-0">
+            <h3 className="sec-title">Тренер ва ёдраскунӣ</h3>
+            <p className="land-msg"><IconChat size={22} /><span><b>Тренер</b>Сабзавот илова кунед</span></p>
+            <p className="land-msg is-out"><IconTelegram size={22} /><span><b>Telegram</b>Тренировка баъд аз 30 дақиқа</span></p>
+            <p className="text-sm text-fg-muted">Бо тренер ё мустақил, худатон интихоб мекунед.</p>
+          </article>
+        </div>
       </section>
 
-      <section className="card p-5">
-        <h2 className="text-lg font-extrabold">{t("landing.how")}</h2>
-        <ol className="mt-4 space-y-4">
-          {steps.map((s, i) => (
-            <li key={s} className="relative flex gap-4">
-              {i < steps.length - 1 && <span aria-hidden="true" className="absolute left-[19px] top-11 h-[calc(100%-1.5rem)] w-0.5 rounded-full bg-brand-line" />}
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-base font-black text-brand-ink ring-1 ring-brand-line">{i + 1}</span>
-              <div className="pt-1">
-                <p className="font-bold">{t(`landing.${s}t`)}</p>
-                <p className="text-sm text-fg-muted">{t(`landing.${s}`)}</p>
-              </div>
+      <section aria-labelledby="how-h" className="space-y-6">
+        <h2 id="how-h" className="page-title">Чӣ тавр оғоз мешавад</h2>
+        <ol className="land-steps">
+          {STEPS.map((s, i) => (
+            <li key={s.title}>
+              <b className="num" aria-hidden="true">{i + 1}</b>
+              <h3 className="font-bold">{s.title}</h3>
+              <p className="mt-1 max-w-sm text-fg-muted">{s.text}</p>
             </li>
           ))}
         </ol>
-        <Link href="/signup" prefetch className={buttonClass("primary", "mt-5")}>
-          {t("landing.start")} <IconArrowRight size={20} />
-        </Link>
+      </section>
+
+      <section aria-labelledby="trust-h" className="space-y-5">
+        <h2 id="trust-h" className="page-title">Бе ваъдаи мӯъҷиза</h2>
+        <ul className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+          {TRUST.map((x) => (
+            <li key={x.title} className="flex gap-4">
+              <x.icon size={28} className="mt-0.5 shrink-0 text-brand-ink" />
+              <div>
+                <h3 className="font-bold">{x.title}</h3>
+                <p className="mt-0.5 text-fg-muted">{x.text}</p>
+                {x.href && <Link href={x.href} className="tap link text-sm">{x.link}</Link>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="grid gap-4 border-t border-line pt-8 md:grid-cols-[1fr_21rem] md:items-center">
+        <div>
+          <h2 className="page-title">Имрӯз оғоз кунед</h2>
+          <p className="mt-1 text-fg-muted">Ройгон, бо забони тоҷикӣ, русӣ ва англисӣ.</p>
+        </div>
+        <div>
+          <Link href="/signup" prefetch className={buttonClass("primary", "min-h-14 text-lg")}>Сабти ном — ройгон</Link>
+          <p className="mt-1 text-center text-sm text-fg-muted">Тренер ҳастед? <Link href="/signup/trainer" className="tap link">Гурӯҳи худро кушоед</Link></p>
+        </div>
       </section>
     </div>
   );

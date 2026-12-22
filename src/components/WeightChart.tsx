@@ -1,79 +1,86 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { dec } from "@/lib/format";
+import { weightAxis } from "@/lib/chart";
+import type { WeightPoint } from "@/lib/progress";
+
+const H = 208;
+const PAD = { l: 34, r: 14, t: 30, b: 26 };
+const DAY = 86400000;
+const at = (date: string) => Date.parse(`${date}T00:00:00Z`);
+const short = (date: string) => `${Number(date.slice(8))}.${date.slice(5, 7)}`;
 
 /**
- * Графики вазн: як хат (сабз), хати мақсад (хокистарии штрихдор), нуқтаи охир бо нишона.
- * Ҳангоми ламс/hover санаи наздиктарин ва вазн нишон дода мешавад.
+ * Графики вазн: як хати сабз, нуқтаи охир бо рақам. Мақсад хати канда аст ва танҳо вақте намоён мешавад, ки наздик бошад
+ * (роҳи пурра дар «Хати тарозу» ҳаст). Бо ламс санаи наздиктарин ва вазн нишон дода мешавад.
+ * Паҳнӣ чен карда мешавад, то матн дар телефон ва компютер як хел хонда шавад.
  */
-export function WeightChart({ points, goal }: { points: { date: string; kg: number }[]; goal: number }) {
-  const W = 340, H = 180, padL = 34, padR = 14, padT = 14, padB = 24;
-  const ref = useRef<SVGSVGElement>(null);
+export function WeightChart({ points, goal }: { points: WeightPoint[]; goal: number | null }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(320);
   const [hover, setHover] = useState<number | null>(null);
 
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const g = useMemo(() => {
-    const t = points.map((p) => Date.parse(`${p.date}T00:00:00Z`));
-    const t0 = Math.min(...t), t1 = Math.max(...t, t0 + 86400000 * 6);
-    const ys = [...points.map((p) => p.kg), goal];
-    let y0 = Math.floor(Math.min(...ys) - 1), y1 = Math.ceil(Math.max(...ys) + 1);
-    if (y1 - y0 < 4) { y0 -= 2; y1 += 2; }
-    const x = (ms: number) => padL + ((ms - t0) / (t1 - t0)) * (W - padL - padR);
-    const y = (kg: number) => padT + ((y1 - kg) / (y1 - y0)) * (H - padT - padB);
-    const step = Math.max(1, Math.round((y1 - y0) / 4));
-    const ticks: number[] = [];
-    for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) ticks.push(v);
-    return { xs: t.map(x), ys: points.map((p) => y(p.kg)), y, ticks, gy: y(goal) };
-  }, [points, goal]);
+    const axis = weightAxis(points.map((p) => p.kg), goal);
+    const t0 = at(points[0].date), t1 = Math.max(at(points[points.length - 1].date), t0 + DAY * 6);
+    const x = (date: string) => PAD.l + ((at(date) - t0) / (t1 - t0)) * (W - PAD.l - PAD.r);
+    const y = (kg: number) => PAD.t + ((axis.hi - kg) / (axis.hi - axis.lo)) * (H - PAD.t - PAD.b);
+    return { axis, y, xs: points.map((p) => x(p.date)), ys: points.map((p) => y(p.kg)) };
+  }, [points, goal, W]);
 
-  if (points.length === 0) return null;
-  const path = g.xs.map((x, i) => `${i ? "L" : "M"}${x.toFixed(1)},${g.ys[i].toFixed(1)}`).join(" ");
-  const area = `${path} L${g.xs[g.xs.length - 1].toFixed(1)},${H - padB} L${g.xs[0].toFixed(1)},${H - padB} Z`;
   const last = points.length - 1;
-  const fmtDate = (d: string) => { const [, m, day] = d.split("-"); return `${Number(day)}.${m}`; };
-
-  const onMove = (clientX: number) => {
-    const box = ref.current?.getBoundingClientRect();
-    if (!box) return;
-    const sx = ((clientX - box.left) / box.width) * W;
-    let best = 0;
-    g.xs.forEach((x, i) => { if (Math.abs(x - sx) < Math.abs(g.xs[best] - sx)) best = i; });
-    setHover(best);
+  const move = (clientX: number) => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r) return;
+    const sx = ((clientX - r.left) / r.width) * W;
+    setHover(g.xs.reduce((best, x, i) => (Math.abs(x - sx) < Math.abs(g.xs[best] - sx) ? i : best), 0));
   };
-  const h = hover ?? null;
+  const dots = points.length <= 16;
+  // рақами охир дар тарафе, ки аз он ҷо хат намеояд: вазн кам шуд — зери нуқта, зиёд шуд — болои он
+  const under = last > 0 && points[last].kg < points[last - 1].kg && g.ys[last] + 24 < H - PAD.b;
 
   return (
-    <div className="relative">
-      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="w-full touch-pan-y select-none" role="img"
-        aria-label={`Графики вазн: аз ${points[0].kg} то ${points[last].kg} кг, мақсад ${goal} кг`}
-        onPointerMove={(e) => onMove(e.clientX)} onPointerDown={(e) => onMove(e.clientX)} onPointerLeave={() => setHover(null)}>
-        <defs>
-          <linearGradient id="wc-area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--brand)" stopOpacity="0.22" />
-            <stop offset="1" stopColor="var(--brand)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {g.ticks.map((v) => (
+    <div ref={box} className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} height={H} className="block w-full touch-pan-y select-none" role="img"
+        aria-label={`Графики вазн: аз ${dec(points[0].kg)} то ${dec(points[last].kg)} кг${goal == null ? "" : `, мақсад ${dec(goal)} кг`}`}
+        onPointerMove={(e) => move(e.clientX)} onPointerDown={(e) => move(e.clientX)} onPointerLeave={() => setHover(null)}>
+        {g.axis.ticks.map((v) => (
           <g key={v}>
-            <line x1={padL} x2={W - padR} y1={g.y(v)} y2={g.y(v)} stroke="var(--line)" strokeWidth="1" />
-            <text x={padL - 6} y={g.y(v) + 3.5} textAnchor="end" fontSize="10" fill="var(--fg-subtle)">{v}</text>
+            <line x1={PAD.l} x2={W - PAD.r} y1={g.y(v)} y2={g.y(v)} stroke="var(--line)" strokeWidth="1" />
+            <text x={PAD.l - 8} y={g.y(v) + 4} textAnchor="end" fontSize="12" fill="var(--fg-subtle)">{v}</text>
           </g>
         ))}
-        <line x1={padL} x2={W - padR} y1={g.gy} y2={g.gy} stroke="var(--fg-subtle)" strokeWidth="1.5" strokeDasharray="5 4" />
-        <text x={W - padR} y={g.gy - 5} textAnchor="end" fontSize="10" fontWeight="700" fill="var(--fg-muted)">мақсад {goal}</text>
-        {points.length > 1 && <path d={area} fill="url(#wc-area)" />}
-        {points.length > 1 && <path d={path} fill="none" stroke="var(--brand)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
-        {g.xs.map((x, i) => (
-          <circle key={i} cx={x} cy={g.ys[i]} r={i === last || i === h ? 5 : 3} fill={i === last ? "var(--brand)" : "var(--surface)"}
-            stroke="var(--brand)" strokeWidth="2" />
+        {g.axis.goal != null && (
+          <>
+            <line x1={PAD.l} x2={W - PAD.r} y1={g.y(g.axis.goal)} y2={g.y(g.axis.goal)} stroke="var(--fg-subtle)" strokeWidth="1.5" strokeDasharray="5 4" />
+            <text x={PAD.l + 4} y={g.y(g.axis.goal) - 6} fontSize="12" fontWeight="600" fill="var(--fg-muted)">мақсад {dec(g.axis.goal)}</text>
+          </>
+        )}
+        <path d={g.xs.map((x, i) => `${i ? "L" : "M"}${x.toFixed(1)},${g.ys[i].toFixed(1)}`).join(" ")} fill="none"
+          stroke="var(--brand)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+        {hover != null && <line x1={g.xs[hover]} x2={g.xs[hover]} y1={PAD.t} y2={H - PAD.b} stroke="var(--fg-subtle)" strokeWidth="1" />}
+        {g.xs.map((x, i) => (dots || i === last || i === hover) && (
+          <circle key={i} cx={x} cy={g.ys[i]} r={i === last || i === hover ? 5.5 : 4} stroke="var(--surface)" strokeWidth="2" fill="var(--brand)" />
         ))}
-        <text x={g.xs[0]} y={H - 6} fontSize="10" fill="var(--fg-subtle)" textAnchor="start">{fmtDate(points[0].date)}</text>
-        {last > 0 && <text x={g.xs[last]} y={H - 6} fontSize="10" fill="var(--fg-subtle)" textAnchor="end">{fmtDate(points[last].date)}</text>}
-        {h != null && <line x1={g.xs[h]} x2={g.xs[h]} y1={padT} y2={H - padB} stroke="var(--fg-subtle)" strokeWidth="1" />}
+        {hover == null && (
+          <text x={Math.min(W - PAD.r, g.xs[last] + 4)} y={g.ys[last] + (under ? 21 : -12)} textAnchor="end" fontSize="14" fontWeight="700" fill="var(--fg)">{dec(points[last].kg)} кг</text>
+        )}
+        <text x={PAD.l} y={H - 7} fontSize="12" fill="var(--fg-subtle)">{short(points[0].date)}</text>
+        {last > 0 && <text x={g.xs[last]} y={H - 7} fontSize="12" fill="var(--fg-subtle)" textAnchor="end">{short(points[last].date)}</text>}
       </svg>
-      {h != null && (
-        <div className="pointer-events-none absolute top-0 rounded-xl bg-fg px-2.5 py-1.5 text-xs font-bold text-canvas shadow-2"
-          style={{ left: `${(g.xs[h] / W) * 100}%`, transform: `translateX(${g.xs[h] > W / 2 ? "-105%" : "5%"})` }}>
-          {fmtDate(points[h].date)} · {points[h].kg} кг
+      {hover != null && (
+        <div className="pointer-events-none absolute top-0 whitespace-nowrap rounded-lg bg-fg px-2.5 py-1 text-sm font-semibold text-canvas"
+          style={g.xs[hover] > W / 2 ? { right: W - g.xs[hover] - 6 } : { left: g.xs[hover] - 6 }}>
+          {short(points[hover].date)}: {dec(points[hover].kg)} кг
         </div>
       )}
     </div>

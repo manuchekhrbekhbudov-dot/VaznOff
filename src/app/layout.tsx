@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Geologica, Onest } from "next/font/google";
 import { Suspense } from "react";
 import { NavProgress } from "@/components/NavProgress";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
@@ -9,12 +9,9 @@ import { TG_MESSAGES } from "@/i18n/load";
 import { createT } from "@/i18n/translate";
 import "./globals.css";
 
-// cyrillic-ext ҳарфҳои тоҷикӣ (ғ ӣ қ ӯ ҳ ҷ)-ро дар бар мегирад
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["cyrillic", "cyrillic-ext", "latin"],
-  display: "swap",
-});
+// Сарлавҳа ва рақам — Geologica, матн — Onest. cyrillic-ext ҳарфҳои тоҷикӣ (ғ ӣ қ ӯ ҳ ҷ)-ро дар бар мегирад.
+const geologica = Geologica({ variable: "--font-geologica", subsets: ["cyrillic", "cyrillic-ext", "latin"], display: "swap" });
+const onest = Onest({ variable: "--font-onest", subsets: ["cyrillic", "cyrillic-ext", "latin"], display: "swap" });
 
 // Root layout статикӣ аст (cookie намехонад), то саҳифаҳои меҳмон аз CDN фавран кушода шаванд.
 // Забон ва корбар дар (app)/layout.tsx хонда мешаванд.
@@ -26,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#16A34A",
+  themeColor: "#f4f7f3",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -35,11 +32,11 @@ export const viewport: Viewport = {
 
 // Пеш аз CSS: режимро аз localStorage ё аз танзими система мегузорад — бе дурахш.
 // Агар забон русӣ ё англисӣ бошад, мундариҷа то тарҷума пинҳон мемонад (на зиёда аз 3 сония).
-const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem("${THEME_STORAGE}");var d=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var t=d?"dark":"light";var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;if(d){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b1220")}var l=document.cookie.match(/(?:^|; )${LOCALE_COOKIE}=(ru|en)/);if(l){r.dataset.xl="pending";setTimeout(function(){delete r.dataset.xl},3000)}}catch(e){}})();`;
+const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem("${THEME_STORAGE}");var d=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var t=d?"dark":"light";var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;if(d){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0c1511")}var l=document.cookie.match(/(?:^|; )${LOCALE_COOKIE}=(ru|en)/);if(l){r.dataset.xl="pending";setTimeout(function(){delete r.dataset.xl},3000)}}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang={DEFAULT_LOCALE} data-theme="light" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang={DEFAULT_LOCALE} data-theme="light" className={`${geologica.variable} ${onest.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* Пайвасти пешакӣ ба Supabase: воридшавӣ ва сабти ном тезтар оғоз мешаванд */}

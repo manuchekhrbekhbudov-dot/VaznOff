@@ -29,15 +29,16 @@ async function libraryNames(): Promise<[string, string | null][]> {
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const [locale, messages, user] = await Promise.all([getLocale(), getMessages(), getCurrentUser()]);
   const names = locale !== "tg" && user ? await libraryNames() : [];
+  const nav = user?.status === "active";
   return (
     <I18nProvider locale={locale} messages={mergeMessages(TG_MESSAGES, messages)}>
       <DomTranslator names={names} />
       <SkipLink />
       <AppHeader />
-      <main id="main" className={`mx-auto w-full max-w-xl flex-1 px-4 pt-6 ${user ? "pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10" : "pb-10"}`}>
+      <main id="main" className={`mx-auto w-full max-w-xl flex-1 px-4 pt-6 ${nav ? "pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10" : "pb-10"}`}>
         {children}
       </main>
-      {user && <BottomNav role={user.role} />}
+      {nav && <BottomNav role={user.role} />}
     </I18nProvider>
   );
 }

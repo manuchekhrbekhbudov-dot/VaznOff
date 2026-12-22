@@ -1,6 +1,7 @@
 /**
  * Пешрафт (қисмҳои 13–17): ҳисобҳои тоза, бе база — то санҷидан осон бошад.
  */
+import { dec } from "./format";
 
 export type WeightPoint = { date: string; kg: number };
 export type MeasureRow = { date: string; waist: number | null; chest: number | null; arm: number | null; thigh: number | null; neck: number | null };
@@ -49,14 +50,19 @@ export function nextMeasureDate(lastDate: string | null, today: string): { due: 
 
 export type Insight = { tone: "success" | "info" | "warn"; title: string; text: string };
 
+/** Аз ин зиёд дар як ҳафта — хеле тез (ниг. pace.ts) */
+const FAST_WEEK_KG = 1;
+
 /**
- * Паёмҳои меҳрубон аз рӯи вазн ва андозаҳо (қисмҳои 13–14).
+ * Паёмҳо аз рӯи вазн ва андозаҳо (қисмҳои 13–14). Танбеҳ нест.
  * - Ҳафтаи аввал ҳисоб намешавад (об).
- * - > 2% дар як ҳафта — огоҳӣ.
+ * - Зиёда аз 1 кг дар як ҳафта — огоҳӣ (агар ду ҳафта пай дар пай бошад, норма худкор зиёд мешавад).
  * - Вазн 2 ҳафта истод, вале камар борик шуд — рӯҳбаландӣ.
  */
 export function weightInsights(opts: {
-  weights: WeightPoint[]; measures: MeasureRow[]; startDate: string; weeklyPct: number; today: string;
+  weights: WeightPoint[]; measures: MeasureRow[]; startDate: string; weeklyKg: number; today: string;
+  /** «Аввал ба духтур»: норма ҳисоб намешавад, бинобар ин ба духтур мефиристем */
+  medical?: boolean;
 }): Insight[] {
   const out: Insight[] = [];
   const w = [...opts.weights].sort((a, b) => a.date.localeCompare(b.date));
@@ -66,14 +72,15 @@ export function weightInsights(opts: {
   const pastFirstWeek = daysBetween(opts.startDate, last.date) > 7;
   if (weekAgo && pastFirstWeek) {
     const lostKg = round1(weekAgo.kg - last.kg);
-    const lostPct = (lostKg / weekAgo.kg) * 100;
-    const targetKg = round1((weekAgo.kg * opts.weeklyPct) / 100);
-    if (lostPct > 2) {
-      out.push({ tone: "warn", title: "Шумо хеле тез вазн кам мекунед", text: `Дар як ҳафта ${lostKg} кг (${round1(lostPct)}%). Ин метавонад ба саломатӣ зарар расонад — хӯрокро аз норм кам накунед.` });
-    } else if (lostKg >= targetKg) {
-      out.push({ tone: "success", title: "Офарин! Мақсади ҳафта иҷро шуд", text: `Ин ҳафта ${lostKg} кг кам шуд, мақсад ${targetKg} кг буд.` });
-    } else {
-      out.push({ tone: "info", title: `Ин ҳафта ${Math.max(0, lostKg)} кг кам шуд, мақсад ${targetKg} кг буд`, text: "Биёед бубинем: ҳамаи тренировкаҳо иҷро шуданд? Хӯрок аз норм зиёд набуд? Хоб 7 соат ва зиёдтар буд?" });
+    const targetKg = round1(opts.weeklyKg);
+    if (lostKg > FAST_WEEK_KG) {
+      out.push({ tone: "warn", title: "Ин ҳафта аз 1 кг зиёд кам шуд", text: opts.medical
+        ? `${dec(lostKg)} кг дар як ҳафта. Суръати бехатар то 1 кг аст. Инро ба духтур гӯед.`
+        : `${dec(lostKg)} кг дар як ҳафта. Суръати бехатар то 1 кг аст, пас хӯрокро аз норм кам накунед. Агар ҳафтаи дигар ҳам ҳамин тавр шавад, нормаро зиёд мекунем.` });
+    } else if (opts.weeklyKg > 0 && lostKg >= targetKg) {
+      out.push({ tone: "success", title: "Мақсади ҳафта иҷро шуд", text: `Ин ҳафта ${dec(lostKg)} кг кам шуд, мақсад ${dec(targetKg)} кг буд.` });
+    } else if (opts.weeklyKg > 0) {
+      out.push({ tone: "info", title: `Ин ҳафта ${dec(Math.max(0, lostKg))} кг кам шуд, мақсад ${dec(targetKg)} кг буд`, text: "Ин муқаррарӣ аст: вазн аз об, намак ва хоб ҳам тағйир меёбад. Аз рӯи меню хӯред ва машқи навбатиро иҷро кунед." });
     }
   }
   // 2 ҳафта вазн истод
@@ -84,9 +91,9 @@ export function weightInsights(opts: {
     const before = [...m].reverse().find((r) => recent && daysBetween(r.date, recent.date) >= 13);
     if (recent && before && Number(before.waist) - Number(recent.waist) >= 1) {
       const cm = round1(Number(before.waist) - Number(recent.waist));
-      out.push({ tone: "success", title: "Вазн истод, аммо камар борик шуд", text: `Камаратон ${cm} см борик шуд — чарб меравад ва мушак меояд. Идома диҳед!` });
+      out.push({ tone: "success", title: "Вазн истод, аммо камар борик шуд", text: `Камаратон ${dec(cm)} см борик шуд. Ин пешрафти воқеист, ҳатто агар тарозу ҷунбад ё не. Идома диҳед.` });
     } else {
-      out.push({ tone: "info", title: "Вазн 2 ҳафта тағйир наёфт", text: "Ин муқаррарӣ аст. Андозаҳоро нависед — шояд камар борик шуда бошад. Хӯрокро аз норм зиёд накунед ва ҳамаи тренировкаҳоро иҷро кунед." });
+      out.push({ tone: "info", title: "Вазн 2 ҳафта тағйир наёфт", text: "Ин муқаррарӣ аст. Андозаҳоро нависед: шояд камар борик шуда бошад. Аз рӯи меню хӯред ва машқҳоро идома диҳед." });
     }
   }
   return out;
@@ -103,14 +110,25 @@ export function workoutStreak(rows: { date: string; status: "planned" | "done" |
   return n;
 }
 
-export type Badge = { kind: string; icon: string; title: string };
+/** Тасвири нишон: медал барои машқ, тарозу барои вазн, ҷом барои мақсад */
+export type BadgeArt = "medal" | "scale" | "trophy";
+export type Badge = { kind: string; art: BadgeArt; title: string };
+const WORKOUT_BADGES = [7, 30, 100];
+const KG_BADGE = 5;
+
 /** Нишонҳо: 7, 30, 100 тренировка; ҳар 5 кг; расидан ба мақсад */
 export function earnedBadges(doneCount: number, lostKg: number, reached: boolean): Badge[] {
   const b: Badge[] = [];
-  for (const n of [7, 30, 100]) if (doneCount >= n) b.push({ kind: `workouts_${n}`, icon: n === 7 ? "🥉" : n === 30 ? "🥈" : "🥇", title: `${n} тренировка` });
-  for (let kg = 5; kg <= lostKg + 1e-9; kg += 5) b.push({ kind: `kg_${kg}`, icon: "⚖️", title: `−${kg} кг` });
-  if (reached) b.push({ kind: "goal_reached", icon: "🏆", title: "Ба мақсад расид" });
+  for (const n of WORKOUT_BADGES) if (doneCount >= n) b.push({ kind: `workouts_${n}`, art: "medal", title: `${n} тренировка` });
+  for (let kg = KG_BADGE; kg <= lostKg + 1e-9; kg += KG_BADGE) b.push({ kind: `kg_${kg}`, art: "scale", title: `−${kg} кг` });
+  if (reached) b.push({ kind: "goal_reached", art: "trophy", title: "Ба мақсад расид" });
   return b;
+}
+
+/** Нишони навбатии машқ: чанд тренировка монд */
+export function nextWorkoutBadge(doneCount: number): { at: number; left: number } | null {
+  const at = WORKOUT_BADGES.find((n) => doneCount < n);
+  return at ? { at, left: at - doneCount } : null;
 }
 
 /** Огоҳии хоб: 3 рӯзи пай дар пай камтар аз 6 соат */

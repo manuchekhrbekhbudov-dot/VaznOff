@@ -17,7 +17,7 @@ export function useAction() {
     setErrors(r.ok ? {} : r.fields ?? {});
     if (r.ok) { after?.(); router.refresh(); }
   });
-  return { pending, msg, errors, run, setMsg };
+  return { pending, msg, errors, run, setMsg, setErrors };
 }
 
 export const Msg = ({ m }: { m: { ok: boolean; text: string } | null }) =>

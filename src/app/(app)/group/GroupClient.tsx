@@ -45,7 +45,7 @@ export function RatingToggle({ initial }: { initial: boolean }) {
   const [pending, start] = useTransition();
   return (
     <div className="space-y-2">
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-muted p-3">
+      <label className="card flex cursor-pointer items-start gap-3 p-4">
         <input type="checkbox" checked={show} disabled={pending} className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]"
           onChange={(e) => {
             const v = e.target.checked;

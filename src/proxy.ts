@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = ["/app", "/home", "/profile", "/trainer", "/admin", "/onboarding", "/workout", "/exercises", "/group", "/progress", "/food"];
+const PROTECTED = ["/app", "/home", "/profile", "/trainer", "/admin", "/onboarding", "/workout", "/exercises", "/group", "/progress", "/food", "/chat"];
 /**
  * Саҳифаҳои статикии меҳмон: корбари воридшуда ба /app фиристода мешавад.
  * /login дар ин рӯйхат нест: дар он ҷо корбари воридшуда мебинад, ки бо кадом профил
@@ -48,5 +48,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|icons/|sw.js|manifest.webmanifest|icon.png|apple-icon.png|api/).*)"],
+  matcher: ["/((?!_next/static|_next/image|icons/|dishes/|sw.js|manifest.webmanifest|robots.txt|sitemap.xml|icon.png|apple-icon.png|api/).*)"],
 };

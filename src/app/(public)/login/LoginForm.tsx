@@ -1,16 +1,16 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState, useTransition } from "react";
+import { Suspense, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { QueryNotice } from "@/components/QueryNotice";
-import { Alert, Button, Card, Field, Input, PhoneInput } from "@/components/ui";
+import { Alert, Button, Card, Field, PhoneInput } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { normalizePhone, phoneToLoginEmail } from "@/lib/phone";
 import { useT } from "@/i18n/client";
 import { PasswordInput } from "@/components/PasswordInput";
 
-export function LoginForm() {
+export function LoginForm({ figure }: { figure: ReactNode }) {
   const router = useRouter();
   const t = useT();
   const [phone, setPhone] = useState("");
@@ -54,7 +54,7 @@ export function LoginForm() {
       const { error } = await createClient().auth.signInWithPassword({ email: phoneToLoginEmail(n), password });
       sending.current = false;
       if (error) {
-        setError(error.status === 429 ? t("login.errMany") : t("login.errWrong"));
+        setError(t(error.code === "user_banned" ? "login.errBlocked" : error.status === 429 ? "login.errMany" : "login.errWrong"));
         return;
       }
       router.replace("/app");
@@ -64,11 +64,11 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
-      <h1 className="text-2xl font-extrabold">{t("login.title")}</h1>
-      <Suspense fallback={null}>
-        <QueryNotice messages={{ registered: t("login.registered"), reset: t("login.reset") }} />
-      </Suspense>
+    <form onSubmit={submit} noValidate>
+      <div className="space-y-4 empty:hidden">
+        <Suspense fallback={null}>
+          <QueryNotice messages={{ registered: t("login.registered"), reset: t("login.reset") }} />
+        </Suspense>
       {current && (
         <Card className="space-y-3">
           <p className="font-semibold" data-testid="login-current">
@@ -84,6 +84,11 @@ export function LoginForm() {
           <p className="text-sm text-fg-muted">{t("login.other")}</p>
         </Card>
       )}
+      </div>
+      <div className="flex items-end justify-between gap-2">
+        <h1 className="page-title pb-4">{t("login.title")}</h1>
+        {figure}
+      </div>
       <Card className="space-y-4">
         <Field label={t("login.phone")} htmlFor="phone">
           <PhoneInput id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />
@@ -95,9 +100,9 @@ export function LoginForm() {
         {error && <Alert tone="error">{error}</Alert>}
         <Button type="submit" disabled={pending}>{pending ? t("login.checking") : t("login.submit")}</Button>
       </Card>
-      <div className="flex flex-col items-center gap-2 text-sm">
-        <Link href="/forgot-password" className="tap font-semibold text-brand-ink underline">{t("login.forgot")}</Link>
-        <span className="text-fg-muted">{t("login.noAccount")} <Link href="/signup" prefetch className="tap font-semibold text-brand-ink underline">{t("common.signup")}</Link></span>
+      <div className="mt-6 flex flex-col items-center gap-4 text-sm">
+        <Link href="/forgot-password" className="tap link">{t("login.forgot")}</Link>
+        <span className="text-fg-muted">{t("login.noAccount")} <Link href="/signup" prefetch className="tap link">{t("common.signup")}</Link></span>
       </div>
     </form>
   );
