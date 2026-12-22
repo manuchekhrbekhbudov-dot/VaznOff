@@ -22,7 +22,7 @@ export function safeMoves(lib: readonly LibExercise[], p: TrainingProfile): { na
 const parts = (d: MenuItem) => d.ingredients.map((i) => i.name);
 
 function ofMeal(m: MenuMeal): ChatDish | null {
-  if (m.custom) return { meal: m.meal, slug: null, name: m.custom.name, grams: m.custom.grams, kcal: m.custom.kcal };
+  if (m.custom) return { meal: m.meal, slug: null, name: m.custom.name, label: MEAL_LABEL[m.meal], grams: m.custom.grams, kcal: m.custom.kcal };
   if (!m.dish || !m.kcal) return null;
   return { meal: m.meal, slug: m.dish.slug, name: m.dish.name, image: m.dish.image, ingredients: parts(m.dish), label: MEAL_LABEL[m.meal], grams: m.grams, kcal: m.kcal };
 }

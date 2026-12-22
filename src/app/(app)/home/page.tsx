@@ -14,7 +14,7 @@ import { DoctorFirst } from "@/components/DoctorFirst";
 import { HealthQuestions } from "@/components/HealthQuestions";
 import { MARK_LABEL, MARK_STYLE } from "@/components/day-mark";
 import {
-  IconArrowRight, IconBell, IconBook, IconCheck, IconChevron, IconDumbbell, IconMoon, IconPlay, IconTelegram, IconUsers, IconWalk,
+  IconArrowRight, IconBell, IconBook, IconChat, IconCheck, IconChevron, IconDumbbell, IconMoon, IconPlay, IconTelegram, IconUsers, IconWalk,
 } from "@/components/icons";
 import { LEVEL_LABEL, LOCATION_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, formatISODateTj, givenName } from "@/lib/labels";
 import { hourNow, round1 } from "@/lib/health";
@@ -304,6 +304,7 @@ function Goal({ p }: { p: ClientProfile }) {
 
 function More({ group, telegram }: { group: string | null; telegram: boolean }) {
   const rows = [
+    { href: "/chat", icon: IconChat, title: "Савол диҳед", text: "Дар бораи хӯрок, машқ ва вазн" },
     { href: "/group", icon: IconUsers, title: group ?? "Гурӯҳ ва рейтинг", text: group ? "Рейтинги гурӯҳро бинед" : "Рамзи гурӯҳро аз тренер гиред ва ҳамроҳ шавед" },
     { href: "/exercises", icon: IconBook, title: "Китобхонаи машқҳо", text: "Техника, хатоҳо ва варианти хона" },
     ...(telegram ? [] : [{ href: "/onboarding/telegram", icon: IconTelegram, title: "Telegram-ро пайваст кунед", text: "То ёдраскуниҳоро гиред" }]),

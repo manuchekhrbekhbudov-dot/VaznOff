@@ -506,6 +506,12 @@ a.card, button.card { transition: box-shadow 180ms var(--ease); }
 .main-action.on-card { --action-ring: transparent; margin: 0 -0.5rem -0.5rem; padding: 0.5rem; border-radius: 16px; background: var(--surface); }
 @media (min-width: 768px) { .main-action { bottom: 1rem; } }
 
+/* сатри савол дар чат: дар телефон болои менюи поён */
+.chat-page { display: flex; flex-direction: column; gap: 1.25rem; min-height: calc(100dvh - 9.5rem - env(safe-area-inset-bottom)); }
+.chat-page > .back-btn { align-self: flex-start; }
+.chat-bar { position: sticky; z-index: 25; bottom: calc(4rem + env(safe-area-inset-bottom)); margin: auto -1rem -2rem; padding: 0.625rem 1rem; border-top: 1px solid var(--line); background: var(--canvas); }
+@media (min-width: 768px) { .chat-page { min-height: calc(100dvh - 5.5rem); } .chat-bar { bottom: 0; margin-bottom: -2.5rem; } }
+
 /* ---------- Варақи поён (dialog) ---------- */
 .sheet { width: 100%; max-width: 32rem; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; color: var(--fg); background: var(--elevated); overscroll-behavior: contain; }
 .sheet::backdrop { background: rgb(8 16 12 / 0.55); }

@@ -1,5 +1,6 @@
 import { dishSvg, type ArtPart } from "@/lib/dish-art";
 import { DISH_ART_FILES, DISH_ART_VERSION } from "@/lib/dish-art-files";
+import { IconFood } from "./icons";
 
 /**
  * Акси воқеии хӯрок (агар админ бор карда бошад), вагарна расм дар услуби одамча.
@@ -15,6 +16,10 @@ export function DishArt({ slug, name, image, parts, label, className = "", eager
   if (slug && DISH_ART_FILES.has(slug)) {
     // eslint-disable-next-line @next/next/no-img-element -- SVG, next/image онро беҳтар намекунад
     return <img src={`/dishes/${slug}.svg?v=${DISH_ART_VERSION}`} alt={`Расми хӯрок: ${name}`} loading={eager ? "eager" : "lazy"} decoding="async" width={200} height={200} className={`dish-art ${className}`} />;
+  }
+  // хӯроки худи тренер: таркибаш маълум нест, табақи холӣ намекашем
+  if (!parts?.length) {
+    return <span role="img" aria-label={`Расми хӯрок: ${name}`} className={`dish-art !grid place-items-center text-energy-ink [&>svg]:!h-1/2 [&>svg]:!w-1/2 ${className}`}><IconFood /></span>;
   }
   return (
     <div role="img" aria-label={`Расми хӯрок: ${name}`} className={`dish-art [&>svg]:h-full [&>svg]:w-full ${className}`}

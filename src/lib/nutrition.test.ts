@@ -124,6 +124,14 @@ describe("интихоби мизоҷ ва пешниҳоди тренер", () 
 
 describe("«Иваз кардан»", () => {
   const week = build();
+  it("ба ҷои хӯроки худи тренер ҳам 3 хӯрок, фарқ то 10%", () => {
+    for (const kcal of [420, 560, 700]) {
+      const w = build({ picks: [{ date: "2026-12-23", meal: "dinner", food_id: null, custom_name: "Моҳӣ бо сабзавот", custom_kcal: kcal, grams: 520, set_by: "trainer", note: null }] });
+      const list = swapOptions({ foods, week: w, date: "2026-12-23", meal: "dinner", targets, seed: "client-a" });
+      expect(list, String(kcal)).toHaveLength(SWAP_COUNT);
+      for (const o of list) expect(Math.abs(o.total - kcal) / kcal, `${o.name} ${o.total}`).toBeLessThanOrEqual(0.1);
+    }
+  });
   it("3 хӯроки дигар, фарқи калория то 10%", () => {
     for (const d of week) for (const m of d.meals) {
       const list = swapOptions({ foods, week, date: d.date, meal: m.meal, targets, seed: "client-a" });

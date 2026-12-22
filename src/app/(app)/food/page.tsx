@@ -10,7 +10,7 @@ import { WEEKDAYS } from "@/lib/labels";
 import {
   MEALS, MEAL_LABEL, PRODUCE_MIN_G, SALT_MAX_G, eatingAdvice, mondayOf, swapOptions, type DayMenu, type FoodRow, type Meal, type MenuMeal,
 } from "@/lib/nutrition";
-import { Alert } from "@/components/ui";
+import { Alert, buttonClass } from "@/components/ui";
 import { DishArt } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
 import { HealthQuestions } from "@/components/HealthQuestions";
@@ -154,7 +154,10 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
 
   return (
     <div className="space-y-5">
-      <h1 className="page-title">Хӯрок</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="page-title">Хӯрок</h1>
+        <Link href="/chat" className={buttonClass("ghost", "w-auto", { small: true })}><IconChat size={18} /> Савол диҳед</Link>
+      </div>
       {p.medical.length > 0
         ? <DoctorFirst flags={p.medical} what="food" />
         : <Summary p={p} day={week.find((d) => d.date === viewDay) ?? week[0]} isToday={viewDay === today} eaten={eaten} protein={protein} dinnerLogged={logs.some((l) => l.meal === "dinner")} />}
@@ -190,7 +193,7 @@ function Summary({ p, day, isToday, eaten, protein, dinnerLogged }: {
           </div>
           <dl className="grid min-w-0 flex-1 gap-2.5">
             <div><dt className="text-xs text-fg-muted">Норми рӯз:</dt><dd className="num text-2xl leading-tight">{t.kcal} <span className="text-sm">ккал</span></dd></div>
-            <div><dt className="text-xs text-fg-muted">Хӯрдед:</dt><dd className="font-bold leading-tight">{eaten} ккал · сафеда {protein} г</dd></div>
+            <div><dt className="text-xs text-fg-muted">Хӯрдед:</dt><dd className="font-bold leading-tight"><span className="whitespace-nowrap">{eaten} ккал</span>, <span className="whitespace-nowrap">сафеда {protein} г</span></dd></div>
             <div><dt className="text-xs text-fg-muted">Об:</dt><dd className="font-bold leading-tight">{num(t.water.min)}–{num(t.water.max)} л</dd></div>
           </dl>
         </div>

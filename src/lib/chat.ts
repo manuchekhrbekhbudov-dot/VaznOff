@@ -7,7 +7,7 @@ import { bannedClaims, isDenied, sentences } from "./claims";
 import { bannedLabel, heavyText, isFriedName, isHeavy } from "./heavy";
 import { dec } from "./format";
 import { MEALS, foodHeavyReasons, indexFoods, type FoodRow, type Meal } from "./nutrition";
-import { DOCTOR_FIRST_TEXT, MIN_AGE, UNDER_AGE_TEXT, minGoalKg, type MedicalFlag } from "./safety";
+import { DOCTOR_FIRST, MIN_AGE, minGoalKg, type MedicalFlag } from "./safety";
 import { RULE_GROUPS, type Source } from "./sources";
 import { SEC_PER_MOVE, kcalOf } from "./training/energy";
 
@@ -21,7 +21,9 @@ export type ChatDish = {
   ingredients?: string[]; label?: string | null; grams: number; kcal: number;
 };
 export type ChatLink = { href: string; label: string };
-export type Answer = { topic: Topic; text: string[]; offers?: ChatDish[]; call?: boolean; links?: ChatLink[]; source?: Source };
+export type ChatRow = { name: string; value: string };
+/** `text[0]` — худи ҷавоб, кӯтоҳ. `rows` ва `offers` дар экран баъди сатре меоянд, ки бо «:» тамом мешавад. */
+export type Answer = { topic: Topic; text: string[]; rows?: ChatRow[]; offers?: ChatDish[]; call?: boolean; links?: ChatLink[]; source?: Source };
 
 export type ChatContext = {
   kcal: number; protein: number; water: { min: number; max: number }; weeklyKg: number;
@@ -52,7 +54,7 @@ const rule = (what: string): Source | undefined =>
 
 const SAFE: Answer = {
   topic: "blocked",
-  text: ["Ба ин савол ҷавоби бехатар надорем. Аз тренер ё духтур пурсед."],
+  text: ["Ба ин савол ҷавоби бехатар надорем.", "Аз тренер ё духтур пурсед."],
 };
 
 /** Матни ҷавоб: ҷумлаи бо хӯроки вазнин бояд онро рад кунад, ваъдаи манъшуда набошад */
@@ -63,7 +65,7 @@ export function isSafeText(text: string): boolean {
 
 /** Посбони охирин: хӯрокҳои вазнинро мегирад, матни хатарнокро бо ҷавоби бехатар иваз мекунад */
 export function guard(a: Answer, dayKcal: number): Answer {
-  if (!a.text.every(isSafeText)) return SAFE;
+  if (![...a.text, ...(a.rows ?? []).map((r) => r.name)].every(isSafeText)) return SAFE;
   return { ...a, offers: a.offers?.filter((o) => !isHeavy(o, dayKcal)) };
 }
 
@@ -120,8 +122,8 @@ function heavyAnswer(label: string, row: FoodRow | undefined, c: ChatContext, at
   return {
     topic: "heavy_food", offers: medical ? [] : c.instead, links: medical ? [LINK.log] : [LINK.food], source: rule("Хӯроки вазнин"),
     text: [
-      `Беҳтараш не. «${label}»-ро тавсия намедиҳем: ${why}.`, ...numbers,
-      ...(medical ? ["Чӣ хӯрдани шуморо аввал духтур мегӯяд."] : c.instead.length ? ["Ба ҷояш имрӯз аз меню яке аз инҳоро хӯред:"] : []),
+      "Беҳтараш не.", `«${label}»-ро тавсия намедиҳем: ${why}.`, ...numbers,
+      ...(medical ? ["Чӣ хӯрдани шуморо аввал духтур мегӯяд."] : c.instead.length ? ["Ба ҷояш имрӯз аз меню яке аз инҳоро хӯред. Калория кам, порсия калон:"] : []),
       `Агар аллакай хӯрда бошед, худро маломат накунед. ${NORMAL_NEXT}`,
     ],
   };
@@ -150,7 +152,7 @@ function foodAnswer(row: FoodRow, c: ChatContext): Answer {
 }
 
 function doctor(): Answer {
-  return { topic: "doctor", text: [DOCTOR_FIRST_TEXT, "Вазн ва хӯрокро навиштан мумкин аст, то онҳоро ба духтур нишон диҳед."], links: [LINK.profile] };
+  return { topic: "doctor", text: [`${DOCTOR_FIRST}.`, "Бо ҳолати саломатии шумо нақшаи камкунии вазн намедиҳем: он метавонад зарар расонад.", "Вазн ва хӯрокро навиштан мумкин аст, то онҳоро ба духтур нишон диҳед."], links: [LINK.profile] };
 }
 
 const MEAL_ORDER = (a: ChatDish, b: ChatDish) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal);
@@ -191,7 +193,7 @@ const RULES: Rule[] = [
   {
     topic: "under_age",
     when: (q) => [...q.matchAll(/(?<!\d)(\d{1,2})(?:-?\s?)(?:сол|лет|год|years? old)(?!\p{L}* (?:пеш|назад|ago))/gu)].some((m) => Number(m[1]) >= 8 && Number(m[1]) < MIN_AGE),
-    say: () => ({ text: [UNDER_AGE_TEXT], source: rule("«Аввал ба духтур»") }),
+    say: () => ({ text: [`${DOCTOR_FIRST}.`, `То ${MIN_AGE} сол нақшаи камкунии вазн намедиҳем. Бо волидон ва духтур маслиҳат кунед.`], source: rule("«Аввал ба духтур»") }),
   },
   {
     topic: "ramadan", when: has(stem("рамаз|рамадан|ramad|рузадор|руза (?:гир|мегир|дор|медор|дошт)|ифтор|сахархур")),
@@ -232,7 +234,7 @@ const RULES: Rule[] = [
     topic: "belly", when: (q) => stem("шикам|пахлу|живот|пресс|бока|belly|abs(?!\\p{L})").test(q) && !stem("дард|бол[иь]|pain").test(q),
     say: () => ({
       source: rule("Машқи шикам"), links: [LINK.workout],
-      text: ["Чарбро танҳо аз шикам кам кардан намешавад: бадан онро аз ҳама ҷо кам мекунад.", "Машқи шикам мушакро қавӣ мекунад. Чарб аз камбуди калория кам мешавад: меню, қувва ва кардио якҷоя."],
+      text: ["Чарбро танҳо аз шикам кам кардан намешавад.", "Бадан чарбро аз ҳама ҷо кам мекунад. Машқи шикам мушакро қавӣ мекунад. Чарб аз камбуди калория кам мешавад: меню, қувва ва кардио якҷоя."],
     }),
   },
   {
@@ -265,9 +267,10 @@ const RULES: Rule[] = [
       source: rule("Чанд калория сарф мешавад"), links: [LINK.library],
       text: [
         "Дар 10 дақиқаи кор, барои вазни шумо:",
-        ...c.moves.slice(0, 4).map((m) => `${m.name}: ≈ ${kcalOf(m.met, c.kg, SEC_PER_MOVE)} ккал`),
-        "Дар рӯйхат танҳо машқҳое ҳастанд, ки барои шумо безараранд. Машқи «мӯъҷизанок» нест: қувва, кардио ва давомнокӣ якҷоя кор мекунанд.",
+        "Дар рӯйхат танҳо машқҳое ҳастанд, ки барои шумо безараранд.",
+        "Машқи «мӯъҷизанок» нест: қувва, кардио ва давомнокӣ якҷоя кор мекунанд.",
       ],
+      rows: c.moves.slice(0, 4).map((m) => ({ name: m.name, value: `≈ ${kcalOf(m.met, c.kg, SEC_PER_MOVE)} ккал` })),
     }),
   },
   {
@@ -281,7 +284,7 @@ const RULES: Rule[] = [
     topic: "week", plan: true, when: (q) => stem("чанд руз|хафтае|дар хафта|сколько раз|сколько дней|how many days|how often").test(q) && stem("машк|трениров|зал|кардио|train|workout").test(q),
     say: () => ({
       source: rule("Ҳафта"), links: [LINK.workout],
-      text: ["3 рӯз қувва ва 20 дақиқа кардио, 2 рӯз 45 дақиқа роҳгардии тез ё велосипед, 2 рӯз истироҳати фаъол.", "Навкор ду ҳафтаи аввал 3 рӯз, 20–30 дақиқа машқ мекунад."],
+      text: ["3 рӯз қувва, 2 рӯз кардио, 2 рӯз истироҳати фаъол.", "Рӯзи қувва бо 20 дақиқа кардио тамом мешавад. Рӯзи кардио 45 дақиқа роҳгардии тез ё велосипед аст.", "Навкор ду ҳафтаи аввал 3 рӯз, 20–30 дақиқа машқ мекунад."],
     }),
   },
   {
@@ -366,7 +369,8 @@ const RULES: Rule[] = [
     topic: "menu", plan: true, when: has(stem("чи хур|чи бихур|чи хурок|чи пазам|меню|нахори|нисфирузи|шом(?!\\p{L})|хурок|завтрак|обед|ужин|что (?:\\p{L}+ )?(?:есть|поесть|кушать|приготовить)|menu|what .*eat|breakfast|lunch|dinner")),
     say: (c, q) => {
       const only: Meal | null = stem("нахори|завтрак|breakfast").test(q) ? "breakfast" : stem("нисфирузи|обед|lunch").test(q) ? "lunch" : stem("шом(?!\\p{L})|ужин|dinner").test(q) ? "dinner" : null;
-      return { offers: c.menu.filter((m) => !only || m.meal === only).sort(MEAL_ORDER), links: [LINK.food], text: [only ? "Аз менюи имрӯзи шумо:" : `Менюи имрӯзи шумо, ҷамъаш ≈ ${c.kcal} ккал:`] };
+      const offers = c.menu.filter((m) => !only || m.meal === only).sort(MEAL_ORDER);
+      return { offers, links: [LINK.food], text: [only ? "Аз менюи имрӯзи шумо:" : `Менюи имрӯзи шумо, ҷамъаш ≈ ${offers.reduce((s, m) => s + m.kcal, 0)} ккал:`] };
     },
   },
   { topic: "thanks", when: has(stem("рахмат|ташаккур|спасибо|thank")), say: () => ({ text: ["Саломат бошед! Боз савол дошта бошед, нависед."] }) },

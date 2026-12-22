@@ -360,12 +360,14 @@ export function swapOptions(o: {
   const fit = fitFor(o.foods, o.basis ?? o.targets, index);
   const now = o.week.find((d) => d.date === o.date)?.meals.find((m) => m.meal === o.meal);
   if (!now || !now.kcal) return [];
+  // хӯроки худи тренер метавонад аз ҳиссаи ин вақт камтар ё бештар бошад: ивазҳо ба он баробар мешаванд
+  const aim = now.custom ? now.kcal : now.target;
   return menuPool(o.foods, o.meal)
     .filter((f) => f.id !== now.dish?.food_id)
     .map((f) => ({ f, times: timesInWeek(o.week, f.id, { date: o.date, meal: o.meal }) }))
     .filter((x) => x.times < WEEKLY_LIMIT)
     .flatMap(({ f, times }) => {
-      const m = fitMeal(f, now.target, o.meal, index, fit);
+      const m = fitMeal(f, aim, o.meal, index, fit);
       const all = [m.dish, ...m.sides];
       const total = all.reduce((s, i) => s + i.kcal, 0), grams = all.reduce((s, i) => s + i.grams, 0);
       if (Math.abs(total - now.kcal) > now.kcal * SWAP_TOLERANCE) return [];

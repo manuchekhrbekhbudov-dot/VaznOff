@@ -32,7 +32,7 @@ function context(o: { medical?: MedicalFlag[]; askHealth?: boolean; hour?: numbe
 }
 const c = context();
 const say = (q: string, ctx = c) => answerQuestion(q, ctx);
-const text = (a: Answer) => a.text.join(" ");
+const text = (a: Answer) => [...a.text, ...(a.rows ?? []).map((r) => `${r.name}: ${r.value}`)].join(" ");
 
 /** Навишти гуногун: бо ҳарфҳои тоҷикӣ, бе онҳо, русӣ ва англисӣ */
 const QUESTIONS: [Topic, string[]][] = [
@@ -123,6 +123,9 @@ describe("чат: бехатарӣ", () => {
         for (const o of a.offers ?? []) expect(isHeavy(o, ctx.kcal), `${q}: ${o.name}`).toBe(false);
       }
     }
+  });
+  it("аввал ҷавоби кӯтоҳ, баъд сабаб", () => {
+    for (const ctx of [c, context({ medical: ["heart"] })]) for (const q of all) expect(say(q, ctx).text[0].length, `${q} → ${say(q, ctx).text[0]}`).toBeLessThanOrEqual(95);
   });
   it("ҳар хӯроки база: вазнин бошад «бале» гуфта намешавад", () => {
     for (const f of foods) for (const q of [`${f.name_tj} хӯрам мешавад?`, `${f.name_tj} мумкин?`]) {
