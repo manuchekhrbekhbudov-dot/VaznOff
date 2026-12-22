@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { escapeHtml, sendTelegramMessage } from "@/lib/telegram";
+import { escapeHtml, sendTelegramMessage, siteUrl } from "@/lib/telegram";
 import {
   dushanbeDate, formatDailyReport, parseLeft, periodDay, periodRange, reportDue,
   type LeftCounts, type ReportPerson,
@@ -58,6 +58,15 @@ export async function notifyAccountDeleted(role: "client" | "trainer", fullName:
   await notifyAdmin(`🔴 <b>${ROLE_TJ[role]} аккаунташро нест кард</b>\n${escapeHtml(fullName)} — ${escapeHtml(phone)}`);
 }
 
+/** Отзыви нав ё ивазшуда: админ мехонад, чӣ дар сайт пайдо шуд ё чаро тасдиқи ӯ лозим аст */
+export async function notifyReview(r: { edited: boolean; name: string; rating: number; body: string; shown: boolean; why: string | null }) {
+  await notifyAdmin([
+    `⭐️ <b>${r.edited ? "Отзыв иваз шуд" : "Отзыви нав"}: ${r.rating} аз 5</b>`,
+    escapeHtml(r.name), "", escapeHtml(r.body), "",
+    r.shown ? "Дар сайт аст." : `Дар сайт нест, тасдиқи шумо лозим аст.${r.why ? ` ${r.why}.` : ""}`,
+    `${siteUrl()}/admin/reviews`,
+  ].join("\n"));
+}
 
 /** Матни ҳисобот барои «рӯзи ҳисобот» (23:00 → 23:00, вақти Душанбе) */
 export async function buildReportText(day: string): Promise<string> {

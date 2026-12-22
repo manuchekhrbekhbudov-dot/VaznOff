@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { IconCheck } from "./icons";
 
-function Tick({ checked, onChange, error, children }: { checked: boolean; onChange: (v: boolean) => void; error?: string; children: ReactNode }) {
+export function Tick({ checked, onChange, error, children }: { checked: boolean; onChange: (v: boolean) => void; error?: string; children: ReactNode }) {
   return (
     <div className="space-y-2">
       <label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl bg-elevated p-3 ring-1 ${error ? "ring-danger" : "ring-line-strong"}`}>

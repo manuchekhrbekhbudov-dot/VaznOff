@@ -1,3 +1,4 @@
+import { libraryName } from "../library-name";
 import { CITY, DICT, MONTHS, UNITS } from "./dict";
 
 export type DomLocale = "ru" | "en";
@@ -14,12 +15,8 @@ const CYR = /[ӣӯқғҳҷӢӮҚҒҲҶА-Яа-яЁё]/;
 export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg: string, alt: string | null])[] = []): Translate {
   const col = locale === "ru" ? 1 : 2;
   const exact = new Map<string, string>();
-  // Номи машқ ва хӯрок аз база: name_alt = «English / Русский»
-  for (const [tg, alt] of names) {
-    if (!alt) continue;
-    const [en, ru] = alt.includes(" / ") ? alt.split(" / ", 2) : [alt, alt];
-    exact.set(norm(tg), (locale === "ru" ? ru : en).trim());
-  }
+  // Номи машқ ва хӯрок аз база
+  for (const [tg, alt] of names) if (alt) exact.set(norm(tg), libraryName(tg, alt, locale));
   const patterns: { re: RegExp; order: number[]; names: boolean[]; dst: string; weight: number }[] = [];
   for (const row of DICT) {
     const src = norm(row[0]);
@@ -29,6 +26,7 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
       continue;
     }
     const parts = src.split(/\{(\d+)\}/);
+    const text = parts.filter((_, i) => i % 2 === 0).join("").replace(/\s/g, "");
     let re = "^";
     const order: number[] = [];
     const names: boolean[] = [];
@@ -36,10 +34,11 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
       if (i % 2 === 0) { re += esc(p); return; }
       re += "(.+?)";
       order.push(Number(p));
-      // Ҷойи ном (номи одам, машқ, хӯрок): «Тренер: {0}», «{0}-ро …», «барои {0}», «{0} (…)»
-      names.push(/(: |«|барои |Акси )$/.test(parts[i - 1]) || /^(-ро|»| \(|, соати )/.test(parts[i + 1] ?? ""));
+      // Ҷойи ном (номи одам, машқ, хӯрок): «Тренер: {0}», «{0}-ро …», «барои {0}», «{0} (…)», «{0} ҷумлаи дароз…»
+      names.push(/(: |«|барои |Акси )$/.test(parts[i - 1]) || /^(-ро|»| \(|, соати )/.test(parts[i + 1] ?? "")
+        || (i === 1 && !parts[0] && text.length > 25));
     });
-    patterns.push({ re: new RegExp(`${re}$`, "s"), order, names, dst, weight: parts.filter((_, i) => i % 2 === 0).join("").replace(/\s/g, "").length });
+    patterns.push({ re: new RegExp(`${re}$`, "s"), order, names, dst, weight: text.length });
   }
   // Қолиби дарозтар (матни собиттар) аввал санҷида мешавад
   patterns.sort((a, b) => b.weight - a.weight);

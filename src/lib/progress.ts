@@ -21,6 +21,9 @@ export const MEASURE_HINT: Record<MeasureKey, string> = {
 const round1 = (x: number) => Math.round(x * 10) / 10;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 
+/** Аз ин зиёд фарқ аз вазни охирин одатан хатои навиштан аст (78 ба ҷои 87): як бор мепурсем */
+export const ODD_JUMP_KG = 5;
+
 /** Чанд кг кам шуд, чанд монд ва фоизи роҳ то мақсад */
 export function goalProgress(startKg: number, currentKg: number, goalKg: number) {
   const lost = round1(startKg - currentKg);
@@ -63,6 +66,8 @@ export function weightInsights(opts: {
   weights: WeightPoint[]; measures: MeasureRow[]; startDate: string; weeklyKg: number; today: string;
   /** «Аввал ба духтур»: норма ҳисоб намешавад, бинобар ин ба духтур мефиристем */
   medical?: boolean;
+  /** баъди мақсад: вазн бояд дар ҷояш истад, дар норма камбуд нест */
+  keeping?: boolean;
 }): Insight[] {
   const out: Insight[] = [];
   const w = [...opts.weights].sort((a, b) => a.date.localeCompare(b.date));
@@ -76,6 +81,7 @@ export function weightInsights(opts: {
     if (lostKg > FAST_WEEK_KG) {
       out.push({ tone: "warn", title: "Ин ҳафта аз 1 кг зиёд кам шуд", text: opts.medical
         ? `${dec(lostKg)} кг дар як ҳафта. Суръати бехатар то 1 кг аст. Инро ба духтур гӯед.`
+        : opts.keeping ? `${dec(lostKg)} кг дар як ҳафта. Суръати бехатар то 1 кг аст, пас хӯрокро аз норм кам накунед.`
         : `${dec(lostKg)} кг дар як ҳафта. Суръати бехатар то 1 кг аст, пас хӯрокро аз норм кам накунед. Агар ҳафтаи дигар ҳам ҳамин тавр шавад, нормаро зиёд мекунем.` });
     } else if (opts.weeklyKg > 0 && lostKg >= targetKg) {
       out.push({ tone: "success", title: "Мақсади ҳафта иҷро шуд", text: `Ин ҳафта ${dec(lostKg)} кг кам шуд, мақсад ${dec(targetKg)} кг буд.` });
@@ -83,6 +89,7 @@ export function weightInsights(opts: {
       out.push({ tone: "info", title: `Ин ҳафта ${dec(Math.max(0, lostKg))} кг кам шуд, мақсад ${dec(targetKg)} кг буд`, text: "Ин муқаррарӣ аст: вазн аз об, намак ва хоб ҳам тағйир меёбад. Аз рӯи меню хӯред ва машқи навбатиро иҷро кунед." });
     }
   }
+  if (opts.keeping) return out;
   // 2 ҳафта вазн истод
   const twoWeeksAgo = [...w].reverse().find((p) => daysBetween(p.date, last.date) >= 13);
   if (twoWeeksAgo && Math.abs(twoWeeksAgo.kg - last.kg) < 0.3) {

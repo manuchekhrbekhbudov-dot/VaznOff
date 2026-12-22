@@ -11,6 +11,7 @@ import { todayISO } from "@/lib/health";
 import { addDays } from "@/lib/training/plan";
 import { fieldErrors } from "@/lib/validation";
 import { isHeavy } from "@/lib/heavy";
+import { isPhotoPath } from "@/lib/photo";
 import { DOCTOR_FIRST_TEXT } from "@/lib/safety";
 import { MEALS, PORTION_MULT, mondayOf, portionSizeOf, swapOptions, type Meal } from "@/lib/nutrition";
 import type { TablesInsert } from "@/lib/database.types";
@@ -189,8 +190,7 @@ export async function deleteFoodLog(id: number): Promise<ActionResult> {
 
 export async function attachFoodPhoto(id: number, path: string): Promise<ActionResult> {
   const user = await requireUser(["client"]);
-  const re = new RegExp(`^${user.id}/[\\w.-]+\\.(jpg|webp)$`);
-  if (!Number.isInteger(id) || id <= 0 || !re.test(path)) return { ok: false, error: GENERIC_ERROR };
+  if (!Number.isInteger(id) || id <= 0 || !isPhotoPath(path, user.id)) return { ok: false, error: GENERIC_ERROR };
   const supabase = await createClient();
   const { data: old } = await supabase.from("food_logs").select("photo_path").eq("id", id).eq("client_id", user.id).maybeSingle();
   const { data, error } = await supabase.from("food_logs").update({ photo_path: path }).eq("id", id).eq("client_id", user.id).select("id");

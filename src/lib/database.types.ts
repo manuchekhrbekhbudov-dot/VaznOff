@@ -497,6 +497,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"reviews": {
+                  Row: {
+                    "body": string,"client_id": string,"created_at": string,"lost_kg": number | null,"rating": number,"show_name": boolean,"status": string,"updated_at": string,"weeks": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"client_id": string,"created_at"?: string,"lost_kg"?: number | null,"rating": number,"show_name"?: boolean,"status"?: string,"updated_at"?: string,"weeks"?: number | null
+                  }
+                  Update: {
+                    "body"?: string,"client_id"?: string,"created_at"?: string,"lost_kg"?: number | null,"rating"?: number,"show_name"?: boolean,"status"?: string,"updated_at"?: string,"weeks"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reviews_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"telegram_link_codes": {
                   Row: {
                     "chat_id": number | null,"code": string,"expires_at": string,"used_at": string | null,"user_id": string

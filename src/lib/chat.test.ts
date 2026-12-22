@@ -13,7 +13,7 @@ const foods = foodsJson as unknown as FoodRow[];
 const exercises = library.exercises as unknown as LibExercise[];
 const DATE = "2026-12-23"; // чоршанбе
 
-function context(o: { medical?: MedicalFlag[]; askHealth?: boolean; hour?: number; profile?: Partial<TrainingProfile>; done?: boolean } = {}): ChatContext {
+function context(o: { medical?: MedicalFlag[]; askHealth?: boolean; hour?: number; profile?: Partial<TrainingProfile>; done?: boolean; keep?: boolean } = {}): ChatContext {
   const body = { heightCm: 178, age: 32, trainingDays: 3, goalKg: 82 };
   const targets = dailyTargets({ ...body, weightKg: 98 });
   const profile: TrainingProfile = {
@@ -24,6 +24,7 @@ function context(o: { medical?: MedicalFlag[]; askHealth?: boolean; hour?: numbe
     p: {
       targets, weeklyKg: weeklyLossKg(targets.deficit), eta: estimateGoal({ ...body, startKg: 98, from: new Date(DATE) }),
       currentWeight: 98, goalKg: 82, height_cm: 178, medical: o.medical ?? [], askHealth: o.askHealth ?? false,
+      keep: { since: o.keep ? DATE : null, lo: 79.5, hi: 84.5 },
     },
     foods, week: buildWeekMenu({ foods, date: DATE, targets, seed: "chat" }), date: DATE, seed: "chat", hour: o.hour ?? 13,
     plan: buildDayPlan(profile, { date: DATE, stageWeek: 2, weights: {}, deload: false, fatigueCut: false }, exercises, library.substitutes as unknown as LibSubstitute[]),
@@ -106,6 +107,12 @@ describe("чат: супориши корбар", () => {
     const a = say("дар вақти давидан синаам дард мекунад");
     expect(a.call).toBe(true);
     expect(text(a)).toContain("103");
+  });
+  it("баъди мақсад: вазнро нигоҳ доштан, на кам кардан", () => {
+    const k = context({ keep: true });
+    expect(text(say("Кай ба мақсад мерасам?", k))).toMatch(/расидаед: 82 кг\. Акнун вазнро аз 79,5 то 84,5 кг/);
+    expect(text(say("вазнам намеафтад", k))).toMatch(/ин хуб аст/);
+    expect(text(say("вазнам намеафтад"))).not.toMatch(/ин хуб аст/);
   });
   it("мақсади хеле кам қабул намешавад", () => {
     expect(text(say("ман 50 кг шавам мешавад?"))).toContain("Камтарин вазни мақсад 58,7 кг");

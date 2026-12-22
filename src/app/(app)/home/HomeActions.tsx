@@ -10,6 +10,7 @@ import { logMenuMeal } from "@/app/actions/food";
 import { logWeight } from "@/app/actions/progress";
 import { dec, decFixed } from "@/lib/format";
 import type { Meal } from "@/lib/nutrition";
+import { ODD_JUMP_KG } from "@/lib/progress";
 import type { ActionResult } from "@/app/actions/account";
 
 function TwoButtons({ yes, no, onYes, onNo }: {
@@ -86,8 +87,8 @@ function HoldButton({ onStep, label, children }: { onStep: () => void; label: st
 const parseKg = (t: string) => Number(t.trim().replace(",", "."));
 
 /** Вазнро навиштан бе баромадан аз «Имрӯз»: варақи поён, ақрабаки тарозу бо рақам ҳаракат мекунад */
-export function WeighButton({ start, now, goal, due, main = false, plain = false }: {
-  start: number; now: number; goal: number; due: boolean; main?: boolean;
+export function WeighButton({ start, now, goal, due, main = false, plain = false, keep = false }: {
+  start: number; now: number; goal: number; due: boolean; main?: boolean; keep?: boolean;
   /** бе шкалаи мақсад (мизоҷе, ки аввал бояд ба духтур равад) */
   plain?: boolean;
 }) {
@@ -101,6 +102,10 @@ export function WeighButton({ start, now, goal, due, main = false, plain = false
     return decFixed(Math.min(300, Math.max(30, Math.round(((Number.isFinite(v) ? v : now) + d) * 10) / 10)));
   });
   const open = () => { a.setMsg(null); setText(decFixed(now)); box.current?.showModal(); };
+  const save = () => {
+    if (!ok || (Math.abs(kg - now) >= ODD_JUMP_KG && !confirm(`Вазни охирин ${dec(now)} кг буд. ${dec(kg)} кг дуруст аст?`))) return;
+    a.run(() => logWeight({ kg: text }), () => box.current?.close());
+  };
   const id = main ? "weigh-main" : "weigh";
   return (
     <>
@@ -109,7 +114,7 @@ export function WeighButton({ start, now, goal, due, main = false, plain = false
         <IconScale size={main ? 24 : 20} /> {main ? "Вазни имрӯзро навиштан" : "Вазн"}
       </button>
       <dialog ref={box} aria-labelledby={`${id}-h`} className="sheet" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
-        <form noValidate className="sheet-body" onSubmit={(e) => { e.preventDefault(); if (ok) a.run(() => logWeight({ kg: text }), () => box.current?.close()); }}>
+        <form noValidate className="sheet-body" onSubmit={(e) => { e.preventDefault(); save(); }}>
           <div className="flex items-center justify-between gap-3">
             <h2 id={`${id}-h`} className="sec-title">Вазни имрӯз</h2>
             <button type="button" onClick={() => box.current?.close()} aria-label="Пӯшидан" className="grid h-11 w-11 place-items-center rounded-full bg-muted"><IconClose size={20} /></button>
@@ -123,7 +128,7 @@ export function WeighButton({ start, now, goal, due, main = false, plain = false
             </label>
             <HoldButton label="0,1 кг зиёд кардан" onStep={() => step(0.1)}><IconPlus size={26} /></HoldButton>
           </div>
-          {!plain && <WeightScale bare start={start} now={ok ? kg : now} goal={goal} settle={false} />}
+          {!plain && <WeightScale bare keep={keep} start={start} now={ok ? kg : now} goal={goal} settle={false} />}
           <p className="text-sm text-fg-muted">Охирин вазн: {dec(now)} кг. Саҳар, пеш аз хӯрок баркашед.</p>
           {!ok && <p role="alert" className="text-sm font-medium text-danger-ink">Вазн: рақам нависед, аз 30 то 300 кг</p>}
           {a.msg && !a.msg.ok && <Msg m={a.errors.kg ? { ok: false, text: a.errors.kg } : a.msg} />}

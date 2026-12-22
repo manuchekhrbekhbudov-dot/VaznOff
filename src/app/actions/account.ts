@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
@@ -292,6 +292,7 @@ export async function deleteAccount(password: string): Promise<ActionResult> {
   if (nErr) return { ok: false, error: GENERIC_ERROR };
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) return { ok: false, error: GENERIC_ERROR };
+  updateTag("reviews"); // отзывро база бо аккаунт якҷоя нест кард
   const gone = { role: user.role, name: user.full_name, phone: user.phone };
   after(() => notifyAccountDeleted(gone.role as "client" | "trainer", gone.name, gone.phone));
   const supabase = await createClient();

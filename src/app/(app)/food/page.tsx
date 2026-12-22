@@ -15,6 +15,7 @@ import { DishArt } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
 import { HealthQuestions } from "@/components/HealthQuestions";
 import { MealIcon } from "@/components/MealIcon";
+import { Photo } from "@/components/Photo";
 import { IconChat, IconChevron, IconClock, IconPlus } from "@/components/icons";
 import { AddFood, DishActions, LogActions, type PickFood } from "./FoodForms";
 
@@ -47,7 +48,7 @@ function Meter({ label, value, unit, goal, ok }: { label: string; value: string;
 
 function DayTabs({ week, day, today }: { week: DayMenu[]; day: string; today: string }) {
   return (
-    <nav aria-label="Рӯзҳои ҳафта" className="grid grid-cols-7 gap-1">
+    <nav aria-label="Рӯзҳои ҳафта" className="grid grid-cols-7 gap-0.5 min-[400px]:gap-1">
       {week.map((d) => {
         const active = d.date === day;
         return (
@@ -96,30 +97,26 @@ type Log = {
   photo_path: string | null; trainer_comment: string | null; food: { name_tj: string } | null;
 };
 
-function LogList({ logs, userId, photoUrl }: { logs: Log[]; userId: string; photoUrl: (p: string | null) => string | null }) {
+function LogList({ logs, userId }: { logs: Log[]; userId: string }) {
   return (
     <ul className="divide-y divide-line border-t border-line">
-      {logs.map((l) => {
-        const url = photoUrl(l.photo_path);
-        return (
-          <li key={l.id} className="py-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {url && <img src={url} alt="Акси табақ" className="h-11 w-11 shrink-0 rounded-lg object-cover" />}
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{l.food?.name_tj ?? l.custom_name ?? "Хӯрок"}</p>
-                  <p className="text-xs text-fg-subtle">{l.from_menu ? "аз меню · " : ""}{l.grams ? `${Math.round(Number(l.grams))} г · ` : ""}{Math.round(Number(l.kcal))} ккал</p>
-                </div>
+      {logs.map((l) => (
+        <li key={l.id} className="py-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Photo bucket="food-photos" path={l.photo_path} alt="Акси табақ" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{l.food?.name_tj ?? l.custom_name ?? "Хӯрок"}</p>
+                <p className="text-xs text-fg-subtle">{l.from_menu ? "аз меню · " : ""}{l.grams ? `${Math.round(Number(l.grams))} г · ` : ""}{Math.round(Number(l.kcal))} ккал</p>
               </div>
-              <LogActions id={l.id} userId={userId} hasPhoto={!!l.photo_path} />
             </div>
-            {l.trainer_comment && (
-              <p className="mt-1 flex gap-2 rounded-lg bg-info-soft px-3 py-2 text-sm text-info-ink"><IconChat size={18} className="mt-0.5 shrink-0" /><span>Тренер: {l.trainer_comment}</span></p>
-            )}
-          </li>
-        );
-      })}
+            <LogActions id={l.id} userId={userId} hasPhoto={!!l.photo_path} />
+          </div>
+          {l.trainer_comment && (
+            <p className="mt-1 flex gap-2 rounded-lg bg-info-soft px-3 py-2 text-sm text-info-ink"><IconChat size={18} className="mt-0.5 shrink-0" /><span>Тренер: {l.trainer_comment}</span></p>
+          )}
+        </li>
+      ))}
     </ul>
   );
 }
@@ -146,9 +143,6 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
     id: f.id, name: f.name_tj, alt: f.name_alt ?? null, label: f.portion_label, portion_g: Number(f.portion_g),
     kcal_100: f.kcal_100 == null ? null : Number(f.kcal_100), verify: f.needs_verification,
   }));
-  const paths = logs.map((l) => l.photo_path).filter((x): x is string => !!x);
-  const signed = paths.length ? (await supabase.storage.from("food-photos").createSignedUrls(paths, 3600)).data ?? [] : [];
-  const photoUrl = (path: string | null) => (path ? signed.find((s) => s.path === path)?.signedUrl ?? null : null);
   const eaten = Math.round(logs.reduce((s, l) => s + Number(l.kcal), 0));
   const protein = Math.round(logs.reduce((s, l) => s + Number(l.protein ?? 0), 0));
 
@@ -165,7 +159,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
 
       {MEALS.map((meal) => (
         <MealSection key={meal} meal={meal} date={viewDay} today={today} p={p} week={week} foods={foods} seed={user.id}
-          logs={logs.filter((l) => l.meal === meal)} pick={pick} userId={user.id} photoUrl={photoUrl} />
+          logs={logs.filter((l) => l.meal === meal)} pick={pick} userId={user.id} />
       ))}
 
       {!p.medical.length && <HowCounted p={p} />}
@@ -218,9 +212,9 @@ function Summary({ p, day, isToday, eaten, protein, dinnerLogged }: {
   );
 }
 
-function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, userId, photoUrl }: {
+function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, userId }: {
   meal: Meal; date: string; today: string; p: ClientProfile; week: DayMenu[]; foods: FoodRow[]; seed: string;
-  logs: Log[]; pick: PickFood[]; userId: string; photoUrl: (p: string | null) => string | null;
+  logs: Log[]; pick: PickFood[]; userId: string;
 }) {
   const isToday = date === today;
   const m = p.medical.length ? null : week.find((d) => d.date === date)?.meals.find((x) => x.meal === meal) ?? null;
@@ -263,7 +257,7 @@ function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, user
 
       {isToday && (
         <>
-          {logs.length > 0 && <LogList logs={logs} userId={userId} photoUrl={photoUrl} />}
+          {logs.length > 0 && <LogList logs={logs} userId={userId} />}
           <details className="group border-t border-line">
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-semibold">
               <IconPlus size={18} className="text-brand-ink transition-transform group-open:rotate-45" /> {m ? "Чизи дигар хӯрдам" : "Хӯрокро навиштан"}

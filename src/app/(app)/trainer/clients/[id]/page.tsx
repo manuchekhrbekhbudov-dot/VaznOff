@@ -10,6 +10,7 @@ import { todayISO } from "@/lib/health";
 import { LEVEL_LABEL, RISK_LABEL, WEEKDAYS, formatISODateTj } from "@/lib/labels";
 import { MEAL_LABEL, foodHeavyReasons, indexFoods, mondayOf, type DayMenu, type FoodRow, type Meal } from "@/lib/nutrition";
 import { formatPhone } from "@/lib/phone";
+import { photoUrl } from "@/lib/photo";
 import { MEASURE_KEYS, MEASURE_LABEL, measureDeltas, weightInsights } from "@/lib/progress";
 import { addDays, isoDow, weekKinds } from "@/lib/training/plan";
 import { DONE_OR_STOPPED, dayMark } from "@/lib/training/progress";
@@ -17,6 +18,7 @@ import { Alert, buttonClass } from "@/components/ui";
 import { BackLink } from "@/components/BackLink";
 import { DishArt } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
+import { Photo } from "@/components/Photo";
 import { WeightChart } from "@/components/WeightChart";
 import { WeightScale } from "@/components/WeightScale";
 import { MARK_LABEL, MARK_STYLE } from "@/components/day-mark";
@@ -89,6 +91,7 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
   ]);
   if (!p || !prof) notFound();
   const medical = p.medical.length > 0;
+  const keeping = !medical && !!p.keep.since;
   const today = todayISO();
   const monday = mondayOf(today);
   const [menus, { data: logs }, { data: ms }, { data: done }, { data: daily }] = await Promise.all([
@@ -103,12 +106,9 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
   const t = p.targets;
   const measures = (ms ?? []).map((m) => ({ date: m.measured_on, waist: m.waist, chest: m.chest, arm: m.arm, thigh: m.thigh, neck: m.neck }));
   const deltas = measureDeltas(measures);
-  const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today, medical });
+  const insights = weightInsights({ weights: p.weights, measures, startDate: p.startDate, weeklyKg: medical ? 0 : p.weeklyKg, today, medical, keeping });
   const pace = paces(p);
 
-  const paths = (logs ?? []).map((f) => f.photo_path).filter((x): x is string => !!x);
-  const signed = paths.length ? (await supabase.storage.from("food-photos").createSignedUrls(paths, 3600)).data ?? [] : [];
-  const url = (path: string | null) => (path ? signed.find((s) => s.path === path)?.signedUrl ?? null : null);
   const byDay = Array.from({ length: 7 }, (_, i) => addDays(today, -i)).map((date) => {
     const rows = (logs ?? []).filter((f) => f.eaten_on === date);
     return { date, rows, kcal: Math.round(rows.reduce((s, r) => s + Number(r.kcal), 0)) };
@@ -134,7 +134,12 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
 
       {medical
         ? <DoctorFirst flags={p.medical} what="home" trainer />
-        : <WeightScale start={p.startKg} now={p.currentWeight} goal={p.goalKg} />}
+        : <WeightScale keep={keeping} start={p.startKg} now={p.currentWeight} goal={p.goalKg} />}
+      {keeping && (
+        <Alert tone={p.keep.below ? "warn" : "success"} title={p.keep.below ? `Вазн аз ${dec(p.keep.lo)} кг поён рафт` : "Мизоҷ ба мақсад расид"}>
+          {`Вазифаи ӯ акнун нигоҳ доштани вазн аст: аз ${dec(p.keep.lo)} то ${dec(p.keep.hi)} кг. Дар норма камбуд нест.`}
+        </Alert>
+      )}
       {(p.risks.length > 0 || p.health_notes) && (
         <Alert tone="warn" title="Саломатӣ">
           {p.risks.map((r) => RISK_LABEL[r]).join(", ")}{p.health_notes && <span className="block">Навиштааст: {p.health_notes}</span>}
@@ -150,7 +155,7 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
         {p.weights.length > 1
           ? <WeightChart points={p.weights} goal={medical ? null : p.goalKg} />
           : <p className="text-sm text-fg-muted">Ҳоло танҳо вазни аввал ҳаст: {dec(p.startKg)} кг.</p>}
-        <TrainerWeightForm clientId={id} />
+        <TrainerWeightForm clientId={id} now={p.currentWeight} />
       </Section>
 
       {menus && (
@@ -162,7 +167,7 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
 
       {!medical && (
         <Section id="g-h" title="Мақсад ва барнома">
-          <PlanForm clientId={id} pace={pace.value} choices={pace.choices} level={p.level} />
+          <PlanForm clientId={id} pace={pace.value} choices={pace.choices} level={p.level} keeping={keeping} />
         </Section>
       )}
 
@@ -201,12 +206,11 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
             )}
             <ul className="divide-y divide-line">
               {d.rows.map((r) => {
-                const u = url(r.photo_path);
+                const u = photoUrl("food-photos", r.photo_path);
                 return (
                   <li key={r.id} className="space-y-1.5 py-3 text-sm">
                     <div className="flex items-center gap-3">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {u && <a href={u} target="_blank" rel="noreferrer" className="shrink-0"><img src={u} alt="Акси табақ" className="h-14 w-14 rounded-xl object-cover" /></a>}
+                      {u && <a href={u} target="_blank" rel="noreferrer" className="shrink-0"><Photo bucket="food-photos" path={r.photo_path} alt="Акси табақ" className="h-14 w-14 rounded-xl object-cover" /></a>}
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold">{(r.food as { name_tj: string } | null)?.name_tj ?? r.custom_name ?? "Хӯрок"}</p>
                         <p className="text-fg-muted">{MEAL_LABEL[r.meal as Meal]}{r.grams ? `, ${Math.round(Number(r.grams))} г` : ""}, {Math.round(Number(r.kcal))} ккал{r.from_menu ? ", аз меню" : ""}</p>

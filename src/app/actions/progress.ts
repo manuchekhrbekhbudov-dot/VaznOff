@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { todayISO } from "@/lib/health";
-import { notifyFastLoss } from "@/lib/data/notify";
+import { isPhotoPath } from "@/lib/photo";
+import { notifyWeight, recheckGoal } from "@/lib/data/notify";
 import { fieldErrors } from "@/lib/validation";
 import type { ActionResult } from "./account";
 
@@ -47,7 +48,7 @@ export async function logWeight(input: z.input<typeof weightSchema>): Promise<Ac
     { onConflict: "client_id,log_date,by_trainer" },
   );
   if (error) return { ok: false, error: GENERIC_ERROR };
-  await notifyFastLoss(user.id);
+  await notifyWeight(user.id);
   refresh();
   return { ok: true, message: "Вазн нигоҳ дошта шуд" };
 }
@@ -59,6 +60,7 @@ export async function deleteWeight(id: number): Promise<ActionResult> {
   const { data, error } = await supabase.from("weight_logs").delete()
     .eq("id", id).eq("client_id", user.id).eq("by_trainer", false).select("id");
   if (error || !data?.length) return { ok: false, error: GENERIC_ERROR };
+  await recheckGoal(user.id);
   refresh();
   return { ok: true, message: "Нест карда шуд" };
 }
@@ -115,7 +117,7 @@ const BUCKET = "progress-photos";
 
 export async function saveProgressPhoto(input: { front_path?: string | null; side_path?: string | null }): Promise<ActionResult> {
   const user = await requireUser(["client"]);
-  const ok = (p?: string | null) => p == null || new RegExp(`^${user.id}/[\\w.-]+\\.(jpg|webp)$`).test(p);
+  const ok = (p?: string | null) => p == null || isPhotoPath(p, user.id);
   if (!ok(input.front_path) || !ok(input.side_path) || (!input.front_path && !input.side_path)) {
     return { ok: false, error: "Ақаллан як акс бор кунед" };
   }

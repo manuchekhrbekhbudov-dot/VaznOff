@@ -5,8 +5,7 @@ import { scaleMarks } from "@/lib/scale";
  * Хати «Хати тарозу»: хатчаҳо, асос, ақрабак ва рақамҳои зери он. Ҷои ақрабакро --p (0..100) дар
  * элементи .scale муайян мекунад. Ҳам барои вазн, ҳам барои вақти таймерҳо.
  */
-export function ScaleBar({ ticks, text }: { ticks: readonly Tick[]; text: (value: number) => string }) {
-  const marks = scaleMarks(ticks);
+export function ScaleBar({ ticks, text, marks = scaleMarks(ticks) }: { ticks: readonly Tick[]; text: (value: number) => string; marks?: readonly Tick[] }) {
   const lines = ticks.map((t) => (
     <line key={t.at} x1={t.at * 10} x2={t.at * 10} y1={0} y2={t.major ? 100 : 58} className={t.major ? "is-major" : undefined} />
   ));
@@ -21,7 +20,7 @@ export function ScaleBar({ ticks, text }: { ticks: readonly Tick[]; text: (value
         </svg>
       </div>
       <div className="scale-marks">
-        {marks.map((m, i) => <span key={m.at} style={i > 0 && i < marks.length - 1 ? { left: `${m.at}%` } : undefined}>{text(m.kg)}</span>)}
+        {marks.map((m) => <span key={m.at} style={m.at > 0 && m.at < 100 ? { left: `${m.at}%` } : undefined}>{text(m.kg)}</span>)}
       </div>
     </>
   );

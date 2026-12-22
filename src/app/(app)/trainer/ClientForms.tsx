@@ -6,6 +6,7 @@ import { Button, Field, Input, Select } from "@/components/ui";
 import { Msg, useAction } from "@/components/useAction";
 import { IconChat, IconSend } from "@/components/icons";
 import { dec } from "@/lib/format";
+import { ODD_JUMP_KG } from "@/lib/progress";
 import { commentFood, removeClient, respondRequest, trainerLogWeight, trainerSetPlan } from "@/app/actions/trainer";
 
 export function RespondButtons({ linkId }: { linkId: number }) {
@@ -19,11 +20,16 @@ export function RespondButtons({ linkId }: { linkId: number }) {
   );
 }
 
-export function TrainerWeightForm({ clientId }: { clientId: string }) {
+export function TrainerWeightForm({ clientId, now }: { clientId: string; now: number }) {
   const a = useAction();
   const [kg, setKg] = useState("");
+  const save = () => {
+    const n = Number(kg.trim().replace(",", "."));
+    if (n >= 30 && n <= 300 && Math.abs(n - now) >= ODD_JUMP_KG && !confirm(`Вазни охирин ${dec(now)} кг буд. ${dec(n)} кг дуруст аст?`)) return;
+    a.run(() => trainerLogWeight(clientId, { kg }), () => setKg(""));
+  };
   return (
-    <form noValidate className="space-y-2" onSubmit={(e) => { e.preventDefault(); a.run(() => trainerLogWeight(clientId, { kg }), () => setKg("")); }}>
+    <form noValidate className="space-y-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <Field label="Вазни имрӯза (кг)" htmlFor="tkg" error={a.errors.kg} hint="Агар шумо низ нависед, вазни шумо асосӣ ҳисоб мешавад">
         <div className="flex gap-2">
           <Input id="tkg" inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="84,5" invalid={!!a.errors.kg} />
@@ -37,17 +43,19 @@ export function TrainerWeightForm({ clientId }: { clientId: string }) {
 
 export type PaceChoice = { value: string; weeklyKg: number; kcal: number };
 
-export function PlanForm({ clientId, pace, choices, level }: { clientId: string; pace: string; choices: PaceChoice[]; level: string }) {
+export function PlanForm({ clientId, pace, choices, level, keeping }: { clientId: string; pace: string; choices: PaceChoice[]; level: string; keeping: boolean }) {
   const a = useAction();
   const [p, setP] = useState(pace);
   const [lv, setLv] = useState(level);
   return (
     <form noValidate className="space-y-3" onSubmit={(e) => { e.preventDefault(); a.run(() => trainerSetPlan(clientId, { pct: p, level: lv as "beginner" })); }}>
-      <Field label="Суръати камшавӣ" htmlFor="pct" error={a.errors.pct} hint="Муқаррарӣ: камбуд 500 ккал. Дигар суръатҳо дар доираи 300–750 ккал. Норм ҳеҷ гоҳ аз 1500 ккал кам намешавад.">
-        <Select id="pct" value={p} onChange={(e) => setP(e.target.value)}>
-          {choices.map((c) => <option key={c.value} value={c.value}>{c.value === "auto" ? `Муқаррарӣ, ${c.kcal} ккал` : `≈ ${dec(c.weeklyKg, 2)} кг/ҳафта, ${c.kcal} ккал`}</option>)}
-        </Select>
-      </Field>
+      {keeping ? <p className="text-sm text-fg-muted">Мизоҷ вазнро нигоҳ медорад, бинобар ин суръати камшавӣ ҳоло лозим нест.</p> : (
+        <Field label="Суръати камшавӣ" htmlFor="pct" error={a.errors.pct} hint="Муқаррарӣ: камбуд 500 ккал. Дигар суръатҳо дар доираи 300–750 ккал. Норм ҳеҷ гоҳ аз 1500 ккал кам намешавад.">
+          <Select id="pct" value={p} onChange={(e) => setP(e.target.value)}>
+            {choices.map((c) => <option key={c.value} value={c.value}>{c.value === "auto" ? `Муқаррарӣ, ${c.kcal} ккал` : `≈ ${dec(c.weeklyKg, 2)} кг/ҳафта, ${c.kcal} ккал`}</option>)}
+          </Select>
+        </Field>
+      )}
       <Field label="Сатҳи тренировка" htmlFor="lvl" error={a.errors.level}>
         <Select id="lvl" value={lv} onChange={(e) => setLv(e.target.value)}>
           <option value="beginner">Навомӯз</option>

@@ -204,11 +204,12 @@ export function PhotoUpload({ userId }: { userId: string }) {
     <form noValidate className="space-y-3" onSubmit={async (e) => {
       e.preventDefault();
       if (!front && !side) return;
+      const form = e.currentTarget;
       setBusy(true);
       try {
         const fp = front ? await upload(front, "front") : null;
         const sp = side ? await upload(side, "side") : null;
-        a.run(() => saveProgressPhoto({ front_path: fp, side_path: sp }), () => { setFront(null); setSide(null); });
+        a.run(() => saveProgressPhoto({ front_path: fp, side_path: sp }), () => { setFront(null); setSide(null); form.reset(); });
       } catch {
         a.run(async () => ({ ok: false, error: "Акс бор нашуд. Интернетро санҷед ва боз кӯшиш кунед." }));
       } finally {

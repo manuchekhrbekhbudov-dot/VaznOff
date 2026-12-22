@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { givenName } from "./labels";
+import { givenName, shortName } from "./labels";
 import { placeSchema } from "./validation";
 
 describe("номи шахс барои салом", () => {
@@ -9,7 +9,16 @@ describe("номи шахс барои салом", () => {
     expect(givenName("Каримова Нигина")).toBe("Нигина");
     expect(givenName("Сино Назарзода")).toBe("Сино");
     expect(givenName("Алишер")).toBe("Алишер");
-    expect(givenName("  Мизоҷи   Санҷишӣ ")).toBe("Санҷишӣ");
+    // насаб маълум нест: майдон «Ном ва насаб» аст, пас калимаи аввал ном аст
+    expect(givenName("Далер Саидӣ")).toBe("Далер");
+    expect(givenName("  Сино   Раҳмон ")).toBe("Сино");
+  });
+
+  it("дар рейтинги гурӯҳ насаби пурра намоён нест", () => {
+    expect(shortName("Фаррух Раҳимов")).toBe("Фаррух Р.");
+    expect(shortName("Раҳимов Фаррух")).toBe("Фаррух Р.");
+    expect(shortName("Далер Саидӣ")).toBe("Далер С.");
+    expect(shortName("Алишер")).toBe("Алишер");
   });
 });
 

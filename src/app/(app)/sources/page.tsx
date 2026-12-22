@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { BackLink } from "@/components/BackLink";
 import { IconBook, IconChevron, IconDumbbell, IconFood, IconHeart, IconScale, type IconProps } from "@/components/icons";
-import { getLibrarySources } from "@/lib/data/sources";
+import { libraryName } from "@/i18n/library-name";
+import { getLocale } from "@/i18n/server";
+import { getLibrarySources, type LibraryName } from "@/lib/data/sources";
 import { dec } from "@/lib/format";
 import { RULE_GROUPS, type Rule, type RuleGroup } from "@/lib/sources";
 
@@ -37,7 +39,12 @@ function Fold({ title, children }: { title: string; children: ReactNode }) {
 
 /** Аз куҷост ҳар рақам: қоидаҳо, MET-и машқҳо ва калорияи маҳсулот. Барои меҳмон ҳам кушода аст. */
 export default async function SourcesPage() {
-  const { mets, products } = await getLibrarySources();
+  const [{ mets, products }, locale] = await Promise.all([getLibrarySources(), getLocale()]);
+  // меҳмон ҳам ин саҳифаро мебинад: номҳоро худи сервер ба русӣ ва англисӣ медиҳад
+  const nameOf = (x: LibraryName) => libraryName(x.tg, x.alt, locale);
+  const foods = products.map((f) => ({ ...f, name: nameOf(f) }));
+  if (locale !== "tg") foods.sort((a, b) => a.name.localeCompare(b.name, locale));
+  const keep = locale === "tg" ? undefined : "no" as const;
   return (
     <div className="space-y-6">
       <BackLink href="/">Ба саҳифаи асосӣ</BackLink>
@@ -60,10 +67,10 @@ export default async function SourcesPage() {
         <Fold title="MET-и ҳамаи машқҳо">
           <ul className="divide-y divide-line">
             {mets.map((m) => (
-              <li key={m.code} className="flex gap-4 py-3">
-                <b className="num w-12 shrink-0 text-2xl leading-none">{dec(m.met)}</b>
+              <li key={m.code} className="flex gap-3 py-3">
+                <b className="num w-14 shrink-0 whitespace-nowrap text-2xl leading-none">{dec(m.met)}</b>
                 <span className="min-w-0 text-sm">
-                  <span className="block font-semibold">{m.exercises.map((n, i) => <span key={n}>{i > 0 && ", "}<span>{n}</span></span>)}</span>
+                  <span className="block font-semibold" translate={keep}>{m.exercises.map(nameOf).join(", ")}</span>
                   <span className="mt-0.5 block text-xs text-fg-muted" translate="no">{m.code}: {m.name}</span>
                 </span>
               </li>
@@ -74,9 +81,9 @@ export default async function SourcesPage() {
       {products.length > 0 && (
         <Fold title="Калорияи маҳсулот, барои 100 г">
           <ul className="divide-y divide-line text-sm">
-            {products.map((f) => (
-              <li key={f.name} className="flex items-center justify-between gap-3 py-1">
-                <span className="min-w-0 font-semibold">{f.name}</span>
+            {foods.map((f) => (
+              <li key={f.tg} className="flex items-center justify-between gap-3 py-1">
+                <span className="min-w-0 font-semibold" translate={keep}>{f.name}</span>
                 <span className="flex shrink-0 items-center gap-3"><b>{Math.round(f.kcal)}</b>
                   <a href={f.url} target="_blank" rel="noreferrer" className="tap text-brand-ink underline">USDA{f.ndb ? ` ${f.ndb}` : ""}</a></span>
               </li>

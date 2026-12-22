@@ -30,6 +30,8 @@ function ofMeal(m: MenuMeal): ChatDish | null {
 export function chatContext(o: {
   p: {
     targets: Targets; weekTargets?: Targets; weeklyKg: number; eta: { weeks: number; date: Date } | null;
+    /** баъди расидан ба мақсад */
+    keep?: { since: string | null; lo: number; hi: number };
     currentWeight: number; goalKg: number; height_cm: number | string; medical: readonly MedicalFlag[]; askHealth: boolean;
   };
   foods: readonly FoodRow[]; week: readonly DayMenu[]; date: string; seed: string; hour: number;
@@ -47,6 +49,7 @@ export function chatContext(o: {
   return {
     kcal: p.targets.kcal, protein: p.targets.protein, water: p.targets.water, weeklyKg: p.weeklyKg,
     eta: p.eta && { weeks: p.eta.weeks, date: formatDateTj(p.eta.date) },
+    keep: p.keep?.since ? { lo: p.keep.lo, hi: p.keep.hi } : null,
     kg: p.currentWeight, goalKg: p.goalKg, heightCm: Number(p.height_cm), medical: p.medical, askHealth: p.askHealth,
     menu, instead: [...(now ? [now] : []), ...swaps], foods: o.foods,
     workout: !plan ? null : plan.kind === "rest" ? { rest: true, done: o.done, title: "", minutes: 0, kcal: null, time: "" }

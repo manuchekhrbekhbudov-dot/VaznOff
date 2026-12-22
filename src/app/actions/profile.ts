@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -35,6 +35,7 @@ export async function updatePersonal(input: z.input<typeof personalSchema>): Pro
   const { error } = await supabase.from("profiles")
     .update({ full_name: parsed.data.full_name, phone2 }).eq("id", user.id);
   if (error) return { ok: false, error: GENERIC_ERROR };
+  updateTag("reviews"); // ном дар зери отзыв
   revalidatePath("/", "layout");
   return { ok: true, message: "Нигоҳ дошта шуд" };
 }
