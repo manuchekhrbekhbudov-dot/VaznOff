@@ -23,13 +23,13 @@ export function DishActions({ date, meal, canLog, logged, canReset, options }: {
     <div className="space-y-3">
       <div className="flex gap-2">
         {canLog && (
-          <Button className="btn-sm w-auto flex-auto whitespace-nowrap px-2.5" variant={logged ? "secondary" : "primary"} loading={a.pending && !open}
+          <Button className="btn-sm btn-pair" variant={logged ? "secondary" : "primary"} loading={a.pending && !open}
             onClick={() => a.run(() => logMenuMeal({ date, meal }))}>
             {logged ? "Боз аз меню" : <><IconCheck size={18} /> Аз меню хӯрдам</>}
           </Button>
         )}
         {options.length > 0 && (
-          <Button className="btn-sm w-auto flex-auto whitespace-nowrap px-2.5" variant="secondary" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+          <Button className="btn-sm btn-pair" variant="secondary" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
             <IconSwap size={18} /> Иваз кардан
           </Button>
         )}

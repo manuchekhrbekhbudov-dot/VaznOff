@@ -128,7 +128,7 @@ export function Choice<T extends string | number>({ options, value, onChange, mu
   return (
     <div role={multiple ? "group" : "radiogroup"} aria-label={name}
       className={cx("grid", columns === 7 ? "gap-1.5" : "gap-2", columns === 2 && "grid-cols-2", columns === 3 && "grid-cols-3",
-        columns === 4 && "grid-cols-4", columns === 7 && "grid-cols-7", columns === 1 && "grid-cols-1")}>
+        columns === 4 && "grid-cols-4", columns === 7 && "grid-cols-4 min-[400px]:grid-cols-7", columns === 1 && "grid-cols-1")}>
       {options.map((o) => (
         <button
           type="button"

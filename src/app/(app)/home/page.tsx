@@ -148,7 +148,7 @@ function TodayWorkout({ plan, state }: { plan: DayPlan; state: TrainingState }) 
           <p className="mt-0.5 text-sm text-fg-muted">
             <span className="block">{done ? `${plan.minutes} дақиқа` : `Соати ${state.cp.training_time.slice(0, 5)}, ${plan.minutes} дақиқа`}</span>
             <span>{plan.sections.reduce((n, s) => n + s.items.length, 0)} машқ</span>
-            {main && plan.kcal != null && ", "}
+            {plan.kcal != null && ", "}
             {plan.kcal != null && <span className="font-semibold text-energy-ink">≈ {plan.kcal} ккал</span>}
           </p>
           {done

@@ -392,6 +392,9 @@ body {
   .btn-ghost:hover { background: var(--brand-soft); }
 }
 .btn-sm { min-height: 2.75rem; padding: 0.375rem 1rem; border-radius: 12px; font-size: 0.875rem; }
+/* ду тугма дар як сатр, ҳатто дар телефони 360px */
+.btn-pair { flex: 1 1 auto; width: auto; min-width: 0; gap: 0.3rem; padding-inline: 0.5rem; white-space: nowrap; }
+@media (max-width: 374px) { .btn-pair { font-size: 0.8125rem; } }
 
 /* Чархаки бор шудан */
 .spinner { width: 1.1em; height: 1.1em; border-radius: 9999px; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin 700ms linear infinite; }
@@ -544,7 +547,7 @@ main:has(.land-hero) { overflow-x: clip; } /* дастҳои кушодаи од
 /* ---------- Кори асосии рӯз: дар минтақаи ангушт, болои менюи поён ---------- */
 .main-action { position: sticky; z-index: 20; bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
 /* матни зери тугма ором нопадид мешавад, на нимбурида */
-.main-action:not(.on-card)::before { content: ""; position: absolute; z-index: -1; inset: -1.75rem -1rem -1rem; background: linear-gradient(to top, var(--canvas) 68%, transparent); pointer-events: none; }
+.main-action:not(.on-card)::before { content: ""; position: absolute; z-index: -1; inset: -1rem -1rem -1rem; background: linear-gradient(to top, var(--canvas) 68%, transparent); pointer-events: none; }
 .main-action > .btn-primary, .main-action > div > .btn-primary { box-shadow: 0 2px 0 #0e5a2a, 0 0 0 6px var(--action-ring, var(--canvas)); }
 /* дар дохили карта: замина дорад, то матни зераш хонда шудани тугмаро халал надиҳад */
 .main-action.on-card { --action-ring: transparent; margin: 0 -0.5rem -0.5rem; padding: 0.5rem; border-radius: 16px; background: var(--surface); }
