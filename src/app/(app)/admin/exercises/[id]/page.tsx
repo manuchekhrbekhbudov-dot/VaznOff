@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ExerciseForm, type ExerciseRow } from "./ExerciseForm";
+import { BackLink } from "@/components/BackLink";
 
 export default async function AdminExercise({ params }: PageProps<"/admin/exercises/[id]">) {
   await requireUser(["admin"]);
@@ -21,7 +21,7 @@ export default async function AdminExercise({ params }: PageProps<"/admin/exerci
   }
   return (
     <div className="space-y-4">
-      <Link href="/admin/exercises" className="tap text-sm font-semibold text-brand-ink underline">← Ҳамаи машқҳо</Link>
+      <BackLink href="/admin/exercises">Ҳамаи машқҳо</BackLink>
       <h1 className="text-2xl font-extrabold">{row ? row.name_tj : "Машқи нав"}</h1>
       <ExerciseForm row={row} all={all ?? []} subs={subs} />
     </div>

@@ -60,11 +60,10 @@ export const DICT: readonly Row[] = [
   ["Бекор", "Отмена", "Cancel"],
   ["Агар мизоҷон ин машқро иҷро карда бошанд, машқ танҳо пинҳон мешавад.", "Если клиенты уже выполняли это упражнение, оно будет только скрыто.", "If clients have already done this exercise, it will only be hidden."],
   // src/app/(app)/admin/exercises/[id]/page.tsx
-  ["← Ҳамаи машқҳо", "← Все упражнения", "← All exercises"],
+  ["Ҳамаи машқҳо", "Все упражнения", "All exercises"],
   ["Машқи нав", "Новое упражнение", "New exercise"],
   // src/app/(app)/admin/exercises/page.tsx
   ["Машқҳо — админ", "Упражнения — админ", "Exercises — admin"],
-  ["← Панели админ", "← Панель админа", "← Admin panel"],
   ["Машқҳо", "Упражнения", "Exercises"],
   ["машқ ·", "упр. ·", "exercises ·"],
   ["бе видео ё акс", "без видео и фото", "without video or photo"],
@@ -346,7 +345,6 @@ export const DICT: readonly Row[] = [
   ["Дархостро бекор кардан", "Отменить заявку", "Cancel request"],
   ["Тренерро бекор кардан", "Отказаться от тренера", "Remove trainer"],
   // src/app/(app)/profile/trainer/page.tsx
-  ["← Профил", "← Профиль", "← Profile"],
   ["🧑‍🏫 Тренер", "🧑‍🏫 Тренер", "🧑‍🏫 Trainer"],
   ["Тренер вазн, хӯрок ва тренировкаҳои шуморо мебинад, шарҳ менависад ва мақсадро танзим мекунад. Аксҳои «пеш ва баъд»-ро тренер намебинад.", "Тренер видит ваш вес, питание и тренировки, пишет комментарии и настраивает цель. Фото «до и после» тренер не видит.", "Your trainer sees your weight, food and workouts, writes comments and adjusts your goal. The trainer can't see your before/after photos."],
   ["Дархост фиристода шуд", "Заявка отправлена", "Request sent"],
@@ -457,7 +455,7 @@ export const DICT: readonly Row[] = [
   ["Хориҷ", "Убрать", "Remove"],
   // src/app/(app)/trainer/clients/[id]/page.tsx
   ["Мизоҷ", "Клиент", "Client"],
-  ["← Мизоҷони ман", "← Мои клиенты", "← My clients"],
+  ["Мизоҷони ман", "Мои клиенты", "My clients"],
   ["кг →", "кг →", "kg →"],
   ["кг ·", "кг ·", "kg ·"],
   ["сол ·", "лет ·", "yrs ·"],
@@ -482,7 +480,6 @@ export const DICT: readonly Row[] = [
   ["🔒 Аксҳои «пеш ва баъд»-и мизоҷ танҳо барои худи ӯ намоёнанд.", "🔒 Фото «до и после» клиента видит только он сам.", "🔒 The client's before/after photos are visible only to the client."],
   ["Мизоҷи шумо аз", "Ваш клиент с", "Your client since"],
   // src/app/(app)/trainer/groups/[id]/page.tsx
-  ["← Гурӯҳҳои ман", "← Мои группы", "← My groups"],
   ["Гурӯҳ дар бойгонӣ", "Группа в архиве", "Group archived"],
   ["Рамзи ҳамроҳшавӣ", "Код для вступления", "Join code"],
   ["Нусхаи рамз", "Копировать код", "Copy code"],

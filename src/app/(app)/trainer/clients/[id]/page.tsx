@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -13,6 +12,7 @@ import { weeklyGoalPct, bmi } from "@/lib/health";
 import { Alert, Card } from "@/components/ui";
 import { WeightChart } from "@/components/WeightChart";
 import { CommentForm, PlanForm, RemoveClientButton, TrainerWeightForm } from "../../ClientForms";
+import { BackLink } from "@/components/BackLink";
 
 export const metadata = { title: "Мизоҷ" };
 
@@ -84,7 +84,7 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
 
   return (
     <div className="space-y-5">
-      <Link href="/trainer" className="tap text-sm font-semibold text-fg-muted hover:text-fg">← Мизоҷони ман</Link>
+      <BackLink href="/trainer">Мизоҷони ман</BackLink>
 
       <section className="hero-brand rise-in rounded-3xl p-5">
         <p className="muted-on-brand text-sm font-semibold">Мизоҷ</p>

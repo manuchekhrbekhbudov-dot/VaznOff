@@ -10,6 +10,7 @@ import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 import { ExerciseCoach } from "./ExerciseCoach";
 import { FigureZoom } from "@/components/FigureZoom";
 import { techniqueSteps } from "@/lib/training/technique";
+import { BackLink } from "@/components/BackLink";
 
 /** «Фоидааш» — аз гурӯҳи мушак ва намуди машқ (маълумоти база), на аз худ */
 const BENEFIT_BY_MUSCLE: Record<string, string> = {
@@ -72,7 +73,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
 
   return (
     <div className="space-y-4">
-      <Link href="/exercises" className="tap text-sm font-semibold text-brand-ink underline">← Ҳамаи машқҳо</Link>
+      <BackLink href="/exercises">Ҳамаи машқҳо</BackLink>
       <div>
         <h1 className="text-2xl font-extrabold">{e.name_tj}</h1>
         {e.name_alt && <p className="text-fg-subtle">{e.name_alt}</p>}
