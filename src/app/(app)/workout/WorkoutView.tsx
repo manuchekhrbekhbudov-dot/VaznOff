@@ -9,6 +9,7 @@ import type { PlanItem, PlanSection } from "@/lib/training/plan";
 import { weightWarning, WARNING_TEXT } from "@/lib/training/dumbbell";
 import { claimTimer, releaseTimer } from "@/components/timer-bus";
 import { PauseOffscreen } from "@/components/PauseOffscreen";
+import { FigureZoom } from "@/components/FigureZoom";
 import { stepFigure } from "@/lib/training/step-figures";
 import { completeExercise, finishWorkout, setExerciseWeight, swapExercise } from "@/app/actions/training";
 
@@ -89,8 +90,8 @@ function itemLine(item: PlanItem, section: PlanSection) {
   return parts.join(" — ");
 }
 
-function ExerciseCard({ item, index, section, workoutId, logged, subs, testWeek, onMessage }: {
-  item: PlanItem; index: number; section: PlanSection; workoutId: number; logged?: Logged[number]; subs: SubOption[];
+function ExerciseCard({ item, index, section, workoutId, logged, subs, testWeek, onMessage, steps }: {
+  item: PlanItem; index: number; section: PlanSection; workoutId: number; logged?: Logged[number]; subs: SubOption[]; steps: string[];
   testWeek: boolean; onMessage: (m: { ok: boolean; text: string }) => void;
 }) {
   const [pending, start] = useTransition();
@@ -132,14 +133,21 @@ function ExerciseCard({ item, index, section, workoutId, logged, subs, testWeek,
       {justDone && done && <Burst />}
       <span className="wk-num" aria-hidden="true">{done ? "✓" : index + 1}</span>
       <div className="flex gap-3">
-        <Link href={`/exercises/${item.slug}`} aria-label={`Чӣ тавр иҷро кардан: ${item.name}`}
-          className="wk-thumb flex h-20 w-24 shrink-0 items-center justify-center bg-muted text-center text-[11px] leading-tight text-fg-subtle ring-brand focus-visible:ring-2">
-          {/* аксҳо аз захираи худи мо, ҳангоми бор кардан фишурда мешаванд */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {item.image_url ? <img src={item.image_url} alt="" className="h-full w-full object-cover" />
-            : hasExerciseFigure(item.slug) ? <ExerciseFigure slug={item.slug} label={`Намунаи машқ: ${item.name}`} className="fig-stage h-full w-full p-0.5" />
-            : "Акс ҳоло нест"}
-        </Link>
+        {!item.image_url && hasExerciseFigure(item.slug) ? (
+          <FigureZoom slug={item.slug} title={item.name} steps={steps} href={`/exercises/${item.slug}`}
+            className="wk-thumb h-20 w-24 shrink-0 bg-muted">
+            <ExerciseFigure slug={item.slug} label={`Намунаи машқ: ${item.name}`} className="fig-stage h-full w-full p-0.5" />
+          </FigureZoom>
+        ) : (
+          <Link href={`/exercises/${item.slug}`} aria-label={`Чӣ тавр иҷро кардан: ${item.name}`}
+            className="wk-thumb flex h-20 w-24 shrink-0 items-center justify-center bg-muted text-center text-[11px] leading-tight text-fg-subtle ring-brand focus-visible:ring-2">
+            {/* аксҳо аз захираи худи мо, ҳангоми бор кардан фишурда мешаванд */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {item.image_url ? <img src={item.image_url} alt="" className="h-full w-full object-cover" />
+              : hasExerciseFigure(item.slug) ? <ExerciseFigure slug={item.slug} label={`Намунаи машқ: ${item.name}`} className="fig-stage h-full w-full p-0.5" />
+              : "Акс ҳоло нест"}
+          </Link>
+        )}
         <div className="min-w-0 flex-1 self-center">
           <p className="font-bold leading-snug">{item.name}{item.name_alt && <span className="font-normal text-fg-subtle"> ({item.name_alt})</span>}</p>
           <p className="mt-0.5 text-sm text-fg-muted">{itemLine({ ...item, weight_kg: weight }, section)}</p>
@@ -234,8 +242,9 @@ function ExerciseCard({ item, index, section, workoutId, logged, subs, testWeek,
   );
 }
 
-export function WorkoutView({ workoutId, sections, logged, subs, testWeek }: {
+export function WorkoutView({ workoutId, sections, logged, subs, testWeek, techniques = {} }: {
   workoutId: number; sections: PlanSection[]; logged: Logged; subs: Record<number, SubOption[]>; testWeek: boolean;
+  techniques?: Record<number, string[]>;
 }) {
   const router = useRouter();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -289,7 +298,9 @@ export function WorkoutView({ workoutId, sections, logged, subs, testWeek }: {
                   return (
                     <li key={t}>
                       {fig && hasExerciseFigure(fig) && (
-                        <ExerciseFigure slug={fig} label="" className="fig-stage h-14 w-[72px] shrink-0 rounded-xl ring-1 ring-line" />
+                        <FigureZoom slug={fig} title={t.split(" — ")[0]} steps={[t]} className="h-14 w-[72px] shrink-0 rounded-xl">
+                          <ExerciseFigure slug={fig} label="" className="fig-stage h-full w-full rounded-xl ring-1 ring-line" />
+                        </FigureZoom>
                       )}
                       <span className="self-center">{t}</span>
                     </li>
@@ -300,7 +311,7 @@ export function WorkoutView({ workoutId, sections, logged, subs, testWeek }: {
           )}
           {s.items.map((i, idx) => (
             <ExerciseCard key={i.exercise_id} item={i} index={idx} section={s} workoutId={workoutId} logged={logged[i.exercise_id]}
-              subs={subs[i.exercise_id] ?? []} testWeek={testWeek} onMessage={setMsg} />
+              subs={subs[i.exercise_id] ?? []} testWeek={testWeek} onMessage={setMsg} steps={techniques[i.exercise_id] ?? []} />
           ))}
         </Card>
       ))}

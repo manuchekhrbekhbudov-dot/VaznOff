@@ -792,3 +792,33 @@ html[data-xl="pending"] main { visibility: hidden; }
 /* Қадамҳои гармкунӣ/кашиш бо одамча: [рақам] [одамча] матн */
 .wk-steps.has-fig li { align-items: center; }
 .wk-steps.has-fig li::before { margin-top: 0; }
+
+/* ===============================================================
+   Одамчаи калон дар тамоми экран (ангушт ба одамча)
+   =============================================================== */
+.fig-zoom-btn { position: absolute; inset: 0; display: block; cursor: zoom-in; border-radius: inherit; }
+.fig-zoom-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.fig-zoom-hint {
+  position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center;
+  width: 1.375rem; height: 1.375rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 800;
+  color: #fff; background: rgb(22 163 74 / 0.9); box-shadow: 0 2px 6px rgb(0 0 0 / 0.2); pointer-events: none;
+}
+.fig-zoom {
+  position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center;
+  background: rgb(2 6 23 / 0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: fig-zoom-fade 200ms var(--ease) both;
+}
+.fig-zoom-panel {
+  width: 100%; max-width: 32rem; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; gap: 1rem; padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0; background: var(--surface); box-shadow: var(--shadow-3);
+  animation: fig-zoom-up 320ms var(--ease) both;
+}
+@media (min-width: 640px) { .fig-zoom { align-items: center; } .fig-zoom-panel { border-radius: 28px; max-height: 92dvh; } }
+.fig-zoom-close {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 9999px;
+  font-size: 1.1rem; font-weight: 800; color: var(--fg); background: var(--muted);
+}
+.coach-side.is-on { color: var(--brand-ink); box-shadow: inset 0 0 0 1.5px var(--brand), var(--shadow-1); background: var(--brand-soft); }
+@keyframes fig-zoom-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fig-zoom-up { from { transform: translateY(40px); opacity: 0.4; } to { transform: none; opacity: 1; } }

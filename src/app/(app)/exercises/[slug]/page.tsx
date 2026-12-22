@@ -8,6 +8,8 @@ import { MUSCLE_LABEL } from "@/lib/training/labels";
 import { Alert, Card } from "@/components/ui";
 import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 import { ExerciseCoach } from "./ExerciseCoach";
+import { FigureZoom } from "@/components/FigureZoom";
+import { techniqueSteps } from "@/lib/training/technique";
 
 /** «Фоидааш» — аз гурӯҳи мушак ва намуди машқ (маълумоти база), на аз худ */
 const BENEFIT_BY_MUSCLE: Record<string, string> = {
@@ -25,10 +27,6 @@ const BENEFIT_BY_CATEGORY: Record<string, string> = {
 };
 const HOLD_SLUGS = new Set(["plank", "side_plank", "wall_sit"]);
 
-/** Техника → қадамҳо (ҷумла ба ҷумла) */
-function techniqueSteps(text: string): string[] {
-  return text.split(/(?<=[.!?])\s+/).map((t) => t.trim()).filter(Boolean);
-}
 
 export async function generateMetadata({ params }: PageProps<"/exercises/[slug]">) {
   const { slug } = await params;
@@ -87,8 +85,10 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
           <img src={e.image_url} alt={e.name_tj} className="w-full rounded-2xl" />
         ) : hasExerciseFigure(e.slug) ? (
           <figure className="space-y-1">
-            <ExerciseFigure slug={e.slug} label={`Намунаи машқ: ${e.name_tj} — аз ҳолати аввал то охир`}
-              className="fig-stage aspect-[4/3] w-full rounded-3xl p-2 ring-1 ring-line" />
+            <FigureZoom slug={e.slug} title={e.name_tj} steps={steps} className="w-full rounded-3xl">
+              <ExerciseFigure slug={e.slug} label={`Намунаи машқ: ${e.name_tj} — аз ҳолати аввал то охир`}
+                className="fig-stage aspect-[4/3] w-full rounded-3xl p-2 ring-1 ring-line" />
+            </FigureZoom>
             <figcaption className="text-center text-xs text-fg-subtle">Намунаи ҳаракат (расми нақшавӣ). Видео ҳоло нест — админ илова мекунад.</figcaption>
           </figure>
         ) : (
