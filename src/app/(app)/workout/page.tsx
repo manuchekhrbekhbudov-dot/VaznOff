@@ -8,6 +8,7 @@ import { STAGE_NAMES } from "@/lib/training/plan";
 import { Alert, buttonClass } from "@/components/ui";
 import { WorkoutView, type SubOption } from "./WorkoutView";
 import { StartButton } from "./StartButton";
+import { techniqueSteps } from "@/lib/training/technique";
 
 const SECTION_ICON: Record<string, string> = { warmup: "🔥", main: "💪", hiit: "⚡", cardio: "🏃", cooldown: "🧘" };
 
@@ -89,10 +90,13 @@ export default async function WorkoutPage() {
   }
 
   // тренировка рафта истодааст
-  const [{ data: logs }, lib] = await Promise.all([
+  const planIds = plan.sections.flatMap((x) => x.items.map((i) => i.exercise_id));
+  const [{ data: logs }, lib, { data: tech }] = await Promise.all([
     supabase.from("exercise_logs").select("exercise_id, rating, weight_kg").eq("workout_id", row.id),
     getLibrary(),
+    supabase.from("exercises").select("id, technique").in("id", planIds.length ? planIds : [0]),
   ]);
+  const techniques = Object.fromEntries((tech ?? []).map((t) => [t.id, techniqueSteps(t.technique)]));
   const logged = Object.fromEntries((logs ?? []).map((l) => [l.exercise_id, { rating: l.rating, weight: l.weight_kg == null ? null : Number(l.weight_kg) }]));
   const names = new Map(lib.exercises.map((e) => [e.id, e.name_tj]));
   const subs: Record<number, SubOption[]> = {};
@@ -110,7 +114,7 @@ export default async function WorkoutPage() {
           Агар вазнро 12 маротиба бо техникаи дуруст бардошта натавонед, қайд кунед — вазн худкор 1–2 кг кам мешавад.
         </Alert>
       )}
-      <WorkoutView workoutId={row.id} sections={plan.sections} logged={logged} subs={subs} testWeek={state.weightTestActive} />
+      <WorkoutView workoutId={row.id} sections={plan.sections} logged={logged} subs={subs} testWeek={state.weightTestActive} techniques={techniques} />
     </div>
   );
 }

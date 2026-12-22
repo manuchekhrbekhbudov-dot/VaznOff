@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { renderFigure, renderStatic } from "@/lib/exercise-figure/model";
+import { renderFigure, renderFrame, renderStatic } from "@/lib/exercise-figure/model";
 import { FIGURES } from "@/lib/exercise-figure/poses";
 
 const cache = new Map<string, { moving: string; still: string }>();
@@ -14,11 +14,25 @@ function svgFor(slug: string) {
   return out;
 }
 
+/** Барои экрани калон: SVG бо суръати дигар ва кадрҳои алоҳида (одамчаҳои ҳозира тағйир намеёбанд) */
+export function figureSvgs(slug: string, slow = 1) {
+  const fig = FIGURES[slug];
+  if (!fig) return null;
+  const n = fig.frames.length;
+  const last = n > 2 ? Math.floor(n / 2) : 1;
+  return {
+    moving: slow === 1 ? svgFor(slug)!.moving : renderFigure({ ...fig, dur: (fig.dur ?? 1.7 * n) * slow }),
+    still: svgFor(slug)!.still,
+    start: renderFrame(fig, 0),
+    end: n > 1 && !fig.hold ? renderFrame(fig, last) : null,
+  };
+}
+
 export function hasExerciseFigure(slug: string) {
   return slug in FIGURES;
 }
 
-const colors = {
+export const figureColors = {
   "--fig-body": "var(--color-fg)",
   "--fig-far": "var(--color-fg-subtle)",
   "--fig-eq": "var(--color-line-strong)",
@@ -59,12 +73,12 @@ export function ExerciseFigure({ slug, label, className = "", tone = "default", 
   const fill = "h-full w-full [&>svg]:h-full [&>svg]:w-full";
   const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
   if (still) return (
-    <div {...a11y} className={className} style={tone === "onBrand" ? onBrand : colors}>
+    <div {...a11y} className={className} style={tone === "onBrand" ? onBrand : figureColors}>
       <div className={fill} dangerouslySetInnerHTML={{ __html: svg.still }} />
     </div>
   );
   return (
-    <div {...a11y} className={className} style={tone === "onBrand" ? onBrand : colors}>
+    <div {...a11y} className={className} style={tone === "onBrand" ? onBrand : figureColors}>
       {/* SVG-ро худи код месозад (аз маълумоти корбар нест) */}
       <div className={`${fill} motion-reduce:hidden`} dangerouslySetInnerHTML={{ __html: svg.moving }} />
       <div className={`${fill} hidden motion-reduce:block`} dangerouslySetInnerHTML={{ __html: svg.still }} />
