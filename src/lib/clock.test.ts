@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   coachAdvance, coachIdle, coachPause, coachResume, coachSeconds, countdownIdle, countdownLeftMs, countdownPause,
   countdownResume, countdownStart, intervalSegments, isCoachState, isCountdown, isRunState, mmss, runIdle, runMs, runPause, runResume, runSkip,
-  segmentAt, workRest, type CoachState,
+  segmentAt, segmentBeeps, workRest, type CoachState,
 } from "./clock";
 
 const T0 = 1_800_000_000_000;
@@ -104,5 +104,15 @@ describe("давра ва HIIT: як соат барои ҳамаи порчаҳ
     expect(isRunState({ base: total + 1, at: null }, total)).toBe(false);
     expect(isRunState({ base: -1, at: null }, total)).toBe(false);
     expect(isRunState("x", total)).toBe(false);
+  });
+});
+
+describe("садоҳои таймер", () => {
+  it("дар охири ҳар порча як садо, баъди истироҳат ва дар анҷом «оғоз»", () => {
+    // 2 машқ × 2 давр, 40 с кор, 20 с истироҳат
+    const beeps = segmentBeeps(intervalSegments(2, 2, 40, 20));
+    expect(beeps.map((b) => b.ms / 1000)).toEqual([40, 60, 100, 120, 160, 180, 220]);
+    expect(beeps.map((b) => b.go)).toEqual([false, true, false, true, false, true, true]);
+    expect(segmentBeeps([])).toEqual([]);
   });
 });

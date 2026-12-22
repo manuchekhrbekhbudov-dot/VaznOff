@@ -85,7 +85,6 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
       </figure>
       <header>
         <h1 className="page-title">{e.name_tj}</h1>
-        {e.name_alt && <p className="text-fg-subtle">{e.name_alt}</p>}
         {e.muscles && <p className="mt-2">{e.muscles}</p>}
         <p className="mt-3 flex flex-wrap gap-1.5">
           <span className="chip">{EQUIPMENT_LABEL[e.equipment]}</span>

@@ -6,7 +6,7 @@ import {
 } from "./plan";
 import { RIR_RULE, baseRange, exerciseRange, nextRepsBonus, nextWeight, weightWarning } from "./dumbbell";
 import { MET_STRETCH, MET_WARMUP, activeSeconds, kcalOf } from "./energy";
-import { adjustDays, checkStage, dayMark, levelOfferAfter, shouldOfferDeload, weekMarks } from "./progress";
+import { adjustDays, checkStage, dayMark, isStopped, levelOfferAfter, shouldOfferDeload, weekMarks } from "./progress";
 import { itemLine } from "./text";
 
 const lib = fixture.exercises as LibExercise[];
@@ -350,6 +350,13 @@ describe("гузаронидашуда ва баргаштан (қисми 9)", 
     expect(dayMark("2026-12-22", o)).toMatchObject({ mark: "done" });
     expect(dayMark("2026-12-21", o).mark).not.toBe("missed");
     expect(dayMark("2026-12-23", o)).toMatchObject({ mark: "today", kind: "strength" });
+  });
+  it("«Ҳолам бад шуд» истироҳат аст, на «гузаронида»", () => {
+    const o = { today: "2026-12-23", days: [1, 3, 5], doneDates: [], startDate: "2026-12-01" };
+    expect(dayMark("2026-12-21", o).mark).toBe("missed");
+    expect(dayMark("2026-12-21", { ...o, stoppedDates: ["2026-12-21"] }).mark).toBe("rest");
+    expect(dayMark("2026-12-23", { ...o, stoppedDates: ["2026-12-23"] }).mark).toBe("rest");
+    expect([isStopped({ kind: "rest", stopped: true }), isStopped({ kind: "workout" }), isStopped(null)]).toEqual([true, false, false]);
   });
   it("ҳафта: иҷро, гузаронда, имрӯз", () => {
     const marks = weekMarks({ today: "2026-12-23", days: [1, 3, 5], doneDates: [], startDate: "2026-12-01" });

@@ -76,9 +76,18 @@ export function shouldOfferDeload(opts: {
   return true;
 }
 
+/** Тренировкаи бо «Ҳолам бад шуд» қатъшуда (нақшаи рӯз дар база) */
+export const isStopped = (plan: unknown): boolean => (plan as { stopped?: unknown } | null)?.stopped === true;
+/** Филтри PostgREST барои тақвим: иҷрошуда ё қатъшуда */
+export const DONE_OR_STOPPED = "status.eq.done,plan->>stopped.eq.true";
+
 export type DayMark = "done" | "missed" | "today" | "planned" | "rest";
 export type MarkedDay = { date: string; dow: number; mark: DayMark; kind: DayKind };
-type MarkOptions = { today: string; days: number[]; doneDates: string[]; startDate: string; kinds?: Record<number, DayKind> };
+type MarkOptions = {
+  today: string; days: number[]; doneDates: string[]; startDate: string; kinds?: Record<number, DayKind>;
+  /** Рӯзҳое, ки мизоҷ «Ҳолам бад шуд» гуфта, тренировкаро қатъ кард: ин истироҳат аст, на «гузаронида» */
+  stoppedDates?: string[];
+};
 
 /**
  * Ҳолати як рӯз. Рӯзи кардиое, ки мизоҷ худаш интихоб накардааст, тавсия аст:
@@ -90,7 +99,7 @@ export function dayMark(date: string, o: MarkOptions): MarkedDay {
   const kind: DayKind = o.kinds?.[dow] ?? (own ? "strength" : "rest");
   let mark: DayMark;
   if (o.doneDates.includes(date)) mark = "done";
-  else if (kind === "rest") mark = "rest";
+  else if (kind === "rest" || o.stoppedDates?.includes(date)) mark = "rest";
   else if (!own) mark = date === o.today ? "today" : date > o.today ? "planned" : "rest";
   else if (date === o.today) mark = "today";
   else if (daysBetween(date, o.today) > 0) mark = daysBetween(o.startDate, date) >= 0 ? "missed" : "rest";

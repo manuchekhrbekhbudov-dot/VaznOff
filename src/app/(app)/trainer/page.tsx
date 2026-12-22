@@ -10,7 +10,7 @@ import { todayISO } from "@/lib/health";
 import { medicalFlags, minGoalKg } from "@/lib/safety";
 import { scalePercent } from "@/lib/scale";
 import { addDays, daysBetween, isoDow } from "@/lib/training/plan";
-import { dayMark, type DayMark } from "@/lib/training/progress";
+import { DONE_OR_STOPPED, dayMark, type DayMark } from "@/lib/training/progress";
 import { RespondButtons } from "./ClientForms";
 import { NotificationItem } from "../home/HomeActions";
 import { GroupForm } from "./GroupForms";
@@ -41,7 +41,7 @@ export default async function TrainerHome() {
     supabase.from("profiles").select("id, full_name").in("id", ids).order("full_name"),
     supabase.from("client_profiles").select("*").in("user_id", ids),
     supabase.from("effective_weights").select("client_id, weight, log_date").in("client_id", ids).order("log_date", { ascending: false }),
-    supabase.from("workouts").select("client_id, workout_date").in("client_id", ids).eq("status", "done").gte("workout_date", monday).lte("workout_date", addDays(monday, 6)),
+    supabase.from("workouts").select("client_id, workout_date, status").in("client_id", ids).or(DONE_OR_STOPPED).gte("workout_date", monday).lte("workout_date", addDays(monday, 6)),
   ]) : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
 
   const clients = (profs ?? []).flatMap((pr) => {
@@ -51,11 +51,13 @@ export default async function TrainerHome() {
     const start = Number(cp.start_weight), now = w ? Number(w.weight) : start;
     const goal = Math.max(Number(cp.goal_weight), minGoalKg(Number(cp.height_cm)));
     const startDate = cp.created_at.slice(0, 10);
-    const doneDates = (wk ?? []).filter((x) => x.client_id === pr.id).map((x) => x.workout_date);
+    const mine = (wk ?? []).filter((x) => x.client_id === pr.id);
+    const doneDates = mine.filter((x) => x.status === "done").map((x) => x.workout_date);
+    const stoppedDates = mine.filter((x) => x.status !== "done").map((x) => x.workout_date);
     const medical = medicalFlags(cp).length > 0;
     const silent = daysBetween(w?.log_date ?? startDate, today) > 14;
     return [{
-      id: pr.id, name: pr.full_name, cp, start, now, goal, doneDates, startDate, medical,
+      id: pr.id, name: pr.full_name, cp, start, now, goal, doneDates, stoppedDates, startDate, medical,
       flag: medical ? "Аввал ба духтур" : silent ? "2 ҳафта вазн навишта нашудааст" : null,
     }];
   });
@@ -64,7 +66,7 @@ export default async function TrainerHome() {
   const schedule = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((date) => {
     const items: Slot[] = clients.filter((c) => !c.medical && c.cp.training_days.includes(isoDow(date))).map((c) => ({
       id: c.id, name: c.name, time: c.cp.training_time.slice(0, 5),
-      mark: dayMark(date, { today, days: c.cp.training_days, doneDates: c.doneDates, startDate: c.startDate }).mark,
+      mark: dayMark(date, { today, days: c.cp.training_days, doneDates: c.doneDates, stoppedDates: c.stoppedDates, startDate: c.startDate }).mark,
     })).sort((a, b) => a.time.localeCompare(b.time));
     return { date, items, clash: items.some((x, i) => i > 0 && items[i - 1].time === x.time) };
   });

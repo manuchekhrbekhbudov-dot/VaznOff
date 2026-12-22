@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useBeeps } from "./beep";
 import { claimTimer, releaseTimer } from "./timer-bus";
 import { loadClock, saveClock, useNow } from "./useClock";
 import {
-  coachAdvance, coachIdle, coachPause, coachResume, coachSeconds, countdownIdle, countdownLeftMs, countdownPause, countdownResume,
-  isCoachState, isCountdown, isRunState, runIdle, runMs, runPause, runResume, runSkip, segmentAt,
+  END_BEEP, coachAdvance, coachIdle, coachPause, coachResume, coachSeconds, countdownIdle, countdownLeftMs, countdownPause, countdownResume,
+  isCoachState, isCountdown, isRunState, runIdle, runMs, runPause, runResume, runSkip, segmentAt, segmentBeeps,
   type CoachState, type Countdown, type RunState, type Segment,
 } from "@/lib/clock";
 
@@ -75,6 +76,7 @@ export function useCountdown(seconds: number, storeKey: string) {
     return () => clearTimeout(t);
   }, [finished, endsAt, storeKey]);
 
+  useBeeps(c.endsAt, END_BEEP);
   useSingle(running, () => commit(countdownPause(c, totalMs, Date.now())));
   useWakeLock(running);
   return {
@@ -107,6 +109,7 @@ export function useSets(planSets: number, restSec: number, storeKey: string) {
     prev.current = phase;
   }, [phase, st, now]);
 
+  useBeeps(st.phase === "rest" && st.at != null ? st.at + st.base : null, END_BEEP);
   useSingle(running, () => commit(coachPause(st, Date.now())));
   useWakeLock(running);
   return {
@@ -160,6 +163,8 @@ export function useIntervals(segs: readonly Segment[], storeKey: string) {
     return () => clearTimeout(t);
   }, [finished, totalMs, storeKey]);
 
+  const beeps = useMemo(() => segmentBeeps(segs), [segs]);
+  useBeeps(st.at == null ? null : st.at - st.base, beeps);
   useSingle(running, () => commit(runPause(st, Date.now())));
   useWakeLock(running);
   return {

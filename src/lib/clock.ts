@@ -111,6 +111,15 @@ export function intervalSegments(items: number, rounds: number, work: number, re
   return out;
 }
 
+/** Садо баъди ms аз лаҳзаи ҳисоб: go — «оғоз кунед» ё «тамом», вагарна «истироҳат» */
+export type Beep = { ms: number; go: boolean };
+export const END_BEEP: readonly Beep[] = [{ ms: 0, go: true }];
+/** Дар охири ҳар порча як садо: баъди истироҳат ва дар охири давра «go» */
+export function segmentBeeps(segs: readonly Segment[]): Beep[] {
+  let ms = 0;
+  return segs.map((s, i) => ({ ms: (ms += s.ms), go: s.phase === "rest" || i === segs.length - 1 }));
+}
+
 export const runIdle: RunState = { base: 0, at: null };
 export const runMs = (s: RunState, now: number): number => s.base + (s.at == null ? 0 : Math.max(0, now - s.at));
 export const runResume = (s: RunState, now: number): RunState => (s.at != null ? s : { ...s, at: now });

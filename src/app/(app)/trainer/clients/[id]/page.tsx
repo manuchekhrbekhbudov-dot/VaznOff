@@ -12,7 +12,7 @@ import { MEAL_LABEL, foodHeavyReasons, indexFoods, mondayOf, type DayMenu, type 
 import { formatPhone } from "@/lib/phone";
 import { MEASURE_KEYS, MEASURE_LABEL, measureDeltas, weightInsights } from "@/lib/progress";
 import { addDays, isoDow, weekKinds } from "@/lib/training/plan";
-import { dayMark } from "@/lib/training/progress";
+import { DONE_OR_STOPPED, dayMark } from "@/lib/training/progress";
 import { Alert, buttonClass } from "@/components/ui";
 import { BackLink } from "@/components/BackLink";
 import { DishArt } from "@/components/DishArt";
@@ -96,7 +96,7 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
     supabase.from("food_logs").select("id, eaten_on, meal, custom_name, grams, kcal, photo_path, trainer_comment, from_menu, food:foods(name_tj)")
       .eq("client_id", id).gte("eaten_on", addDays(today, -6)).order("eaten_on", { ascending: false }).order("created_at"),
     supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", id).order("measured_on"),
-    supabase.from("workouts").select("workout_date").eq("client_id", id).eq("status", "done").gte("workout_date", addDays(monday, -21)),
+    supabase.from("workouts").select("workout_date, status").eq("client_id", id).or(DONE_OR_STOPPED).gte("workout_date", addDays(monday, -21)),
     supabase.from("daily_metrics").select("day, sleep_hours, steps").eq("client_id", id).gte("day", addDays(today, -6)).order("day", { ascending: false }),
   ]);
 
@@ -114,7 +114,8 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
     return { date, rows, kcal: Math.round(rows.reduce((s, r) => s + Number(r.kcal), 0)) };
   }).filter((d) => d.rows.length);
 
-  const marks = { today, days: p.training_days, doneDates: (done ?? []).map((w) => w.workout_date), startDate: p.startDate, kinds: weekKinds(p.training_days, p.stage) };
+  const dates = (is: boolean) => (done ?? []).filter((w) => (w.status === "done") === is).map((w) => w.workout_date);
+  const marks = { today, days: p.training_days, doneDates: dates(true), stoppedDates: dates(false), startDate: p.startDate, kinds: weekKinds(p.training_days, p.stage) };
   const calendar = Array.from({ length: 28 }, (_, i) => dayMark(addDays(monday, i - 21), marks));
 
   return (

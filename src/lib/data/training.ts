@@ -8,7 +8,7 @@ import {
   type Pain, type StoredWeight, type TrainingProfile, type Equipment,
 } from "../training/plan";
 import { healthUnknown, medicalFlags } from "../safety";
-import { checkStage, levelOfferAfter, shouldOfferDeload, weekMarks } from "../training/progress";
+import { checkStage, isStopped, levelOfferAfter, shouldOfferDeload, weekMarks } from "../training/progress";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -54,6 +54,7 @@ export async function loadTrainingState(userId: string, supabase?: Supabase) {
 
   const list = workouts ?? [];
   const doneDates = list.filter((w) => w.status === "done").map((w) => w.workout_date);
+  const stoppedDates = list.filter((w) => w.status !== "done" && isStopped(w.plan)).map((w) => w.workout_date);
   const lastDone = list.find((w) => w.status === "done");
   const startDate = cp.created_at.slice(0, 10);
   const todayRow = list.find((w) => w.workout_date === today) ?? null;
@@ -72,7 +73,7 @@ export async function loadTrainingState(userId: string, supabase?: Supabase) {
     askHealth: healthUnknown(cp),
     lastFatigueHigh: lastDone?.fatigue === "high",
     stageCheck: checkStage({ stage: cp.stage, stageStartedOn: cp.stage_started_on, today, days: cp.training_days, doneDates }),
-    week: weekMarks({ today, days: cp.training_days, doneDates, startDate, kinds: weekKinds(cp.training_days, cp.stage) }),
+    week: weekMarks({ today, days: cp.training_days, doneDates, stoppedDates, startDate, kinds: weekKinds(cp.training_days, cp.stage) }),
     deloadOffer: shouldOfferDeload({
       today, lastActivity: lastDone?.workout_date ?? startDate, deloadUntil: cp.deload_until, offeredOn: cp.deload_offered_on,
     }),

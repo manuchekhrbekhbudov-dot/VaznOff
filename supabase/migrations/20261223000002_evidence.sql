@@ -824,7 +824,7 @@ alter table public.client_profiles
 -- Мақсаде, ки BMI-ро аз 18,5 поён мебарад, қабул намешавад (WHO: зери 18,5 — камвазнӣ).
 -- Дар база аст, то ягон роҳ (API, тренер, админ) онро давр занад.
 create or replace function public.check_goal_bmi()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin
   if (tg_op = 'INSERT' or new.goal_weight is distinct from old.goal_weight
       or new.height_cm is distinct from old.height_cm)
@@ -910,7 +910,8 @@ begin
     values (c.user_id, p_day, 'missed')
     on conflict (client_id, workout_date) do update
       set status = 'missed'
-      where public.workouts.status = 'planned';
+      -- «Ҳолам бад шуд»: қатъ кардан барои саломатӣ «гузаронида» ҳисоб намешавад
+      where public.workouts.status = 'planned' and coalesce(public.workouts.plan->>'stopped', '') <> 'true';
     if found then n := n + 1; end if;
 
     -- охирин 3 рӯзи тренировка (то p_day)
