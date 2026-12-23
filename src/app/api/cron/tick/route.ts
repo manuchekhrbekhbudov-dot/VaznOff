@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl, telegramConfigured, tgApi, webhookSecret } from "@/lib/telegram";
 import { deliverPendingNotifications } from "@/lib/telegram-bot";
+import { deliverPush } from "@/lib/data/push";
 import { maybeSendDailyReport } from "@/lib/admin-telegram";
 
 export const maxDuration = 30;
@@ -16,7 +17,9 @@ export async function POST(request: Request) {
   const { data: ok } = await admin.rpc("cron_secret_ok", { p_secret: got });
   if (!ok) return new Response("forbidden", { status: 403 });
 
-  if (!telegramConfigured()) return Response.json({ telegram: "not configured" });
+  // Хабар ба худи телефон аз Telegram вобаста нест
+  const push = await deliverPush();
+  if (!telegramConfigured()) return Response.json({ telegram: "not configured", ...push });
 
   // Webhook-и бот: агар суроға дигар бошад, худкор насб мекунем
   const want = `${siteUrl()}/api/telegram/webhook`;
@@ -40,5 +43,5 @@ export async function POST(request: Request) {
 
   const delivered = await deliverPendingNotifications();
   const report = await maybeSendDailyReport();
-  return Response.json({ webhook, ...delivered, report });
+  return Response.json({ webhook, ...delivered, ...push, report });
 }

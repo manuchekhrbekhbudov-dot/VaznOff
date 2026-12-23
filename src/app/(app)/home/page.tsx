@@ -16,7 +16,7 @@ import { DoctorFirst } from "@/components/DoctorFirst";
 import { HealthQuestions } from "@/components/HealthQuestions";
 import { MARK_LABEL, MARK_STYLE } from "@/components/day-mark";
 import {
-  IconArrowRight, IconBell, IconBook, IconChat, IconCheck, IconChevron, IconDoctor, IconDumbbell, IconMoon, IconPlay, IconStar, IconTelegram, IconTrophy, IconUsers, IconWalk,
+  IconArrowRight, IconBell, IconBook, IconChat, IconCheck, IconChevron, IconDoctor, IconDumbbell, IconMoon, IconPlay, IconStar, IconTrophy, IconUsers, IconWalk,
 } from "@/components/icons";
 import { LEVEL_LABEL, LOCATION_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, formatISODateTj, givenName } from "@/lib/labels";
 import { hourNow, round1, todayISO } from "@/lib/health";
@@ -47,8 +47,8 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
     todayPlan(state),
     searchParams,
     medical ? null : getWeekMenu(user.id, p, today),
-    // «Шумо ба мақсад расидед» дар карти вазифаи нав навишта шудааст
-    supabase.from("notifications").select("id, title, body").is("read_at", null).neq("kind", "goal_reached").order("created_at", { ascending: false }).limit(5),
+    // «Шумо ба мақсад расидед» дар карти вазифаи нав, «вазн кунед» дар тугмаи асосӣ аст; баргашт — ӯ аллакай ин ҷост
+    supabase.from("notifications").select("id, title, body").is("read_at", null).not("kind", "in", "(goal_reached,weigh_reminder,comeback)").order("created_at", { ascending: false }).limit(5),
     supabase.from("group_members").select("group:trainer_groups(name)").eq("client_id", user.id).maybeSingle(),
     supabase.from("food_logs").select("kcal, meal").eq("client_id", user.id).eq("eaten_on", today),
     supabase.from("weight_logs").select("id").eq("client_id", user.id).eq("log_date", today).limit(1),
@@ -353,7 +353,7 @@ function More({ group, telegram, reviews }: { group: string | null; telegram: bo
     { href: "/group", icon: IconUsers, title: group ?? "Гурӯҳ ва рейтинг", text: group ? "Рейтинги гурӯҳро бинед" : "Рамзи гурӯҳро аз тренер гиред ва ҳамроҳ шавед" },
     { href: "/exercises", icon: IconBook, title: "Китобхонаи машқҳо", text: "Техника, хатоҳо ва варианти хона" },
     ...(reviews ? [{ href: "/reviews", icon: IconStar, title: "Отзывҳо", text: "Онҳое, ки ба мақсад расиданд, чӣ мегӯянд" }] : []),
-    ...(telegram ? [] : [{ href: "/onboarding/telegram", icon: IconTelegram, title: "Telegram-ро пайваст кунед", text: "То ёдраскуниҳоро гиред" }]),
+    ...(telegram ? [] : [{ href: "/onboarding/telegram", icon: IconBell, title: "Ёдраскуниро фаъол кунед", text: "Дар Telegram ё дар худи телефон" }]),
   ];
   return (
     <ul className="card divide-y divide-line px-4">

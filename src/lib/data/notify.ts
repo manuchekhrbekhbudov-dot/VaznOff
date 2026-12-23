@@ -8,7 +8,7 @@ import type { TablesInsert } from "../database.types";
 
 type Note = TablesInsert<"notifications"> & { body: string };
 
-/** Хабар дар сайт; агар Telegram пайваст бошад, бот онро ҳам мефиристад */
+/** Хабар дар сайт; онро cron ба Telegram ва ба телефон (Web Push) мефиристад, агар корбар пайваст карда бошад */
 export async function notify(...notes: Note[]) {
   const { error } = await createAdminClient().from("notifications").insert(notes);
   if (error) console.error("notify:", error.message);

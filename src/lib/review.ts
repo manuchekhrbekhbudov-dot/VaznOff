@@ -51,6 +51,9 @@ const WATER_KG = 2;
 const MIN_DAYS = 14;
 const MIN_LOGS = 2;
 
+/** Аз ин тезтар кам кардан нобовар ё хатарнок аст: чунин рақамро ба дигарон нишон намедиҳем */
+export const tooFast = (lostKg: number, days: number): boolean => days < MIN_DAYS || lostKg > (days / 7) * FAST_KG_PER_WEEK + WATER_KG;
+
 /**
  * Натиҷа то рӯзи расидан ба мақсад. Мақсаде, ки дар чанд рӯз ё бо суръати нобовар «иҷро» шуд, хатои навиштан
  * ё шӯхист: рақамаш дар сайт нишон дода намешавад ва отзывро аввал админ мехонад.
@@ -59,7 +62,7 @@ export function reviewResult(o: { startKg: number; startDate: string; reached: W
   const days = Math.max(1, Math.round((Date.parse(`${o.reached.date}T00:00:00Z`) - Date.parse(`${o.startDate}T00:00:00Z`)) / 86400000));
   const lostKg = Math.round((o.startKg - o.reached.kg) * 10) / 10;
   const logs = o.points.filter((p) => p.date > o.startDate && p.date <= o.reached.date).length;
-  const fast = days < MIN_DAYS || lostKg > (days / 7) * FAST_KG_PER_WEEK + WATER_KG;
+  const fast = tooFast(lostKg, days);
   return { lostKg, days, weeks: Math.max(1, Math.round(days / 7)), doubt: fast ? "fast" : logs < MIN_LOGS ? "few" : null };
 }
 

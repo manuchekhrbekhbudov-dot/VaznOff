@@ -425,14 +425,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "body": string | null,"created_at": string,"data": NonNullable<Json>,"id": number,"kind": string,"read_at": string | null,"telegram_sent_at": string | null,"title": string,"user_id": string
+                    "body": string | null,"created_at": string,"data": NonNullable<Json>,"id": number,"kind": string,"push_sent_at": string | null,"read_at": string | null,"telegram_sent_at": string | null,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: number,"kind": string,"read_at"?: string | null,"telegram_sent_at"?: string | null,"title": string,"user_id": string
+                    "body"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: number,"kind": string,"push_sent_at"?: string | null,"read_at"?: string | null,"telegram_sent_at"?: string | null,"title": string,"user_id": string
                   }
                   Update: {
-                    "body"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: number,"kind"?: string,"read_at"?: string | null,"telegram_sent_at"?: string | null,"title"?: string,"user_id"?: string
+                    "body"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: number,"kind"?: string,"push_sent_at"?: string | null,"read_at"?: string | null,"telegram_sent_at"?: string | null,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -492,6 +492,26 @@ isOneToOne: false
                     {
       foreignKeyName: "progress_photos_client_id_fkey"
       columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -689,6 +709,9 @@ isOneToOne: false
 "admin_overview":
 { Args: { "p_days"?: number }; Returns: Json
                            },
+"client_last_active":
+{ Args: { "p_client": string,"p_day": string }; Returns: string
+                           },
 "cron_secret_ok":
 { Args: { "p_secret": string }; Returns: boolean
                            },
@@ -752,6 +775,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "city": string,"client_id": string,"created_at": string,"full_name": string,"link_id": number
             }[]
+                           },
+"push_keys":
+{ Args: { "p_private"?: string,"p_public"?: string }; Returns: Json
+                           },
+"queue_nudges":
+{ Args: { "p_now": string }; Returns: number
                            },
 "queue_workout_reminders":
 { Args: { "p_now": string }; Returns: number

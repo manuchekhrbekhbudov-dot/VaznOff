@@ -26,3 +26,25 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+// Хабар ба телефон (Web Push). Матнро сервер рамз карда мефиристад.
+self.addEventListener("push", (event) => {
+  let m = {};
+  try { m = event.data ? event.data.json() : {}; } catch { /* паёми нофаҳмо */ }
+  event.waitUntil(self.registration.showNotification(m.title || "VaznOff", {
+    body: m.body || "", tag: m.tag, lang: "tg", icon: "/icons/icon-192.png", badge: "/icons/badge-96.png",
+    data: { path: typeof m.path === "string" && /^\/(?!\/)/.test(m.path) ? m.path : "/app" },
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.path || "/app", self.location.origin).href;
+  event.waitUntil((async () => {
+    const open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true }))[0];
+    if (open) {
+      await open.focus();
+      try { return await open.navigate(url); } catch { /* саҳифаи берун аз назорат */ }
+    }
+    return self.clients.openWindow(url);
+  })());
+});
