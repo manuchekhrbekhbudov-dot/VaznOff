@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, type CSSProperties } from "react";
+import { reportBrowserError } from "@/app/actions/report";
 import { useT } from "@/i18n/client";
 import { buttonClass } from "@/components/ui";
 import { ScaleBar } from "@/components/ScaleBar";
@@ -31,7 +32,13 @@ export function NotFoundContent() {
 /** Мундариҷаи саҳифаи хато */
 export function ErrorContent({ error, retry }: { error: unknown; retry: () => void }) {
   const t = useT();
-  useEffect(() => { console.error(error); }, [error]);
+  useEffect(() => {
+    console.error(error);
+    // digest дорад — хатои сервер аст ва аллакай хабар дода шудааст (src/instrumentation.ts)
+    if (error instanceof Error && !("digest" in error && error.digest)) {
+      reportBrowserError({ route: location.pathname, message: `${error.name}: ${error.message}`.slice(0, 500) }).catch(() => {});
+    }
+  }, [error]);
   return (
     <section role="alert" className="space-y-6">
       <span className="icon-tile !h-14 !w-14 !bg-danger-soft !text-danger-ink"><IconAlert size={30} /></span>

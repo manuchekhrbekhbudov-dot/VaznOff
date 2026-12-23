@@ -6,6 +6,7 @@ import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import { FIGURE_DEFS } from "@/lib/exercise-figure/model";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, THEME_STORAGE } from "@/i18n/config";
 import { TG_MESSAGES } from "@/i18n/load";
+import { siteUrl } from "@/lib/telegram";
 import { createT } from "@/i18n/translate";
 import "./globals.css";
 
@@ -19,6 +20,10 @@ export const metadata: Metadata = {
   title: { default: "VaznOff", template: "%s · VaznOff" },
   description: createT(DEFAULT_LOCALE, TG_MESSAGES, TG_MESSAGES)("meta.description"),
   applicationName: "VaznOff",
+  // Линки сайт дар Telegram ва WhatsApp бо расм мебарояд: src/app/opengraph-image.jpg (scripts/og-image.mjs)
+  metadataBase: new URL(siteUrl()),
+  openGraph: { type: "website", siteName: "VaznOff", locale: "tg_TJ" },
+  twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: "VaznOff", statusBarStyle: "default" },
 };
 

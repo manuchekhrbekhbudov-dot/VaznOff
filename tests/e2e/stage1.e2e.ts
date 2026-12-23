@@ -54,6 +54,9 @@ async function main() {
     // 1. Саҳифаи асосӣ
     await p.goto(BASE);
     check(await p.getByRole("link", { name: "Сабти ном — ройгон" }).first().isVisible(), "Саҳифаи асосӣ: тугмаи сабти ном");
+    const og = await p.locator('meta[property="og:image"]').getAttribute("content");
+    const img = await p.request.get(`${BASE}${og ? new URL(og).pathname : "/нест"}`, { maxRedirects: 0 });
+    check(img.status() === 200 && img.headers()["content-type"] === "image/jpeg" && (await img.body()).length < 300_000, "Расми линк барои Telegram ва WhatsApp кушода мешавад");
     await shot(p, "stage1-01-landing");
 
     // 2. Ҳимояи саҳифаҳо

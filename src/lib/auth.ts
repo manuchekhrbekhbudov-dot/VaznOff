@@ -15,23 +15,41 @@ export type CurrentUser = {
   telegram_linked: boolean;
 };
 
-/** Корбари ҷорӣ (як бор дар як дархост). null — агар ворид нашуда бошад. */
+/** База чанд сония ҷавоб надиҳад, саҳифаи хато нишон дода мешавад (на интизории беохир) */
+const DB_WAIT_MS = 8000;
+
+/**
+ * Корбари ҷорӣ (як бор дар як дархост). null — агар ворид нашуда бошад.
+ * Агар база ҷавоб надиҳад, хато мепартояд: пештар корбар ба саҳифаи вуруд партофта мешуд ва касе аз хато хабар намеёфт.
+ */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const uid = data?.claims?.sub;
   if (!uid) return null;
-  const { data: p } = await supabase
+  const { data: p, error } = await supabase
     .from("profiles")
     .select("id, role, full_name, phone, phone2, status, telegram_verified, telegram_chat_id")
     .eq("id", uid)
+    .abortSignal(AbortSignal.timeout(DB_WAIT_MS))
     .maybeSingle();
+  // PGRST30x — токен кӯҳна ё нодуруст аст: аз нав ворид шудан лозим
+  if (error && !error.code?.startsWith("PGRST30")) throw new Error(`DB no answer: ${error.message}`);
   if (!p) return null;
   return {
     id: p.id, role: p.role, full_name: p.full_name, phone: p.phone, phone2: p.phone2,
     status: p.status, telegram_verified: p.telegram_verified, telegram_linked: p.telegram_chat_id != null,
   };
 });
+
+/** Барои қолаб ва саҳифаҳои кушода: агар база ҷавоб надиҳад, мисли меҳмон (хаторо худи саҳифа нишон медиҳад). */
+export async function getCurrentUserOrNull(): Promise<CurrentUser | null> {
+  try {
+    return await getCurrentUser();
+  } catch {
+    return null;
+  }
+}
 
 /** Корбари воридшуда бо яке аз нақшҳо; дар акси ҳол — ба саҳифаи мувофиқ. */
 export async function requireUser(roles?: Role[]): Promise<CurrentUser> {

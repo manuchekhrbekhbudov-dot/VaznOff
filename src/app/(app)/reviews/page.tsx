@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUserOrNull } from "@/lib/auth";
 import { getClientProfile } from "@/lib/data/client";
 import { finisherResult, publicReviews } from "@/lib/data/reviews";
 import { publicName } from "@/lib/review";
@@ -26,7 +26,7 @@ async function loadMine(id: string): Promise<{ own: OwnReview | null; result: { 
 
 /** Отзывҳо барои ҳама: меҳмон ҳам мебинад. Навиштан танҳо барои касе, ки ба мақсад расид. */
 export default async function ReviewsPage() {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserOrNull();
   const [{ list, count, average }, mine] = await Promise.all([
     publicReviews(),
     user?.role === "client" && user.status === "active" ? loadMine(user.id) : null,

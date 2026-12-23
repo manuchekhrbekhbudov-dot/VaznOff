@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
-import { getCurrentUser, homePathFor, type CurrentUser } from "@/lib/auth";
+import { getCurrentUserOrNull, homePathFor, type CurrentUser } from "@/lib/auth";
 import { HeaderShell, DesktopNav } from "./HeaderShell";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
@@ -25,7 +25,7 @@ function HeaderBar({ user }: { user: CurrentUser | null }) {
 
 /** Сарлавҳа барои саҳифаҳои динамикӣ (корбари воридшуда) */
 export async function AppHeader() {
-  return <HeaderBar user={await getCurrentUser()} />;
+  return <HeaderBar user={await getCurrentUserOrNull()} />;
 }
 
 /** Сарлавҳа барои саҳифаҳои статикӣ (меҳмон) — бе дархост ба сервер */
