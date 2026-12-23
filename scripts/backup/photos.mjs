@@ -45,7 +45,11 @@ async function pool(items, fn, n = 6) {
 async function all() {
   const { data, error } = await storage.listBuckets();
   if (error) throw new Error(`сабадҳо: ${error.message}`);
-  return (await Promise.all(data.map((b) => walk(b.id)))).flat();
+  // Бо калиди оммавӣ Supabase хато намедиҳад, рӯйхати холӣ медиҳад: нусхаи холӣ набояд «муваффақ» бошад
+  if (!data.length) throw new Error("Ягон сабади акс намоён нест: SUPABASE_SERVICE_ROLE_KEY бояд Secret key (sb_secret_…) бошад, на Publishable key.");
+  const lists = await Promise.all(data.map((b) => walk(b.id)));
+  console.error(`Сабадҳо: ${data.map((b, i) => `${b.id} ${lists[i].length}`).join(", ")}`);
+  return lists.flat();
 }
 
 async function save() {
