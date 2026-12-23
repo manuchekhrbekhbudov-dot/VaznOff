@@ -7,7 +7,7 @@ import { I18nProvider } from "@/i18n/client";
 import { getLocale, getMessages, getT } from "@/i18n/server";
 import { mergeMessages } from "@/i18n/merge";
 import { TG_MESSAGES } from "@/i18n/load";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUserOrNull } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 /** Саҳифаҳои корбари воридшуда: забон аз cookie, корбар аз сессия (динамикӣ) */
@@ -27,7 +27,7 @@ async function libraryNames(): Promise<[string, string | null][]> {
 }
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const [locale, messages, user] = await Promise.all([getLocale(), getMessages(), getCurrentUser()]);
+  const [locale, messages, user] = await Promise.all([getLocale(), getMessages(), getCurrentUserOrNull()]);
   const names = locale !== "tg" && user ? await libraryNames() : [];
   const nav = user?.status === "active";
   return (

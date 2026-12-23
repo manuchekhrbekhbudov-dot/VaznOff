@@ -1,8 +1,9 @@
-# Сервери Vercel пас аз чанд дақиқаи бекорӣ "хоб" меравад ва кушодани аввал
-# 3–5 сония мегирад (cold start). Ин кор ҳар 5 дақиқа саҳифаҳои оммавиро
-# мекушояд, то сервер бедор монад. Ба база ва маълумоти корбарон даст намезанад.
-# Эзоҳ: GitHub баъзан вақти scheduled-ро чанд дақиқа дер мекунад.
-name: "Бедор нигоҳ доштани сайт"
+# Оё сайт кор мекунад? Ин санҷиш аз БЕРУНИ сайт аст: агар Vercel ё худи сайт пурра
+# хомӯш бошад, сайт ба Telegram навишта наметавонад. Агар саҳифа се бор кушода нашавад,
+# кор сурх мешавад ва GitHub ба почтаи соҳиби репозиторий хабар мефиристад.
+# Ҳамзамон саҳифаҳо «бедор» мемонанд. Ба база ва маълумоти корбарон даст намезанад.
+# Эзоҳ: GitHub ин вақтро риоя намекунад, дар амал рӯзе чанд бор кор мекунад.
+name: "Оё сайт кор мекунад?"
 
 on:
   schedule:
@@ -11,15 +12,27 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: site-check
+  cancel-in-progress: false
+
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 6
     steps:
       - name: Кушодани саҳифаҳо
+        env:
+          SITE: ${{ vars.SITE_URL || 'https://vaznoff.vercel.app' }}
         run: |
+          bad=0
           for path in / /login /signup; do
-            curl -s -o /dev/null --max-time 20 \
-              -w "$path  %{http_code}  %{time_starttransfer}s\n" \
-              "https://vaznoff.vercel.app$path" || true
+            ok=""
+            for try in 1 2 3; do
+              code=$(curl -s -o page.html --max-time 20 -w '%{http_code}' "$SITE$path" || true)
+              if [ "$code" = "200" ] && grep -q VaznOff page.html; then ok=1; break; fi
+              echo "$path: $code, кӯшиши $try"; sleep 15
+            done
+            if [ -n "$ok" ]; then echo "$path: кор мекунад"; else echo "::error::Саҳифаи $path кушода нашуд ($code)"; bad=1; fi
           done
+          exit $bad

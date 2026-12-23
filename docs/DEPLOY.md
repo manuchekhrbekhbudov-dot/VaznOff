@@ -34,7 +34,8 @@ GitHub → репозиторийи `VaznOff` → **Settings → Secrets and var
 |---|---|
 | `SUPABASE_DB_PASSWORD` | танҳо пароли база (суроғаи лоиҳа ва сервер аллакай дар workflow-ҳо навишта шудаанд). Ба ҷояш метавонед сатри пурраро бо номи `SUPABASE_DB_URL` гузоред |
 | `BACKUP_PASSPHRASE` | пароли нав барои рамзгузории нусхаи эҳтиётӣ, **ақаллан 16 аломат**. Онро гум накунед: бе он нусхаро кушодан ғайриимкон аст |
-| `SUPABASE_SERVICE_ROLE_KEY` | Secret key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret key (барои нусхаи аксҳо ҳам лозим аст, онро нест накунед) |
+| `BACKUP_REPO_TOKEN` | калид ба репозиторийи пӯшидаи нусхаҳо, ниг. «Нусхаи эҳтиётӣ» дар поён |
 | `ADMIN_PHONE` | рақами телефони админ, `+992XXXXXXXXX` |
 | `ADMIN_NAME` | ном ва насаби админ |
 | `ADMIN_PASSWORD` | пароли админ, ақаллан 10 аломат |
@@ -97,8 +98,9 @@ GitHub → **Actions** → **«Сохтани админ»** → **Run workflow*
 
 - Workflow **«База: нусхаи эҳтиётӣ»** ҳар шаб соати **02:17 (Душанбе)** кор мекунад. Онро аз Actions дастӣ ҳам сар кардан мумкин аст.
 - Дар нусха: нақшҳо, сохтори база, ҳамаи маълумот, аккаунтҳо ва паролҳои ҳашшуда (hash).
-- Нусха бо `BACKUP_PASSPHRASE` (AES-256) рамзгузорӣ мешавад ва **30 рӯз** дар Actions → run → **Artifacts** меистад.
-- **Аксҳо дар ин нусха нестанд** (танҳо база). Захираи аксҳо — тарифи Pro-и Supabase ё марҳилаи баъдӣ.
+- Нусха бо `BACKUP_PASSPHRASE` (AES-256) рамзгузорӣ мешавад ва **30 рӯз** меистад.
+- **Аксҳо** (`vaznoff-photos-….tar.gpg`): то 100 МБ ҳар шаб, аз он зиёд танҳо шаби якшанбе.
+- **Ҷои нусха** репозиторийи пӯшидаи `vaznoff-backup` аст (Releases). Пеш аз ҳар фиристодан workflow месанҷад, ки он воқеан Private аст. То `BACKUP_REPO_TOKEN` гузошта нашавад, танҳо база ба Artifacts-и ҳамин репозиторийи кушода меравад ва аксҳо нусха надоранд.
 - Агар нусха хато шавад, GitHub ба почтаи соҳиби репозиторий хабар мефиристад.
 
 **Кушодани нусха** (дар компютер, бо `gpg`):
@@ -107,11 +109,34 @@ GitHub → **Actions** → **«Сохтани админ»** → **Run workflow*
 gpg -d vaznoff-db-2026-12-21_0217.tar.gz.gpg | tar -xz
 ```
 
+**Аксҳо:** кушодан ва баргардондан (танҳо файлҳое, ки дар Storage нестанд; мавҷудаҳо иваз намешаванд):
+
+```bash
+gpg -d vaznoff-photos-2026-12-24_0217.tar.gpg | tar -x
+```
+
+```bash
+node --env-file=.env.local scripts/backup/photos.mjs restore vaznoff-photos
+```
+
+**Танзими ҷои пӯшида (як бор):**
+
+1. GitHub → **New repository** → ном `vaznoff-backup` → **Private** → «Add a README file» → **Create**.
+2. GitHub → Settings (профил) → **Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. **Repository access:** Only select repositories → `vaznoff-backup`. **Permissions → Contents: Read and write**. Мӯҳлатро дар ёд доред: баъди он калиди нав лозим мешавад (workflow сурх мешавад ва GitHub хабар медиҳад).
+3. Репозиторийи `VaznOff` → Settings → Secrets and variables → Actions → **New repository secret** → `BACKUP_REPO_TOKEN`.
+4. Actions → «База: нусхаи эҳтиётӣ» → **Run workflow**. Дар `vaznoff-backup` → Releases бояд ду файл пайдо шавад.
+5. Баъд artifact-ҳои кӯҳнаро дар Actions нест кардан мумкин аст (худашон ҳам баъди 30 рӯз мераванд).
+
 **Барқарор кардан** ба лоиҳаи *нав*-и Supabase (`NEW_DB_URL` — сатри пайвасти лоиҳаи нав; фармони расмии Supabase, дар ин ҷо ҳанӯз санҷида нашудааст):
 
 ```bash
 psql --single-transaction --variable ON_ERROR_STOP=1 --file vaznoff-backup/roles.sql --file vaznoff-backup/schema.sql --command 'SET session_replication_role = replica' --file vaznoff-backup/data.sql --dbname "$NEW_DB_URL"
 ```
+
+## Агар сайт хато диҳад
+
+- Ҳар хатои сервер ва хатои саҳифа дар браузери корбар ба Telegram-и админ меояд (`TELEGRAM_ADMIN_CHAT_ID`): ҷой, вақт, сабаб. Ҳамон хато дар 30 дақиқа як бор, дар як соат на зиёда аз 10 хабар. Рақам, ном ва id-и корбар дар хабар нест.
+- Агар худи сайт пурра хомӯш бошад, ба Telegram навишта наметавонад. Барои ин workflow-и **«Оё сайт кор мекунад?»** аз берун месанҷад, ва GitHub ба почта хабар медиҳад. GitHub онро рӯзе танҳо чанд бор иҷро мекунад, пас хабар дер омаданаш мумкин аст.
 
 ## Шохаҳо
 
@@ -127,5 +152,5 @@ psql --single-transaction --variable ON_ERROR_STOP=1 --file vaznoff-backup/roles
 
 ## Амният
 
-- Репозиторий ҳоло **оммавӣ (public)** аст: коди сайт ба ҳама намоён аст. Калидҳо дар код нестанд, аммо тавсия медиҳем, ки онро **Private** кунед (Settings → General → Danger Zone → Change visibility). Ин ба Vercel ва Actions халал намерасонад.
+- Репозиторий ҳоло **оммавӣ (public)** аст: коди сайт ба ҳама намоён аст, калидҳо дар код нестанд. Онро бе санҷиш **Private накунед**: дар тарифи Hobby Vercel барои репозиторийи пӯшида ҳамкориро дастгирӣ намекунад ва deploy-ҳое, ки муаллифи commit-ашон соҳиби аккаунт нест, баста шуда метавонанд ([Vercel](https://vercel.com/docs/deployments/troubleshoot-project-collaboration)). Дақиқаҳои ройгони Actions ҳам дар репозиторийи пӯшида маҳдуданд.
 - `SUPABASE_SERVICE_ROLE_KEY` ҳамаи қоидаҳои дастрасиро мегузарад: танҳо дар Vercel (Sensitive) ва GitHub Secrets. Агар ба ягон ҷо рафта бошад, дар Supabase калиди навро созед ва кӯҳнаро нест кунед.

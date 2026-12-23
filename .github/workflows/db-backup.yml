@@ -1,8 +1,9 @@
 # Нусхаи эҳтиётии ҳаррӯзаи база (нақшҳо, сохтор, маълумот, аккаунтҳо).
 # Ҳар шаб соати 02:17 бо вақти Душанбе (21:17 UTC) ва дастӣ.
-# Нусха бо BACKUP_PASSPHRASE рамзгузорӣ мешавад (AES-256), чунки репозиторий
-# метавонад оммавӣ бошад. Бе парол ҳеҷ чиз бор намешавад.
-# Аксҳо (Storage) дар ин нусха нестанд — танҳо база. Ниг. docs/DEPLOY.md.
+# Нусха бо BACKUP_PASSPHRASE рамзгузорӣ мешавад (AES-256). Бе парол ҳеҷ чиз бор намешавад.
+# Агар secret-и BACKUP_REPO_TOKEN бошад, база ВА аксҳо ба репозиторийи пӯшида мераванд
+# (BACKUP_REPO, одатан <соҳиб>/vaznoff-backup). Агар набошад, танҳо база ба Artifacts
+# меравад, мисли пештара: аксҳо ҳеҷ гоҳ ба ҷои кушода намераванд. Ниг. docs/DEPLOY.md.
 name: "База: нусхаи эҳтиётӣ"
 
 on:
@@ -29,6 +30,8 @@ jobs:
       SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'pbdhnulsxgemdpyqdshm' }}
       SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST || 'aws-1-eu-west-2.pooler.supabase.com' }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      BACKUP_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+      BACKUP_REPO: ${{ vars.BACKUP_REPO || format('{0}/vaznoff-backup', github.repository_owner) }}
     steps:
       - name: Санҷиши пароли нусха
         run: |
@@ -82,7 +85,45 @@ jobs:
           mkdir -p out && mv "$name.tar.gz.gpg" out/
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
+      # --- Ҷои пӯшида ---
+      - name: База ба репозиторийи пӯшида
+        if: env.BACKUP_REPO_TOKEN != ''
+        run: node scripts/backup/vault.mjs push "backup-${NAME#vaznoff-db-}" "$RUNNER_TEMP/out/$NAME.tar.gz.gpg"
+        env:
+          NAME: ${{ steps.enc.outputs.name }}
+
+      - name: Аксҳо ба репозиторийи пӯшида
+        if: env.BACKUP_REPO_TOKEN != ''
+        env:
+          NAME: ${{ steps.enc.outputs.name }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://pbdhnulsxgemdpyqdshm.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          # То 100 МБ ҳар шаб; аз он зиёд — танҳо шаби якшанбе (трафики ройгони Supabase маҳдуд аст)
+          size=$(node scripts/backup/photos.mjs size)
+          echo "Ҳаҷми аксҳо: $size байт"
+          if [ "$size" -gt 104857600 ] && [ "$(TZ=Asia/Dushanbe date +%u)" != "7" ] && [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            echo "Аксҳо зиёданд: нусхаи навбатӣ шаби якшанбе."; exit 0
+          fi
+          photos="${NAME/vaznoff-db-/vaznoff-photos-}"
+          cd "$RUNNER_TEMP" && mkdir -p out
+          node "$GITHUB_WORKSPACE/scripts/backup/photos.mjs" save "$RUNNER_TEMP/vaznoff-photos"
+          tar -cf - vaznoff-photos | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+              --symmetric --cipher-algo AES256 -o "out/$photos.tar.gpg" 3<<<"$BACKUP_PASSPHRASE"
+          rm -rf vaznoff-photos
+          node "$GITHUB_WORKSPACE/scripts/backup/vault.mjs" push "backup-${NAME#vaznoff-db-}" "out/$photos.tar.gpg"
+
+      - name: Нусхаҳои аз 30 рӯз кӯҳна
+        if: env.BACKUP_REPO_TOKEN != ''
+        run: node scripts/backup/vault.mjs clean 30
+
+      # --- То он вақте ки ҷои пӯшида танзим нашудааст: мисли пештара ---
+      - name: Огоҳӣ
+        if: env.BACKUP_REPO_TOKEN == ''
+        run: echo "::warning::BACKUP_REPO_TOKEN нест, база ба Artifacts меравад ва аксҳо нусха надоранд. Ниг. docs/DEPLOY.md."
+
       - uses: actions/upload-artifact@v4
+        if: env.BACKUP_REPO_TOKEN == ''
         with:
           name: ${{ steps.enc.outputs.name }}
           path: ${{ runner.temp }}/out/*.gpg
