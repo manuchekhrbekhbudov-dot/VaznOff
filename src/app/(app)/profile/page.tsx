@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPlaces } from "@/lib/data/places";
 import { ageFromBirthYear } from "@/lib/health";
 import { formatPhone } from "@/lib/phone";
-import { HOME_EQUIPMENT, ROLE_LABEL } from "@/lib/labels";
+import { homeEquipmentFor, ROLE_LABEL } from "@/lib/labels";
 import { Fold } from "@/components/Fold";
 import { InfoLinks } from "@/components/InfoPage";
 import { IconArrowRight, IconBell, IconGroup, IconHome, IconKey, IconPhone, IconTelegram, IconTrash, IconUser } from "@/components/icons";
@@ -41,7 +41,7 @@ export default async function ProfilePage() {
         },
         place: {
           city_id: cp.city_id, train_location: cp.train_location, gym_id: cp.gym_id, new_gym_name: "", gym_mode: "list",
-          home_equipment: HOME_EQUIPMENT.filter((e) => cp.home_equipment.includes(e)),
+          home_equipment: homeEquipmentFor(cp.sex ?? "male").filter((e) => cp.home_equipment.includes(e)),
         },
         schedule: { level: cp.level, training_days: cp.training_days, training_time: cp.training_time.slice(0, 5) },
         health: {

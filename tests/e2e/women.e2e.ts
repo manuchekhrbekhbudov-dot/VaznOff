@@ -1,6 +1,6 @@
 /** Барномаи занон дар браузер: сабти ном, калория, фигураи зан, ҳомила, тренери зан ва гурӯҳи занона. */
 import { chromium, devices, type Page } from "playwright";
-import { BASE, admin, check, failed, login, logout, makeClient, settled, shot, unfold, userIdByPhone } from "./helpers";
+import { BASE, admin, check, day, failed, login, logout, makeClient, settled, shot, unfold, userIdByPhone, holdSign } from "./helpers";
 
 const created: string[] = [];
 const groups: number[] = [];
@@ -31,6 +31,8 @@ async function signup(p: Page, name: string, pregnant: boolean) {
   await p.locator("#city").selectOption({ label: "Душанбе" });
   await p.getByRole("radio", { name: /Дар хона/ }).click();
   await p.getByRole("checkbox", { name: "Гантел" }).click();
+  check(!(await p.getByRole("checkbox", { name: /Турник|Гиря/ }).count()) && await p.getByText("Турник ва гиря лозим нест").isVisible(), "Асбобҳои зан: бе турник ва гиря");
+  if (!pregnant) await shot(p, "women-01b-home");
   await next(p);
   await p.getByRole("radio", { name: /Миёна/ }).click();
   for (const d of ["Дш", "Чш", "Ҷм", "Шб"]) await p.getByRole("checkbox", { name: d, exact: true }).click();
@@ -45,7 +47,8 @@ async function signup(p: Page, name: string, pregnant: boolean) {
   check(await p.getByText("Аввал ба духтур меравам", { exact: false }).isVisible() === pregnant, pregnant ? "Аҳди ҳомила: аввал ба духтур" : "Аҳди зани солим: рӯзҳои машқ");
   for (const c of await p.getByRole("checkbox").all()) await c.check();
   await shot(p, pregnant ? "women-02b-pledge-yes" : "women-02b-pledge-no");
-  await p.getByRole("button", { name: "Имзо ва сабти ном" }).click();
+  check((await p.locator("dl").count()) === (pregnant ? 0 : 1), pregnant ? "Дар аҳди ҳомила мақсади вазн нест" : "Дар аҳд рақамҳои роҳ ҳастанд");
+  await holdSign(p);
   await p.waitForURL(`${BASE}/onboarding/telegram`, { timeout: 20000 });
   const id = (await userIdByPhone(`+992${phone9}`))!;
   created.push(id);
@@ -177,6 +180,15 @@ async function main() {
     await p.getByRole("button", { name: /Ҳамроҳ/ }).click();
     await p.getByText("Ин гурӯҳ танҳо барои занон аст").first().waitFor({ timeout: 10000 }).catch(() => {});
     check(await p.getByText("Ин гурӯҳ танҳо барои занон аст").first().isVisible(), "Мард ба гурӯҳи занона дохил шуда наметавонад");
+    await logout(p);
+
+    // 7. Рӯзи гузаронидашуда: дар «Имрӯз» аҳд ба ёд меояд
+    const dow = (new Date(`${day(0)}T00:00:00Z`).getUTCDay() || 7), back = (n: number) => ((dow - n + 6) % 7) + 1;
+    const { error: e7 } = await admin.from("client_profiles").update({ training_days: [dow, back(2), back(4)].sort(), created_at: `${day(-3)}T06:00:00Z` }).eq("user_id", man.id);
+    if (e7) throw e7;
+    await login(p, man.phone9); await p.waitForURL(/\/home/); await settled(p);
+    check(await p.getByText("Рӯзи навбатӣ имрӯз аст", { exact: false }).isVisible(), "Машқ гузаронида шуд: «Имрӯз» ба бозгашт даъват мекунад");
+    await shot(p, "women-11-comeback");
     check(errors.length === 0, `Хатои JavaScript нест ${errors.join("; ").slice(0, 200)}`);
   } finally {
     for (const id of groups) await admin.from("trainer_groups").delete().eq("id", id);

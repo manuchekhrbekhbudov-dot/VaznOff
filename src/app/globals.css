@@ -289,6 +289,10 @@ body {
 }
 
 @layer components {
+/* Галочка: дар ҳарду тема сафед дар сабз (accent-color дар темаи торик онро сиёҳ мекард) */
+.tick { appearance: none; width: 1.625rem; height: 1.625rem; flex-shrink: 0; border-radius: 0.5rem; border: 2px solid var(--field); background: var(--surface) center / 1.125rem no-repeat; cursor: pointer; }
+.tick:checked { border-color: #15803D; background-color: #15803D; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+@media (forced-colors: active) { .tick { appearance: auto; } }
 /* ===============================================================
    Унвонҳо ва рақамҳо: Geologica. Матн: Onest.
    =============================================================== */

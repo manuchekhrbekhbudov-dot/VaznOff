@@ -1,11 +1,15 @@
 "use client";
 
+import { homeEquipmentFor } from "@/lib/labels";
+import { HoldButton } from "@/components/HoldButton";
+import { estimateGoal } from "@/lib/energy";
+import { dec } from "@/lib/format";
 import { medicalFlags } from "@/lib/safety";
 import { activityDays } from "@/lib/training/week";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Alert, Button, Card } from "@/components/ui";
+import { Alert, Button, Card, buttonClass } from "@/components/ui";
 import { ConsentBox, PledgeBox, pledgeSigned } from "@/components/ConsentBox";
 import { StepScale } from "@/components/StepScale";
 import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
@@ -95,7 +99,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     // бинобар ин аз режим не, аз худи қиматҳо истифода мебарем.
     gym_id: place.gym_id,
     new_gym_name: place.gym_id ? undefined : place.new_gym_name.trim() || undefined,
-    home_equipment: place.home_equipment,
+    home_equipment: place.home_equipment.filter((e) => homeEquipmentFor(body.sex).includes(e)),
   });
   const healthPayload = () => ({ ...health, ...Object.fromEntries(healthQuestions(body.sex).map((q) => [q.key, health[q.key] ?? undefined])) });
 
@@ -138,9 +142,18 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     else setStep(Math.max(0, step - 1));
   }
 
+  /** Роҳи худи мизоҷ бо рақам: чанд кило ва тақрибан чанд ҳафта */
+  function road() {
+    const r = bodySchema.safeParse(body);
+    if (!r.success) return null;
+    const { sex, start_weight: startKg, goal_weight: goalKg, height_cm: heightCm, age: years } = r.data;
+    const est = estimateGoal({ sex, startKg, goalKg, heightCm, age: years, trainingDays: activityDays(schedule.training_days, schedule.level === "beginner" ? 1 : 2) || null });
+    return est && { kg: dec(startKg - goalKg), weeks: est.weeks };
+  }
   const pledgeInfo = {
     name: account.full_name.trim(), days: schedule.training_days, time: schedule.training_time,
     doctor: medicalFlags(health).length > 0,
+    road: road(),
   };
 
   function submit() {
@@ -151,6 +164,8 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
         ...(pledge ? {} : { pledge: "Ҳар бандро хонед ва қайд кунед" }),
         ...(consent ? {} : { consent: "Барои сабти ном розигиро тасдиқ кунед" }),
       });
+      // тугма дар поён аст: банди қабулнашударо ба пеши чашм меорем
+      setTimeout(() => document.querySelector("[aria-invalid=true]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
       return;
     }
     // Пароли барқароршуда нигоҳ дошта намешавад — пас аз refresh аз нав навиштан лозим
@@ -198,6 +213,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     router.refresh();
   }
 
+  const last = step === STEPS.length - 1;
   const age = Number(body.age) || null;
   const h = Number(body.height_cm.replace(",", ".")), w = Number(body.start_weight.replace(",", "."));
   const currentBmi = h && w ? bmi(w, h) : null;
@@ -218,7 +234,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       <Card>
         {step === 0 && <AccountSection value={account} onChange={setAccount} errors={errors} />}
         {step === 1 && <BodySection value={body} onChange={setBody} errors={errors} trainingDays={activityDays(schedule.training_days, schedule.level === "beginner" ? 1 : 2) || null} />}
-        {step === 2 && <PlaceSection value={place} onChange={setPlace} errors={errors} cities={cities} gyms={gyms} />}
+        {step === 2 && <PlaceSection sex={body.sex} value={place} onChange={setPlace} errors={errors} cities={cities} gyms={gyms} />}
         {step === 3 && <ScheduleSection value={schedule} onChange={setSchedule} errors={errors} />}
         {step === 4 && <HealthSection value={health} onChange={setHealth} errors={errors} sex={body.sex} age={age} currentBmi={currentBmi} />}
         {step === 5 && (
@@ -233,17 +249,21 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
 
       {formError && <Alert tone="error">{formError}</Alert>}
 
+      {last && (
+        <div className="space-y-3">
+          <p className="text-center text-sm">Агар ҳоло тайёр набошед, имзо накунед. Вақте баргардед, ки ҷиддӣ сар мекунед.</p>
+          <HoldButton ready={consent && pledgeSigned(pledgeInfo, signed)} onBlocked={submit} onDone={submit} pending={pending} />
+        </div>
+      )}
+
       <div className="flex gap-3">
         {step > 0 && (
           <Button variant="secondary" className="w-auto shrink-0 whitespace-nowrap px-5" onClick={back} disabled={pending}>
             Ба қафо
           </Button>
         )}
-        {step < STEPS.length - 1 ? (
-          <Button onClick={next}>Давом</Button>
-        ) : (
-          <Button onClick={submit} disabled={pending}>{pending ? "Сабт шуда истодааст…" : "Имзо ва сабти ном"}</Button>
-        )}
+        {!last && <Button onClick={next}>Давом</Button>}
+        {last && <Link href="/" className={buttonClass("secondary")}>Ҳоло тайёр нестам</Link>}
       </div>
 
       <p className="text-center text-sm text-fg-muted">

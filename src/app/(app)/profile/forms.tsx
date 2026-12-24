@@ -10,7 +10,7 @@ import {
 } from "@/components/client-form/sections";
 import { bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema } from "@/lib/validation";
 import { bmi, type Sex } from "@/lib/health";
-import { LEVEL_LABEL, LOCATION_LABEL, WEEKDAYS } from "@/lib/labels";
+import { LEVEL_LABEL, LOCATION_LABEL, WEEKDAYS, homeEquipmentFor } from "@/lib/labels";
 import { medicalFlags, MEDICAL_LABEL } from "@/lib/safety";
 import { dec } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
@@ -92,7 +92,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
     // бинобар ин аз режим не, аз худи қиматҳо истифода мебарем.
     gym_id: place.gym_id,
     new_gym_name: place.gym_id ? undefined : place.new_gym_name.trim() || undefined,
-    home_equipment: place.home_equipment,
+    home_equipment: place.home_equipment.filter((e) => homeEquipmentFor(body.sex).includes(e)),
   };
   const healthPayload = { ...health, ...Object.fromEntries(healthQuestions(body.sex).map((q) => [q.key, health[q.key] ?? undefined])) };
 
@@ -128,7 +128,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
     {
       id: "place", icon: <IconHome />, title: "Ҷои тренировка",
       sub: initial.place.train_location ? LOCATION_LABEL[initial.place.train_location] : null,
-      form: <PlaceSection value={place} onChange={setPlace} errors={a.errors} cities={cities} gyms={gyms} />,
+      form: <PlaceSection sex={body.sex} value={place} onChange={setPlace} errors={a.errors} cities={cities} gyms={gyms} />,
     },
     {
       id: "schedule", icon: <IconCalendar />, title: "Ҷадвал ва сатҳ",

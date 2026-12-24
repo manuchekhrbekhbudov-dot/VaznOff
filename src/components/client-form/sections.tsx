@@ -11,7 +11,7 @@ import {
   bmi, defaultDays, goalTooLow, healthyWeight, riskReasons, sessionMinutes, type Level, type Sex,
 } from "@/lib/health";
 import {
-  EQUIPMENT_LABEL, HOME_EQUIPMENT, LEVEL_LABEL, PAIN_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, type HomeEquipment,
+  EQUIPMENT_LABEL, LEVEL_LABEL, PAIN_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, homeEquipmentFor, type HomeEquipment,
 } from "@/lib/labels";
 import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT, MEDICAL_LABEL, MIN_AGE, PREGNANT_TEXT, UNDER_AGE_TEXT, goalUnsafe, medicalFlags, minGoalKg } from "@/lib/safety";
 import { goalUnsafeText } from "@/lib/validation";
@@ -103,14 +103,21 @@ export function BodySection({ value, onChange, errors, prefix = "body", trainerP
   );
 }
 
-export function PlaceSection({ value, onChange, errors, cities, gyms, prefix = "place" }: {
-  value: PlaceState; onChange: (v: PlaceState) => void; errors: Errors; cities: City[]; gyms: Gym[]; prefix?: string;
+/** Ҳар асбоб дар барномаи зан барои чӣ аст */
+const WOMAN_USE: Partial<Record<HomeEquipment, string>> = {
+  dumbbell: "пой, сурин ва даст", band: "пушт ва даст", rope: "кардио", bike: "кардио",
+};
+
+export function PlaceSection({ value, onChange, errors, cities, gyms, sex, prefix = "place" }: {
+  sex: Sex | null; value: PlaceState; onChange: (v: PlaceState) => void; errors: Errors; cities: City[]; gyms: Gym[]; prefix?: string;
 }) {
+  const woman = sex === "female";
+  const eqs = homeEquipmentFor(sex);
+  const mine = value.home_equipment.filter((e) => eqs.includes(e));
   const cityGyms = gyms.filter((g) => g.city_id === value.city_id);
   const err = (k: string) => errors[`${prefix}.${k}`];
-  const toggleEq = (eq: (typeof HOME_EQUIPMENT)[number]) => {
-    const has = value.home_equipment.includes(eq);
-    onChange({ ...value, home_equipment: has ? value.home_equipment.filter((e) => e !== eq) : [...value.home_equipment, eq] });
+  const toggleEq = (eq: HomeEquipment) => {
+    onChange({ ...value, home_equipment: mine.includes(eq) ? mine.filter((e) => e !== eq) : [...mine, eq] });
   };
   return (
     <div className="space-y-5">
@@ -165,12 +172,16 @@ export function PlaceSection({ value, onChange, errors, cities, gyms, prefix = "
       )}
 
       {value.train_location === "home" && (
-        <Field label="Дар хона чӣ доред?" hint="Якчандтоашро интихоб кардан мумкин. Агар ҳеҷ чиз надоред — машқҳо бо вазни бадан мешаванд.">
+        <Field label="Дар хона чӣ доред?" hint={woman ? "Инҳо ҳатмӣ нестанд: гилемча ва курсии мустаҳкам кифоя аст." : "Якчандтоашро интихоб кардан мумкин. Агар ҳеҷ чиз надоред — машқҳо бо вазни бадан мешаванд."}>
           <Choice<string> name="Асбобҳо" multiple columns={2}
-            value={value.home_equipment.length ? value.home_equipment : ["none"]}
-            onChange={(v) => (v === "none" ? onChange({ ...value, home_equipment: [] }) : toggleEq(v as (typeof HOME_EQUIPMENT)[number]))}
-            options={[...HOME_EQUIPMENT.map((e) => ({ value: e as string, label: EQUIPMENT_LABEL[e] })), { value: "none", label: "Ҳеҷ чиз" }]} />
+            value={mine.length ? mine : ["none"]}
+            onChange={(v) => (v === "none" ? onChange({ ...value, home_equipment: [] }) : toggleEq(v as HomeEquipment))}
+            options={[...eqs.map((e) => ({ value: e as string, label: EQUIPMENT_LABEL[e], sub: woman ? WOMAN_USE[e] : undefined })),
+              { value: "none", label: "Ҳеҷ чиз", sub: woman ? "машқ бо вазни бадан" : undefined }]} />
         </Field>
+      )}
+      {woman && value.train_location === "home" && (
+        <Alert tone="info" title="Машқи шумо дар хона">Бештар барои пой, сурин ва шикам. Турник ва гиря лозим нест.</Alert>
       )}
     </div>
   );
