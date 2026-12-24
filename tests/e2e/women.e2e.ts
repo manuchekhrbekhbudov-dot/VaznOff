@@ -1,6 +1,6 @@
 /** Барномаи занон дар браузер: сабти ном, калория, фигураи зан, ҳомила, тренери зан ва гурӯҳи занона. */
 import { chromium, devices, type Page } from "playwright";
-import { BASE, admin, check, day, failed, login, logout, makeClient, settled, shot, unfold, userIdByPhone, holdSign } from "./helpers";
+import { BASE, admin, check, day, failed, login, logout, makeClient, settled, shot, unfold, userIdByPhone, signPledge } from "./helpers";
 
 const created: string[] = [];
 const groups: number[] = [];
@@ -48,7 +48,7 @@ async function signup(p: Page, name: string, pregnant: boolean) {
   for (const c of await p.getByRole("checkbox").all()) await c.check();
   await shot(p, pregnant ? "women-02b-pledge-yes" : "women-02b-pledge-no");
   check((await p.locator("dl").count()) === (pregnant ? 0 : 1), pregnant ? "Дар аҳди ҳомила мақсади вазн нест" : "Дар аҳд рақамҳои роҳ ҳастанд");
-  await holdSign(p);
+  await signPledge(p);
   await p.waitForURL(`${BASE}/onboarding/telegram`, { timeout: 20000 });
   const id = (await userIdByPhone(`+992${phone9}`))!;
   created.push(id);

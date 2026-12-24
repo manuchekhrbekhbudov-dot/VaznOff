@@ -1,7 +1,6 @@
 "use client";
 
 import { homeEquipmentFor } from "@/lib/labels";
-import { HoldButton } from "@/components/HoldButton";
 import { estimateGoal } from "@/lib/energy";
 import { dec } from "@/lib/format";
 import { medicalFlags } from "@/lib/safety";
@@ -9,7 +8,7 @@ import { activityDays } from "@/lib/training/week";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Alert, Button, Card, buttonClass } from "@/components/ui";
+import { Alert, Button, Card } from "@/components/ui";
 import { ConsentBox, PledgeBox, pledgeSigned } from "@/components/ConsentBox";
 import { StepScale } from "@/components/StepScale";
 import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
@@ -65,6 +64,9 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
   });
   const [signed, setSigned] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
+  /** Имзо пахш шуд: саволи охирин «Шумо ҷиддӣ ҳастед?» */
+  const [sure, setSure] = useState(false);
+  const sureRef = useRef<HTMLHeadingElement>(null);
   const [restored, setRestored] = useState(false);
   const loaded = useRef(false);
   const sending = useRef(false);
@@ -82,7 +84,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     /* eslint-enable react-hooks/set-state-in-effect */
     if (!d && window.location.search.includes("step=")) window.history.replaceState(null, "", window.location.pathname);
     loaded.current = true;
-    const onPop = () => { setErrors({}); setStep(stepFromUrl()); };
+    const onPop = () => { setErrors({}); setSure(false); setStep(stepFromUrl()); };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -156,20 +158,32 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     road: road(),
   };
 
+  /** Ҳамаи бандҳо қабул шудаанд? Агар не, бандро нишон медиҳем */
+  function pledged(): boolean {
+    const pledge = pledgeSigned(pledgeInfo, signed);
+    if (pledge && consent) return true;
+    setErrors({
+      ...(pledge ? {} : { pledge: "Ҳар бандро хонед ва қайд кунед" }),
+      ...(consent ? {} : { consent: "Барои сабти ном розигиро тасдиқ кунед" }),
+    });
+    // тугма дар поён аст: банди қабулнашударо ба пеши чашм меорем
+    setTimeout(() => document.querySelector("[aria-invalid=true]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+    return false;
+  }
+
+  function sign() {
+    setFormError(null);
+    if (!pledged()) return;
+    setSure(true);
+    setTimeout(() => { sureRef.current?.focus({ preventScroll: true }); sureRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, 50);
+  }
+
   function submit() {
     setFormError(null);
-    const pledge = pledgeSigned(pledgeInfo, signed);
-    if (!pledge || !consent) {
-      setErrors({
-        ...(pledge ? {} : { pledge: "Ҳар бандро хонед ва қайд кунед" }),
-        ...(consent ? {} : { consent: "Барои сабти ном розигиро тасдиқ кунед" }),
-      });
-      // тугма дар поён аст: банди қабулнашударо ба пеши чашм меорем
-      setTimeout(() => document.querySelector("[aria-invalid=true]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
-      return;
-    }
+    if (!pledged()) return setSure(false);
     // Пароли барқароршуда нигоҳ дошта намешавад — пас аз refresh аз нав навиштан лозим
     if (!account.password) {
+      setSure(false);
       setStep(0);
       window.history.replaceState(null, "", window.location.pathname);
       validateStep(0);
@@ -197,7 +211,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
         setErrors(res.fields);
         const first = Object.keys(res.fields)[0] ?? "";
         const idx = ["account", "body", "place", "schedule", "health"].indexOf(first.split(".")[0]);
-        if (idx >= 0) setStep(idx);
+        if (idx >= 0) { setSure(false); setStep(idx); }
       }
       return;
     }
@@ -249,22 +263,23 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
 
       {formError && <Alert tone="error">{formError}</Alert>}
 
-      {last && (
-        <div className="space-y-3">
-          <p className="text-center text-sm">Агар ҳоло тайёр набошед, имзо накунед. Вақте баргардед, ки ҷиддӣ сар мекунед.</p>
-          <HoldButton ready={consent && pledgeSigned(pledgeInfo, signed)} onBlocked={submit} onDone={submit} pending={pending} />
+      {last && sure ? (
+        <section aria-labelledby="sure-h" className="space-y-3 rounded-2xl bg-elevated p-4 text-center ring-2 ring-brand">
+          <h2 id="sure-h" ref={sureRef} tabIndex={-1} className="font-display text-xl font-bold outline-none">Шумо ҷиддӣ ҳастед?</h2>
+          <p>{pledgeInfo.doctor ? "Ваъда медиҳед, ки аввал ба духтур меравед?" : "Ин ваъда ба худатон аст. Баъди он баҳона намемонад."}</p>
+          <Button onClick={submit} disabled={pending}>{pending ? "Сабт шуда истодааст…" : "Ҳа, ҷиддӣ ҳастам"}</Button>
+          <Button variant="secondary" onClick={() => setSure(false)} disabled={pending}>Не, боз фикр мекунам</Button>
+        </section>
+      ) : (
+        <div className="flex gap-3">
+          {step > 0 && (
+            <Button variant="secondary" className="w-auto shrink-0 whitespace-nowrap px-5" onClick={back} disabled={pending}>
+              Ба қафо
+            </Button>
+          )}
+          {last ? <Button onClick={sign}>Имзо мекунам</Button> : <Button onClick={next}>Давом</Button>}
         </div>
       )}
-
-      <div className="flex gap-3">
-        {step > 0 && (
-          <Button variant="secondary" className="w-auto shrink-0 whitespace-nowrap px-5" onClick={back} disabled={pending}>
-            Ба қафо
-          </Button>
-        )}
-        {!last && <Button onClick={next}>Давом</Button>}
-        {last && <Link href="/" className={buttonClass("secondary")}>Ҳоло тайёр нестам</Link>}
-      </div>
 
       <p className="text-center text-sm text-fg-muted">
         Аккаунт доред? <Link href="/login" prefetch className="tap font-semibold text-brand-ink underline">Ворид шавед</Link>
