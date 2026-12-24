@@ -37,7 +37,8 @@ export const viewport: Viewport = {
 
 // Пеш аз CSS: режимро аз localStorage ё аз танзими система мегузорад — бе дурахш.
 // Агар забон русӣ ё англисӣ бошад, мундариҷа то тарҷума пинҳон мемонад (на зиёда аз 3 сония).
-const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem("${THEME_STORAGE}");var d=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var t=d?"dark":"light";var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;if(d){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0c1511")}var l=document.cookie.match(/(?:^|; )${LOCALE_COOKIE}=(ru|en)/);if(l){r.dataset.xl="pending";setTimeout(function(){delete r.dataset.xl},3000)}}catch(e){}})();`;
+// data-lite: телефони суст (то 2 ГБ хотира, танҳо Android инро мегӯяд), ба ҷои шиша заминаи якранг.
+const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem("${THEME_STORAGE}");var d=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var t=d?"dark":"light";var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;if(d){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0c1511")}var l=document.cookie.match(/(?:^|; )${LOCALE_COOKIE}=(ru|en)/);if((navigator.deviceMemory||8)<=2)r.dataset.lite="1";if(l){r.dataset.xl="pending";setTimeout(function(){delete r.dataset.xl},3000)}}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

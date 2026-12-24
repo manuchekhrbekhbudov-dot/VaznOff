@@ -151,9 +151,10 @@ async function main() {
     // Менюи поён ҳангоми scroll дар поёни экран мемонад (position: fixed вайрон нашавад)
     await p.mouse.wheel(0, 1500);
     await p.waitForTimeout(400);
-    const navBox = await p.locator("nav.glass.fixed").boundingBox();
+    const navBox = await p.locator("nav.tabbar").boundingBox();
+    const bar = await p.locator(".tabbar-glass").boundingBox();
     const vh = p.viewportSize()!.height;
-    check(navBox && Math.abs(navBox.y + navBox.height - vh) < 2, "Менюи поён ҳангоми scroll намоён");
+    check(navBox && Math.abs(navBox.y + navBox.height - vh) < 2 && bar && bar.y > vh - 100 && bar.y + bar.height <= vh, "Менюи поён ҳангоми scroll намоён");
 
     // Мизоҷ ба админ роҳ надорад
     await p.goto(`${BASE}/admin/exercises`);
