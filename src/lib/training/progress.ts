@@ -107,6 +107,20 @@ export function dayMark(date: string, o: MarkOptions): MarkedDay {
   return { date, dow, mark, kind };
 }
 
+/** Рӯзи охирини машқ (дар 7 рӯзи гузашта), агар он гузаронида шуда бошад. Ҳолам бад шуд ва истироҳат ҳисоб намешаванд. */
+export function lastMissed(o: MarkOptions): MarkedDay | null {
+  for (let i = 1; i <= 7; i++) {
+    const d = dayMark(addDays(o.today, -i), o);
+    if (d.mark === "missed") return d;
+    if (d.mark === "done" || o.stoppedDates?.includes(d.date)) return null;
+  }
+  return null;
+}
+
+/** Аз ин вақт мизоҷ ҳангоми сабти ном бандҳои аҳдро қабул мекунад («рӯзи навбатӣ бармегардам») */
+export const PLEDGE_SINCE = "2026-12-24T21:05:00Z";
+export const hasPledge = (createdAt: string): boolean => Date.parse(createdAt) >= Date.parse(PLEDGE_SINCE);
+
 /** Ҳафтаи ҷорӣ (душанбе–якшанбе) барои нишон додан */
 export function weekMarks(o: MarkOptions): MarkedDay[] {
   const monday = addDays(o.today, 1 - isoDow(o.today));

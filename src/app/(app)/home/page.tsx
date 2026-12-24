@@ -26,7 +26,7 @@ import { dec, noEmoji } from "@/lib/format";
 import type { DayMenu, Meal, MenuMeal } from "@/lib/nutrition";
 import { MAIN_MEALS, nextStep, type MainMeal, type NextStep } from "@/lib/today";
 import { STAGE_NAMES, STAGE_WEEKS, isoDow, weekKinds, type DayKind, type DayPlan } from "@/lib/training/plan";
-import { PASS_PERCENT } from "@/lib/training/progress";
+import { PASS_PERCENT, hasPledge } from "@/lib/training/progress";
 import { StartButton } from "../workout/StartButton";
 import { DeloadOffer, LevelOffer, LogMealButton, NotificationItem, WeighButton } from "./HomeActions";
 
@@ -103,6 +103,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
             ? <KeepTask p={p} state={state} scale={<Scale p={p} button={step.kind !== "weigh"} due={weighDue} />} />
             : <Scale p={p} button={step.kind !== "weigh"} due={weighDue} />}
           {review && !review.error && !review.data && <ReviewAsk />}
+          <ComeBack state={state} plan={plan} />
           <TodayWorkout plan={plan} state={state} />
           {day && <TodayFood day={day} eaten={eaten} target={p.targets.kcal} logged={logged} />}
         </>
@@ -161,6 +162,20 @@ function KeepTask({ p, state, scale }: { p: ClientProfile; state: TrainingState;
         ? <Alert tone="warn">{`Вазн аз ${dec(lo)} кг поён рафт. Аз норм кам нахӯред, ба ҳар хӯрок каме илова кунед.`}</Alert>
         : <p className="text-sm text-fg-muted">{`Ақрабак бояд дар қисми сабз бошад: аз ${dec(lo)} то ${dec(hi)} кг.`}</p>}
       <KeepWeek weighed={p.weighedThisWeek} done={state.week.filter((d) => d.mark === "done").length} planned={days} />
+    </section>
+  );
+}
+
+/** Тренировкаи охирин гузаронида шуд, имрӯз рӯзи машқ аст: аҳди худи мизоҷро ба ёдаш меорем */
+function ComeBack({ state, plan }: { state: TrainingState; plan: DayPlan }) {
+  const { missed, todayRow } = state;
+  const own = state.cp.training_days.includes(isoDow(state.today));
+  if (!missed || !own || plan.kind === "rest" || todayRow?.started_at || state.deloadOffer) return null;
+  return (
+    <section aria-labelledby="back-h" className="space-y-1 rounded-2xl bg-warn-soft p-4 text-warn-ink">
+      <h2 id="back-h" className="font-bold"><span>{WEEKDAYS[missed.dow - 1].long}</span>: <span>машқ гузаронида шуд</span></h2>
+      {hasPledge(state.cp.created_at) && <p>Шумо аҳд карда будед: «Агар як рӯзро гузаронам, рӯзи навбатӣ бармегардам».</p>}
+      <p>Рӯзи навбатӣ имрӯз аст. Дуюмашро нагузаронед.</p>
     </section>
   );
 }

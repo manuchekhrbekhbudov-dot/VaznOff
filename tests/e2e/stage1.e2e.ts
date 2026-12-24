@@ -10,7 +10,7 @@ import { chromium, devices, type Page } from "playwright";
 import { createClient } from "@supabase/supabase-js";
 import { mkdirSync } from "node:fs";
 import { requireEnv, isLocalUrl } from "../../scripts/env";
-import { unfold } from "./helpers";
+import { unfold, holdSign } from "./helpers";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const url = requireEnv("NEXT_PUBLIC_SUPABASE_URL");
@@ -117,14 +117,15 @@ async function main() {
     await p.getByRole("button", { name: "Давом" }).click();
 
     // Бе аҳд ва розигӣ сабти ном намешавад
-    await p.getByRole("button", { name: "Имзо ва сабти ном" }).click();
+    await holdSign(p, 200);
     check(await p.getByText("Ҳар бандро хонед ва қайд кунед").isVisible(), "Бе аҳд сабти ном намешавад");
     check(await p.getByText("Мизоҷи Нав").isVisible() && await p.getByRole("checkbox", { name: /Душанбе, Чоршанбе, Шанбе/i }).isVisible(), "Дар аҳд ном ва рӯзҳои худи мизоҷ навишта шудааст");
+    check((await p.locator("dl").first().innerText()).includes("27,5"), "Дар аҳд роҳи худи мизоҷ: 27,5 кг");
     const points = p.getByRole("checkbox");
     const total = await points.count();
     check(total === 6, "Аҳд 5 банд ва розигӣ дорад");
     for (let i = 1; i < total; i++) await points.nth(i).check();
-    await p.getByRole("button", { name: "Имзо ва сабти ном" }).click();
+    await holdSign(p, 200);
     check(await p.getByText("Ҳар бандро хонед ва қайд кунед").isVisible() && p.url().includes("/signup/client"), "Агар як банд қабул нашавад, сабти ном намешавад");
     await points.nth(0).check();
     // рӯзҳо иваз шаванд, банди рӯзҳоро аз нав қабул кардан лозим
@@ -138,7 +139,9 @@ async function main() {
     for (let i = 0; i < 5; i++) await points.nth(i).check();
     await p.getByRole("checkbox", { name: /розӣ ҳастам/ }).check();
     await shot(p, "stage1-03b-signup-pledge");
-    await p.getByRole("button", { name: "Имзо ва сабти ном" }).click();
+    await holdSign(p, 1000);
+    check(await p.getByText("Барвақт раҳо кардед", { exact: false }).isVisible() && p.url().includes("/signup/client"), "Пахши кӯтоҳ имзо ҳисоб намешавад");
+    await holdSign(p);
     await p.waitForURL(`${BASE}/onboarding/telegram`, { timeout: 20000 });
     check(true, "Сабти ном → саҳифаи пайвасти Telegram");
     await shot(p, "stage1-04-onboarding-telegram");

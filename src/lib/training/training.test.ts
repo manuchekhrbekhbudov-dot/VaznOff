@@ -7,7 +7,7 @@ import {
 import { RIR_RULE, baseRange, exerciseRange, nextRepsBonus, nextWeight, weightWarning } from "./dumbbell";
 import { MET_STRETCH, MET_WARMUP, activeSeconds, kcalOf } from "./energy";
 import { activityDays } from "./week";
-import { adjustDays, checkStage, dayMark, isStopped, levelOfferAfter, shouldOfferDeload, weekMarks } from "./progress";
+import { adjustDays, checkStage, dayMark, hasPledge, lastMissed, isStopped, levelOfferAfter, shouldOfferDeload, weekMarks } from "./progress";
 import { itemLine } from "./text";
 
 const lib = fixture.exercises as LibExercise[];
@@ -386,6 +386,21 @@ describe("гузаронидашуда ва баргаштан (қисми 9)", 
     const marks = weekMarks({ today: "2026-12-23", days: [1, 3, 5], doneDates: [], startDate: "2026-12-01" });
     expect(marks.map((m) => m.mark)).toEqual(["missed", "rest", "today", "rest", "planned", "rest", "rest"]);
     expect(isoDow("2026-12-20")).toBe(7);
+  });
+});
+
+describe("аҳд: баъди гузаронидан бозгашт", () => {
+  const o = { today: "2026-12-25", days: [1, 3, 5], doneDates: ["2026-12-21"], startDate: "2026-12-14" };
+  it("танҳо рӯзи охирини машқ ба ҳисоб меравад", () => {
+    expect(lastMissed(o)?.date).toBe("2026-12-23");
+    expect(lastMissed({ ...o, doneDates: ["2026-12-23"] })).toBeNull();
+    // «Ҳолам бад шуд» гуноҳ нест
+    expect(lastMissed({ ...o, stoppedDates: ["2026-12-23"] })).toBeNull();
+    // пеш аз сабти ном чизе гузаронида нашудааст
+    expect(lastMissed({ ...o, doneDates: [], startDate: "2026-12-24" })).toBeNull();
+  });
+  it("аҳди навро танҳо мизоҷони нав қабул кардаанд", () => {
+    expect([hasPledge("2026-12-20T10:00:00+00:00"), hasPledge("2026-12-26T10:00:00+00:00")]).toEqual([false, true]);
   });
 });
 

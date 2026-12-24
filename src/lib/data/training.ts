@@ -8,7 +8,7 @@ import {
   type Pain, type StoredWeight, type TrainingProfile, type Equipment,
 } from "../training/plan";
 import { healthUnknown, medicalFlags } from "../safety";
-import { checkStage, isStopped, levelOfferAfter, shouldOfferDeload, weekMarks } from "../training/progress";
+import { checkStage, isStopped, levelOfferAfter, shouldOfferDeload, lastMissed, weekMarks } from "../training/progress";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -74,6 +74,7 @@ export async function loadTrainingState(userId: string, supabase?: Supabase) {
     lastFatigueHigh: lastDone?.fatigue === "high",
     stageCheck: checkStage({ stage: cp.stage, stageStartedOn: cp.stage_started_on, today, days: cp.training_days, doneDates }),
     week: weekMarks({ today, days: cp.training_days, doneDates, stoppedDates, startDate, kinds: weekKinds(cp.training_days, cp.stage) }),
+    missed: lastMissed({ today, days: cp.training_days, doneDates, stoppedDates, startDate, kinds: weekKinds(cp.training_days, cp.stage) }),
     deloadOffer: shouldOfferDeload({
       today, lastActivity: lastDone?.workout_date ?? startDate, deloadUntil: cp.deload_until, offeredOn: cp.deload_offered_on,
     }),
