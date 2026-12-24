@@ -425,12 +425,90 @@ const part = {
   },
 };
 
+// ---------------------------------------------------------------
+// Фигураи зан: ҳамон ҳаракатҳо ва буғумҳо, танҳо шакли қисмҳо дигар (мӯи баста, майкаи остиндор, леггинс).
+// Қисмҳои он як бор дар FIGURE_DEFS меистанд, ва ҳар расм ба онҳо бо <use> ишора мекунад. Кадомаш намоён аст,
+// CSS мегӯяд: дар дохили .fig-woman зан, дигар ҷо мард (globals.css). Расми мард тағйир наёфтааст.
+// ---------------------------------------------------------------
+const W_TORSO_SIDE = "M 7.8 2.5 C 5 12 4.8 20 6.8 29 C 8.2 35 8.6 42 6 46.6 C 3.4 49.8 -3.4 50 -6 47.6 C -8.2 45 -10.8 40.4 -10.6 35.6 C -10.4 30 -6.8 26.4 -6.4 19 C -6.2 13 -7.2 7.5 -8 2.5 Z";
+const W_PELVIS_SIDE = "M -7.8 12 L 7.6 12 C 9.8 7 11 1.5 9.4 -2.8 C 6.2 -8.6 -5 -8 -8.4 -2.2 C -9 2 -8.4 7 -7.8 12 Z";
+const W_TORSO_FRONT = "M -12 2.5 C -9.2 11 -8 19 -10 28 C -11.6 35 -15.4 40.5 -15.4 44.5 C -15.4 48 -12 49 -7.6 48.4 L 7.6 48.4 C 12 49 15.4 48 15.4 44.5 C 15.4 40.5 11.6 35 10 28 C 8 19 9.2 11 12 2.5 Z";
+const W_PELVIS_FRONT = "M -12 11 L 12 11 C 13 6 13.8 1.5 12.8 -3 C 7 -6.8 -7 -6.8 -12.8 -3 C -13.8 1.5 -13 6 -12 11 Z";
+const W_SLEEVE = 13.5;
+
+const womanPart = {
+  upperArm: (p: Part) => {
+    const d = limbD(L.upper, 4.7, 3.5, { front: 0.6, back: 0.6 });
+    return cel(p, d, limbD(L.upper, 3.8, 2.8, { front: 0.6, back: 0.4 }), 0.6) +
+      path(limbD(W_SLEEVE, 5.3, 5.2, { front: 0.5, back: 0.5, flat: true }), F(c(p, "top"))) +
+      path(bandD(W_SLEEVE - 2, W_SLEEVE, 5.2, 5.2), Fn(v("top2"))) + ht(p, d);
+  },
+  shoulder: (p: Part) => path(ellD(0, 1.6, 5.2, 4.6), Fn(c(p, "top"))),
+  foreArm: (p: Part) => {
+    const d = limbD(L.fore, 3.7, 2.5, { front: 0.4, back: 0.7, at: 0.25 });
+    return cel(p, d, limbD(L.fore, 3.0, 1.9, { front: 0.4, back: 0.4, at: 0.25 }), 0.5) + path(bandD(18.6, 21, 3.1, 2.95), F(v("band"))) + ht(p, d);
+  },
+  elbow: (p: Part) => path(circD(p.front ? 0 : 0.4, 0.4, 2.7), Fn(c(p, "skin"))),
+  hand: (p: Part) => path(circD(0, 1.2, 3.3), F(c(p, "skin2"))) + path(circD(p.front ? 0 : 0.5, 0.9, 2.6), Fn(c(p, "skin"))),
+  thigh: (p: Part) => {
+    const d = limbD(L.thigh, 8.5, 4.9, { front: p.front ? 1.1 : 1.3, back: p.front ? 1.1 : 1.3, at: 0.36 });
+    return path(d, F(c(p, "short"))) + (p.front ? "" : path(bandD(-4, L.thigh, 0.7, 0.7), Fn(v("top")))) + ht(p, d);
+  },
+  knee: (p: Part) => path(circD(p.front ? 0 : 0.3, 0.4, 4.4), Fn(c(p, "short"))) + (p.front ? "" : path(bandD(-4, 4.4, 0.7, 0.7), Fn(v("top")))),
+  shin: (p: Part) => {
+    const d = limbD(L.shin, 4.9, 2.8, { front: p.front ? 1.1 : 0.3, back: p.front ? 1.1 : 1.9, at: 0.3 });
+    return cel(p, d, limbD(L.shin, 4, 2.2, { back: 1.4, at: 0.3 }), 0.5) +
+      path(limbD(25, 4.9, 3.5, { front: p.front ? 1.1 : 0.3, back: p.front ? 1.1 : 2, at: 0.36, flat: true }), F(c(p, "short"))) +
+      (p.front ? "" : path(bandD(0, 25, 0.7, 0.7), Fn(v("top")))) + path(bandD(29.4, 32.6, 3.2, 3.2), F(c(p, "sock"))) + ht(p, d);
+  },
+  torso: (front: boolean) => front
+    ? path(W_PELVIS_FRONT, F(v("short"))) + path(W_TORSO_FRONT, F(v("top"))) +
+      path("M -4.8 48.6 C -4 44.4 4 44.4 4.8 48.6 Z", F(v("skin"))) +
+      path("M -12 2.5 C -9.6 10 -8.6 18 -10 26 C -7.4 22 -7.4 10 -8 2.5 Z M 12 2.5 C 9.6 10 8.6 18 10 26 C 7.4 22 7.4 10 8 2.5 Z", Fn(v("top2"))) +
+      path("M -9.6 32 C -7 29.6 -3 30 -1.2 32.4 M 9.6 32 C 7 29.6 3 30 1.2 32.4", S(v("top2"), 0.9)) +
+      path("M -12 2.5 L 12 2.5 L 11.4 4.6 L -11.4 4.6 Z", Fn(v("top2")))
+    : path(W_PELVIS_SIDE, F(v("short"))) + path(W_TORSO_SIDE, F(v("top"))) +
+      path("M 7.8 2.5 C 5 12 4.8 20 6.8 29 C 8.2 35 8.6 42 6 46.6 C 5 47.8 4 48.4 2.8 48.8 C 5 43 5 36 3.4 29 C 1.8 20 2 12 4 2.5 Z", Fn(v("top2"))) +
+      path("M -10 33.6 C -8.6 31 -6.6 30 -4.2 30.4", S(v("top2"), 0.9)) + path("M -8 2.5 L 7.8 2.5 L 7.2 4.6 L -7.6 4.6 Z", Fn(v("top2"))),
+  head: (front: boolean) => {
+    const neck = path(limbD(8.5, 3.4, 3.1), F(v("skin2")));
+    const lash = `;stroke:${v("ink")}`;
+    if (front) return path("M 4 20 C 11.5 21 14.4 14 12.6 6.4 C 12 3.4 9.6 2.6 9.2 5 C 9.8 10 8.4 14 5 16 Z", F(v("hair"))) + neck +
+      path(ellD(0, 14, 7.5, 9.2), F(v("skin"))) +
+      path("M -7.8 11.4 C -10.4 21 -5.4 25.6 0 25.6 C 5.4 25.6 10.4 21 7.8 11.4 C 7.4 16 4.4 19.2 -1.6 20 C -5 19.4 -7.2 16 -7.8 11.4 Z", F(v("hair"))) +
+      path(ellD(-3, 13.6, 1.9, 2.4), "fill:#fff") + path(ellD(3, 13.6, 1.9, 2.4), "fill:#fff") +
+      path(circD(-2.7, 13.4, 1.15), Fn(v("eye"))) + path(circD(2.7, 13.4, 1.15), Fn(v("eye"))) +
+      path("M -5.6 14.8 C -4.4 16.4 -2 16.4 -1 15 M 5.6 14.8 C 4.4 16.4 2 16.4 1 15", `fill:none;stroke-width:1;stroke-linecap:round${lash}`) +
+      path("M -1.9 8.6 C -0.6 7.6 0.6 7.6 1.9 8.6", S("#c2514f", 1.2)) +
+      path("M -7.9 17.6 C -4 20.6 4 20.6 7.9 17.6 L 7.4 20.2 C 4 23 -4 23 -7.4 20.2 Z", F(v("band")));
+    return path("M 7.2 21 C 14 23.4 17.6 17 16 9.4 C 15.4 5.6 13.4 1.6 11.4 2.6 C 11.6 7.4 12.4 12 7.6 15.6 Z", F(v("hair"))) + neck +
+      path(ellD(0.4, 14, 7.8, 9.2), F(v("skin"))) + path("M -7 11.8 L -9.2 13.6 L -6.9 15 Z", F(v("skin"))) +
+      path("M -5.8 18.4 C -4 25 4.4 26 7.8 21.2 C 10.6 17 9.4 10.4 6 7.4 C 5.6 10.6 4.6 13 3.4 15 C 0.4 18.8 -2.6 19 -5.8 18.4 Z", F(v("hair"))) +
+      path(ellD(2.4, 12.6, 1.6, 2.3), F(v("skin2"))) +
+      path(ellD(-4.2, 14.2, 1.9, 2.4), "fill:#fff;stroke:#111827;stroke-width:0.4") + path(circD(-4.8, 14, 1.15), Fn(v("eye"))) +
+      path("M -6.6 15.8 C -5 17.4 -3 17 -2 15.4", `fill:none;stroke-width:1;stroke-linecap:round${lash}`) +
+      path("M -6.8 9 L -4.6 8.8", S("#c2514f", 1.2)) +
+      path("M -6.4 18 L 8.8 17.6 L 8 20.6 L -5.2 20.8 Z", F(v("band"))) + path(circD(8.4, 18.6, 2), F(v("band")));
+  },
+};
+type LimbPart = Exclude<keyof typeof womanPart, "torso" | "head">;
+const LIMB_PARTS = ["upperArm", "shoulder", "foreArm", "elbow", "hand", "thigh", "knee", "shin"] as const satisfies readonly LimbPart[];
+const womanId = (name: string, front: boolean, far: boolean) => `vz-w-${name}-${front ? "r" : far ? "f" : "n"}`;
+const pair = (man: string, id: string) => `<g class="fm">${man}</g><use class="fw" href="#${id}"/>`;
+/** Қисми узв: шакли мард ва ишора ба шакли зан */
+const limb = (name: LimbPart, p: Part) => pair(part[name](p), womanId(name, p.front, p.far));
+const trunk = (name: "torso" | "head", front: boolean) => pair(part[name](front), womanId(name, front, false));
+const WOMAN_DEFS = [true, false].flatMap((front) => [
+  ...(["torso", "head"] as const).map((n) => `<g id="${womanId(n, front, false)}">${womanPart[n](front)}</g>`),
+  ...LIMB_PARTS.flatMap((n) => (front ? [false] : [false, true]).map((far) => `<g id="${womanId(n, front, far)}">${womanPart[n]({ front, far, side: "N" })}</g>`)),
+]).join("");
+
 /** Филтри стикер (канори сафед ва соя) ва нуқтаҳои комикс — як бор дар саҳифа (дар layout) */
 export const FIGURE_DEFS =
   `<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>` +
   `<filter id="vz-fig-stk" x="-15%" y="-15%" width="130%" height="130%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#ffffff"/><feComposite in2="d" operator="in" result="w"/><feOffset in="d" dx="1.6" dy="2.2" result="so"/><feFlood flood-color="#0f172a" flood-opacity="0.28"/><feComposite in2="so" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter>` +
   `<pattern id="vz-fig-ht" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><circle cx="1.3" cy="1.3" r="0.62" fill="#0f172a" opacity="0.32"/></pattern>` +
-  `</defs></svg>`;
+  WOMAN_DEFS + `</defs></svg>`;
 
 type Mode = { animate: true } | { animate: false; frame: number };
 
@@ -520,10 +598,10 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
     const m = side === "N" ? (x: number) => x : mir;
     const p: Part = { front, far, side };
     return rot((f) => m(g(f)[0]) - f.torso,
-      part.upperArm(p) + part.shoulder(p) +
+      limb("upperArm", p) + limb("shoulder", p) +
       `<g transform="translate(0 ${L.upper})">` +
-      rot((f) => m(g(f)[1]) - m(g(f)[0]), part.foreArm(p) + `<g transform="translate(0 ${L.fore})">${part.hand(p)}${hand(side)}</g>`) +
-      part.elbow(p) +
+      rot((f) => m(g(f)[1]) - m(g(f)[0]), limb("foreArm", p) + `<g transform="translate(0 ${L.fore})">${limb("hand", p)}${hand(side)}</g>`) +
+      limb("elbow", p) +
       `</g>`);
   };
   const leg = (side: "N" | "F", far: boolean) => {
@@ -532,14 +610,14 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
     const foot = (f: Frame) => (side === "N" ? f.footN : f.footF) ?? footAngle(g(f)[1], undefined, front);
     const p: Part = { front, far, side };
     return rot((f) => m(g(f)[0]),
-      part.thigh(p) +
+      limb("thigh", p) +
       `<g transform="translate(0 ${L.thigh})">` +
       rot((f) => m(g(f)[1]) - m(g(f)[0]),
-        part.shin(p) +
+        limb("shin", p) +
         `<g transform="translate(0 ${L.shin})">` +
         (front ? part.foot(p) : rot((f) => foot(f) - m(g(f)[1]), part.foot(p))) +
         `</g>`) +
-      part.knee(p) +
+      limb("knee", p) +
       `</g>`);
   };
 
@@ -548,7 +626,7 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
   const armNode = (side: "N" | "F", far: boolean) =>
     `<g transform="translate(${front ? (side === "N" ? -shX : shX) : 0} ${L.torso})">${arm(side, far)}</g>`;
   const onBack = props.some((p) => p.t === "plate" && p.at === "sh") ? `<g transform="translate(9 ${L.torso - 1})"><circle cx="0" cy="0" r="13" style="fill:none;stroke:${C.iron};stroke-width:5"/><circle cx="0" cy="0" r="3" ${fl(C.iron)}/></g>` : "";
-  const headEl = rot((f) => (f.head ?? f.torso) - f.torso, `<g transform="translate(0 -1)">${part.head(front)}</g>`);
+  const headEl = rot((f) => (f.head ?? f.torso) - f.torso, `<g transform="translate(0 -1)">${trunk("head", front)}</g>`);
   const headNode = `<g transform="translate(0 ${L.torso})">${headEl}</g>`;
 
   // дар намои паҳлу тарафи дур торик аст; дар намои рӯ ба рӯ ҳарду якхела
@@ -562,7 +640,7 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
   };
   const T = (content: string) => rot((f) => f.torso, content);
   // тартиб: дасти дур, пойи дур, сар, тана, пойи наздик, дасти наздик
-  const body = T(armNode("F", far)) + legAt("F", far) + T(headNode + part.torso(front) + onBack) + legAt("N", false) + T(armNode("N", false));
+  const body = T(armNode("F", far)) + legAt("F", far) + T(headNode + trunk("torso", front) + onBack) + legAt("N", false) + T(armNode("N", false));
   const root = move((p) => p.hip, body);
   // сояи зери пой
   const onRoad = props.some((p) => p.t === "road" || p.t === "stairs");

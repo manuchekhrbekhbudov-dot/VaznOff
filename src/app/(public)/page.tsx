@@ -27,8 +27,8 @@ const STEPS = [
 ];
 
 const TRUST = [
-  { icon: IconScale, title: "Вазн ором кам мешавад", text: `Тахминан ${dec(S.weekly, 2)} кг дар ҳафта. Калорияи рӯз ҳеҷ гоҳ аз ${KCAL_FLOOR} ккал кам намешавад.` },
-  { icon: IconDoctor, title: "Аввал саломатӣ", text: "То 18-сола, бемории дил, фишори баланд, диабет, бемории гурда ё ҷарроҳии нав: аввал ба духтур, баъд нақша." },
+  { icon: IconScale, title: "Вазн ором кам мешавад", text: `Тахминан ${dec(S.weekly, 2)} кг дар ҳафта. Калорияи рӯз ҳеҷ гоҳ аз ${KCAL_FLOOR.male} ккал (зан ${KCAL_FLOOR.female}) кам намешавад.` },
+  { icon: IconDoctor, title: "Аввал саломатӣ", text: "То 18-сола, бемории дил, фишори баланд, диабет, бемории гурда, ҷарроҳии нав, ҳомила ё ширдеҳ: аввал ба духтур, баъд нақша." },
   { icon: IconLock, title: "Маълумоти шумо пинҳон аст", text: "Рақами телефонро танҳо тренери шумо ва админ мебинанд. Аксҳои «пеш ва баъд»-ро танҳо худи шумо." },
   { icon: IconBook, title: "Ҳар рақам манбаъ дорад", text: "Хӯрок аз базаи USDA, машқ аз Compendium 2024, меъёрҳо аз WHO ва CDC.", href: "/sources", link: "Ҳамаи манбаъҳо" },
 ];
@@ -63,7 +63,7 @@ export default function Home() {
       <section className="land-hero">
         <div className="land-text">
           <h1 className="land-title">Вазнро бо машқ ва хӯроки оддӣ кам кунед</h1>
-          <p className="mt-2 text-[15px] text-fg-muted min-[380px]:text-base md:mt-4 lg:text-lg">Барои мардони Тоҷикистон, дар зал ё хона</p>
+          <p className="mt-2 text-[15px] text-fg-muted min-[380px]:text-base md:mt-4 lg:text-lg">Барои мардон ва занони Тоҷикистон, дар зал ё хона</p>
         </div>
         <HeroStage first={stageSvg(LANDING_STAGE[0].slug)} still={stageSvg(LANDING_STAGE[0].slug, true)} start={M.startKg} goal={M.goalKg}
           note={`Намуна: ${dec(S.weekly, 2)} кг дар ҳафта, тахминан ${S.weeks} ҳафта`} />

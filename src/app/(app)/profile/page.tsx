@@ -35,6 +35,7 @@ export default async function ProfilePage() {
     if (cp) {
       clientInitial = {
         body: {
+          sex: cp.sex ?? "male",
           age: String(ageFromBirthYear(cp.birth_year)), height_cm: String(cp.height_cm),
           start_weight: String(cp.start_weight), goal_weight: String(cp.goal_weight),
         },
@@ -45,7 +46,7 @@ export default async function ProfilePage() {
         schedule: { level: cp.level, training_days: cp.training_days, training_time: cp.training_time.slice(0, 5) },
         health: {
           health_heart: cp.health_heart, health_bp: cp.health_bp, health_diabetes: cp.health_diabetes, health_joint: cp.health_joint,
-          health_kidney: cp.health_kidney, health_surgery: cp.health_surgery,
+          health_kidney: cp.health_kidney, health_surgery: cp.health_surgery, health_pregnant: cp.health_pregnant ?? null,
           pain_areas: cp.pain_areas, health_notes: cp.health_notes ?? "",
         },
         weigh_day: cp.weigh_day, stage: cp.stage,
@@ -56,8 +57,8 @@ export default async function ProfilePage() {
 
   let trainerInitial = null;
   if (user.role === "trainer") {
-    const { data: tp } = await supabase.from("trainer_profiles").select("city_id, gym_id, experience_years, bio").eq("user_id", user.id).single();
-    if (tp) trainerInitial = { city_id: tp.city_id, gym_id: tp.gym_id, experience_years: tp.experience_years, bio: tp.bio ?? "" };
+    const { data: tp } = await supabase.from("trainer_profiles").select("*").eq("user_id", user.id).single();
+    if (tp) trainerInitial = { city_id: tp.city_id, gym_id: tp.gym_id, experience_years: tp.experience_years, bio: tp.bio ?? "", sex: tp.sex ?? null };
   }
 
   return (

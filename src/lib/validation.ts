@@ -4,7 +4,8 @@
 import { z } from "zod";
 import { dec } from "./format";
 import { normalizePhone } from "./phone";
-import { suggestedDayCount, type Level } from "./health";
+import type { Sex } from "./health";
+import { MAX_TRAINING_DAYS, MIN_TRAINING_DAYS } from "./training/week";
 import { HOME_EQUIPMENT } from "./labels";
 import { MIN_AGE, UNDER_AGE_TEXT, goalUnsafe, minGoalKg } from "./safety";
 
@@ -74,6 +75,7 @@ export function goalUnsafeText(heightCm: number): string {
 }
 
 export const bodySchema = z.object({
+  sex: z.enum(["male", "female"], { error: "Мард ё зан-ро интихоб кунед" }),
   // то 18 сол — нақша дода намешавад, «Аввал ба духтур» (қисми бехатарӣ)
   age: num("Синну сол", 1, 80, { int: true }).refine((n) => n >= MIN_AGE, UNDER_AGE_TEXT),
   // «1.75» (метр) → 175 см: бисёриҳо қадро бо метр менависанд
@@ -108,10 +110,9 @@ export const scheduleSchema = z.object({
   training_days: z.array(z.number().int().min(1).max(7)),
   training_time: time,
 }).superRefine((d, ctx) => {
-  const need = suggestedDayCount(d.level as Level);
-  const uniq = new Set(d.training_days);
-  if (uniq.size !== d.training_days.length || uniq.size !== need) {
-    ctx.addIssue({ code: "custom", path: ["training_days"], message: `Барои ин сатҳ ${need} рӯзро интихоб кунед` });
+  const n = new Set(d.training_days).size;
+  if (n !== d.training_days.length || n < MIN_TRAINING_DAYS || n > MAX_TRAINING_DAYS) {
+    ctx.addIssue({ code: "custom", path: ["training_days"], message: `Аз ${MIN_TRAINING_DAYS} то ${MAX_TRAINING_DAYS} рӯзро интихоб кунед` });
   }
 });
 
@@ -127,6 +128,8 @@ export const healthSchema = z.object({
   health_diabetes: yesNo,
   health_joint: yesNo,
   ...twoQuestionsSchema.shape,
+  /** танҳо аз зан пурсида мешавад (ниг. checkPregnant) */
+  health_pregnant: z.boolean({ error: "Ҳа ё Не-ро интихоб кунед" }).nullish(),
   pain_areas: z.array(z.enum(["knee", "back", "shoulder"])).default([]),
   health_notes: z.string().trim().max(1000, "Матн хеле дароз аст").optional(),
 }).superRefine((d, ctx) => {
@@ -135,6 +138,13 @@ export const healthSchema = z.object({
   }
 });
 
+/** Зан бояд ба саволи ҳомиладорӣ ҷавоб диҳад: бе он нақша дода намешавад (дар база ҳам санҷида мешавад) */
+export function checkPregnant(d: { body: { sex: Sex }; health: { health_pregnant?: boolean | null } }, ctx: z.RefinementCtx) {
+  if (d.body.sex === "female" && d.health.health_pregnant == null) {
+    ctx.addIssue({ code: "custom", path: ["health", "health_pregnant"], message: "Ҳа ё Не-ро интихоб кунед" });
+  }
+}
+
 export const clientSignupSchema = z.object({
   account: accountSchema,
   body: bodySchema,
@@ -142,7 +152,15 @@ export const clientSignupSchema = z.object({
   schedule: scheduleSchema,
   health: healthSchema,
   consent,
-});
+}).superRefine(checkPregnant);
+/** Профили мизоҷ: ҳамон майдонҳо ва рӯзи баркашӣ */
+export const clientProfileSchema = z.object({
+  body: bodySchema,
+  place: placeSchema,
+  schedule: scheduleSchema,
+  health: healthSchema,
+  weigh_day: z.number().int().min(1).max(7),
+}).superRefine(checkPregnant);
 export type ClientSignupInput = z.input<typeof clientSignupSchema>;
 
 export const trainerSignupSchema = z.object({
@@ -150,6 +168,7 @@ export const trainerSignupSchema = z.object({
   city_id: pick("Шаҳрро интихоб кунед"),
   gym_id: z.number().int().positive().nullable().optional(),
   new_gym_name: z.string().trim().max(80).optional(),
+  sex: z.enum(["male", "female"], { error: "Мард ё зан-ро интихоб кунед" }),
   experience_years: num("Таҷриба", 0, 60, { int: true }),
   bio: z.string().trim().max(1000, "Матн хеле дароз аст").optional(),
   consent,

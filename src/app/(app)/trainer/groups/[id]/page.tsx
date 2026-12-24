@@ -20,7 +20,7 @@ export default async function TrainerGroupPage({ params }: PageProps<"/trainer/g
   if (!Number.isInteger(id) || id <= 0) notFound();
   const supabase = await createClient();
   const { data: g } = await supabase.from("trainer_groups")
-    .select("id, name, description, join_code, archived_at")
+    .select("*")
     .eq("id", id).eq("trainer_id", user.id).maybeSingle();
   if (!g) notFound();
 
@@ -116,7 +116,7 @@ export default async function TrainerGroupPage({ params }: PageProps<"/trainer/g
 
       <section className="card space-y-3 p-4 min-[400px]:p-5" aria-labelledby="s-h">
         <h2 id="s-h" className="sec-title">Танзимоти гурӯҳ</h2>
-        <GroupForm group={{ id: g.id, name: g.name, description: g.description }} />
+        <GroupForm group={{ id: g.id, name: g.name, description: g.description, women_only: g.women_only }} />
         <ArchiveButton id={g.id} archived={!!g.archived_at} />
       </section>
     </div>

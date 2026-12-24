@@ -3,7 +3,7 @@
  * Рақамҳо бо даст навишта нашудаанд: худи барнома ҳисоб кардааст. Саҳифаи аввал статикӣ аст ва ба база намеравад,
  * бинобар ин натиҷа ин ҷо меистад, ва landing-sample.test.ts онро бо нақша, меню ва формулаи ҳозира муқоиса мекунад.
  */
-export const SAMPLE_MAN = { age: 30, heightCm: 178, startKg: 96, goalKg: 82, trainingDays: [1, 3, 5] };
+export const SAMPLE_MAN = { sex: "male" as const, age: 30, heightCm: 178, startKg: 96, goalKg: 82, trainingDays: [1, 3, 5] };
 
 export type LandingSample = {
   workout: { title: string; minutes: number; kcal: number; moves: { slug: string; name: string; sets: number; reps: string; kg: number | null }[]; cardio: { name: string; reps: string } };

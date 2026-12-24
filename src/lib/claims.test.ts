@@ -39,3 +39,11 @@ describe("ваъдаҳои манъ", () => {
     expect([...site, ...db].filter((s) => !names.includes(text(s)) && bannedClaims(text(s)).length)).toEqual([]);
   });
 });
+
+describe("ҳадди поёни калория барои зан", () => {
+  it("1300 ккал барои мард манъ аст, барои зан не; 1100 барои ҳарду манъ", () => {
+    expect(bannedClaims("1300 ккал дар рӯз хӯред")).toEqual(["low_kcal"]);
+    expect(bannedClaims("1300 ккал дар рӯз хӯред", 1200)).toEqual([]);
+    expect(bannedClaims("1100 ккал дар рӯз хӯред", 1200)).toEqual(["low_kcal"]);
+  });
+});

@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getClientProfile, type ClientProfile } from "@/lib/data/client";
 import { getWeekMenu } from "@/lib/data/foods";
+import { KCAL_FLOOR } from "@/lib/energy";
 import { hourNow, todayISO } from "@/lib/health";
 import { addDays, isoDow } from "@/lib/training/plan";
 import { WEEKDAYS } from "@/lib/labels";
@@ -202,12 +203,12 @@ function Summary({ p, day, isToday, eaten, protein, dinnerLogged }: {
         <Alert tone="info" title={`Норм ${t.bonus} ккал зиёд шуд`}>Ду ҳафта пай дар пай вазн зиёда аз 1 кг кам шуд. Барои саломатӣ калорияро зиёд кардем.</Alert>
       )}
       {t.floored && (
-        <Alert tone="info" title="Норм 1500 ккал аст">Барои саломатӣ калория аз 1500 кам карда намешавад, бинобар ин вазн каме сусттар кам мешавад. Ин муқаррарӣ аст.</Alert>
+        <Alert tone="info" title={`Норм ${KCAL_FLOOR[p.sex]} ккал аст`}>Барои саломатӣ калория аз ин кам карда намешавад, бинобар ин вазн каме сусттар кам мешавад. Ин муқаррарӣ аст.</Alert>
       )}
       {t.maintenance && (
         <Alert tone="success" title="Режими нигоҳ доштани вазн">Шумо ба мақсад расидед. Норм барои нигоҳ доштани вазн ҳисоб шудааст.</Alert>
       )}
-      {isToday && eatingAdvice({ eaten, target: t.kcal, dinnerLogged, hour: hourNow() }).map((x) => <Alert key={x.title} tone={x.tone} title={x.title}>{x.text}</Alert>)}
+      {isToday && eatingAdvice({ eaten, target: t.kcal, dinnerLogged, hour: hourNow(), sex: p.sex }).map((x) => <Alert key={x.title} tone={x.tone} title={x.title}>{x.text}</Alert>)}
     </>
   );
 }
@@ -276,7 +277,7 @@ function HowCounted({ p }: { p: ClientProfile }) {
     <details className="text-sm text-fg-muted">
       <summary className="tap cursor-pointer font-semibold">Норм чӣ тавр ҳисоб шуд?</summary>
       <div className="mt-2 space-y-2">
-        <p>Сарфи рӯзона ≈ {t.tdee} ккал (формулаи Mifflin–St Jeor ва фаъолияти шумо). {t.maintenance ? "Камбуд нест: шумо вазнро нигоҳ медоред." : `Норм ≈ ${t.deficit} ккал камтар аз он аст.`} Ҳеҷ гоҳ аз 1500 ккал кам намешавад.</p>
+        <p>Сарфи рӯзона ≈ {t.tdee} ккал (формулаи Mifflin–St Jeor ва фаъолияти шумо). {t.maintenance ? "Камбуд нест: шумо вазнро нигоҳ медоред." : `Норм ≈ ${t.deficit} ккал камтар аз он аст.`} {`Ҳеҷ гоҳ аз ${KCAL_FLOOR[p.sex]} ккал кам намешавад.`}</p>
         <p>Сафеда: 1,2–1,6 г барои ҳар кг вазни мақсад. Намак то {SALT_MAX_G} г ва сабзавоту мева аз {PRODUCE_MIN_G} г дар рӯз: тавсияи WHO.</p>
         <p>Дар менюи мо хӯроки вазнин нест: ош, самбӯса, фастфуд, хӯроки дар равған бирён. Рақамҳои хӯрок аз базаи USDA мебошанд.</p>
         <Link href="/sources" className="tap font-semibold text-brand-ink underline">Манбаъҳои ҳамаи рақамҳо</Link>

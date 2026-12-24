@@ -11,6 +11,7 @@ const exercises = library.exercises as unknown as LibExercise[];
 describe("намунаи саҳифаи аввал = натиҷаи худи барнома", () => {
   it("машқи рӯз", () => {
     const profile = {
+      sex: man.sex,
       age: man.age, level: "beginner", stage: 2, location: "home", home_equipment: ["dumbbell"], pain_areas: [], light: false, no_jump: false,
       weight_kg: man.startKg, training_days: man.trainingDays,
     } as unknown as TrainingProfile;
@@ -26,7 +27,7 @@ describe("намунаи саҳифаи аввал = натиҷаи худи б�
   });
 
   it("се хӯроки рӯз: грамм ва ккал", () => {
-    const targets = dailyTargets({ weightKg: man.startKg, heightCm: man.heightCm, age: man.age, trainingDays: man.trainingDays.length, goalKg: man.goalKg });
+    const targets = dailyTargets({ sex: man.sex, weightKg: man.startKg, heightCm: man.heightCm, age: man.age, trainingDays: man.trainingDays.length, goalKg: man.goalKg });
     const day = buildWeekMenu({ foods: foodsJson as unknown as FoodRow[], date: "2026-12-25", targets, seed: "namuna-70" }).find((d) => d.date === "2026-12-25")!;
     expect(LANDING_SAMPLE.dishes).toEqual((["breakfast", "lunch", "dinner"] as const).map((meal) => {
       const d = day.meals.find((x) => x.meal === meal)!;
@@ -35,7 +36,7 @@ describe("намунаи саҳифаи аввал = натиҷаи худи б�
   });
 
   it("вазн: аз формула, на рақами аз худ бофта", () => {
-    const eta = estimateGoal({ startKg: man.startKg, goalKg: man.goalKg, heightCm: man.heightCm, age: man.age, trainingDays: man.trainingDays.length })!;
+    const eta = estimateGoal({ sex: man.sex, startKg: man.startKg, goalKg: man.goalKg, heightCm: man.heightCm, age: man.age, trainingDays: man.trainingDays.length })!;
     expect([LANDING_SAMPLE.weeks, LANDING_SAMPLE.weekly]).toEqual([eta.weeks, eta.perWeekKg]);
     const week = (DAILY_DEFICIT * 7) / KCAL_PER_KG_FAT;
     expect(LANDING_SAMPLE.weights).toEqual(LANDING_SAMPLE.weights.map((_, i) => ({ date: addDays("2026-10-04", i * 7), kg: Math.round((man.startKg - week * i) * 10) / 10 })));

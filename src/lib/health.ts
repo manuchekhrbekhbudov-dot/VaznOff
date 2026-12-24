@@ -3,6 +3,7 @@
  * Функсияҳои тоза — ҳам дар браузер ва ҳам дар сервер истифода мешаванд.
  */
 
+export type Sex = "male" | "female";
 export type Level = "beginner" | "intermediate" | "advanced";
 
 export const TIMEZONE = "Asia/Dushanbe";
@@ -84,12 +85,7 @@ export function needsLightProgram(p: { age: number; bmi: number } & HealthAnswer
   return riskReasons(p).length > 0;
 }
 
-/** Шумораи рӯзҳои тренировка аз рӯи сатҳ (қисми 5) */
-export function suggestedDayCount(level: Level): number {
-  return level === "beginner" ? 3 : level === "intermediate" ? 4 : 5;
-}
-
-/** Рӯзҳои пешфарз (1 = Душанбе ... 7 = Якшанбе) */
+/** Маслиҳат барои онҳое, ки рӯзро намедонанд. Интихоб ба дасти мизоҷ аст (1 = Душанбе ... 7 = Якшанбе) */
 export function defaultDays(level: Level): number[] {
   return level === "beginner" ? [1, 3, 5] : level === "intermediate" ? [1, 3, 5, 6] : [1, 2, 3, 5, 6];
 }

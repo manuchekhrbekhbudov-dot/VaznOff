@@ -77,6 +77,7 @@ async function main() {
     await p.locator("#password2").fill(pw);
     await p.getByRole("button", { name: "Давом" }).click();
 
+    await p.getByRole("radio", { name: "Мард", exact: true }).click();
     await p.locator("#age").fill("38");
     await p.locator("#height").fill("176");
     await p.locator("#weight").fill("112,5");
@@ -93,10 +94,20 @@ async function main() {
     await p.getByRole("button", { name: "Давом" }).click();
 
     await p.getByRole("radio", { name: /Навомӯз/ }).click();
-    // сатҳ рӯзҳои пешниҳодиро худкор интихоб мекунад; мизоҷ метавонад онҳоро иваз кунад
-    check((await p.locator("[role=checkbox][aria-checked=true]").count()) === 3, "Навомӯз: 3 рӯз худкор интихоб шуд");
-    await p.getByRole("checkbox", { name: "Ҷм", exact: true }).click();
-    await p.getByRole("checkbox", { name: "Шб", exact: true }).click();
+    const day = (name: string) => p.getByRole("checkbox", { name, exact: true });
+    const chosen = () => p.locator("[role=checkbox][aria-checked=true]").count();
+    check((await chosen()) === 0, "Рӯзҳоро сайт ба ҷойи мизоҷ интихоб намекунад");
+    await day("Дш").click();
+    await day("Чш").click();
+    await p.getByRole("button", { name: "Давом" }).click();
+    check(await p.getByText("Аз 3 то 5 рӯзро интихоб кунед").isVisible(), "Бо 2 рӯз пеш рафтан намешавад");
+    await day("Шб").click();
+    check(await p.getByText("Ҳафтаи шумо").isVisible() && !(await p.getByText("Аз 3 то 5 рӯзро интихоб кунед").isVisible()), "Бо 3 рӯз ҳафта нишон дода мешавад ва хато меравад");
+    await day("Сш").click(); await day("Ҷм").click();
+    await day("Яш").click({ force: true });
+    check((await chosen()) === 5, "Аз 5 рӯз зиёд интихоб намешавад");
+    await shot(p, "stage1-02b-signup-days");
+    await day("Сш").click(); await day("Ҷм").click();
     await p.getByRole("button", { name: "Давом" }).click();
 
     const noButtons = p.getByRole("radio", { name: "Не", exact: true });
@@ -106,12 +117,28 @@ async function main() {
     await p.getByRole("button", { name: "Давом" }).click();
 
     // Бе аҳд ва розигӣ сабти ном намешавад
-    await p.getByRole("button", { name: "Сабти ном" }).click();
-    check(await p.getByText("Аҳдро тасдиқ кунед").isVisible(), "Бе аҳд сабти ном намешавад");
-    await p.getByRole("checkbox", { name: /Аҳд мекунам/ }).check();
+    await p.getByRole("button", { name: "Имзо ва сабти ном" }).click();
+    check(await p.getByText("Ҳар бандро хонед ва қайд кунед").isVisible(), "Бе аҳд сабти ном намешавад");
+    check(await p.getByText("Мизоҷи Нав").isVisible() && await p.getByRole("checkbox", { name: /Душанбе, Чоршанбе, Шанбе/i }).isVisible(), "Дар аҳд ном ва рӯзҳои худи мизоҷ навишта шудааст");
+    const points = p.getByRole("checkbox");
+    const total = await points.count();
+    check(total === 6, "Аҳд 5 банд ва розигӣ дорад");
+    for (let i = 1; i < total; i++) await points.nth(i).check();
+    await p.getByRole("button", { name: "Имзо ва сабти ном" }).click();
+    check(await p.getByText("Ҳар бандро хонед ва қайд кунед").isVisible() && p.url().includes("/signup/client"), "Агар як банд қабул нашавад, сабти ном намешавад");
+    await points.nth(0).check();
+    // рӯзҳо иваз шаванд, банди рӯзҳоро аз нав қабул кардан лозим
+    for (let i = 0; i < 2; i++) { await p.getByRole("button", { name: "Ба қафо" }).click(); await p.waitForTimeout(300); }
+    await day("Чш").click(); await day("Пш").click();
+    for (let i = 0; i < 2; i++) await p.getByRole("button", { name: "Давом" }).click();
+    check(!(await points.nth(0).isChecked()) && await points.nth(1).isChecked(), "Рӯзҳо иваз шуданд: банди рӯзҳо аз нав имзо мехоҳад");
+    for (let i = 0; i < 2; i++) { await p.getByRole("button", { name: "Ба қафо" }).click(); await p.waitForTimeout(300); }
+    await day("Пш").click(); await day("Чш").click();
+    for (let i = 0; i < 2; i++) await p.getByRole("button", { name: "Давом" }).click();
+    for (let i = 0; i < 5; i++) await points.nth(i).check();
     await p.getByRole("checkbox", { name: /розӣ ҳастам/ }).check();
     await shot(p, "stage1-03b-signup-pledge");
-    await p.getByRole("button", { name: "Сабти ном" }).click();
+    await p.getByRole("button", { name: "Имзо ва сабти ном" }).click();
     await p.waitForURL(`${BASE}/onboarding/telegram`, { timeout: 20000 });
     check(true, "Сабти ном → саҳифаи пайвасти Telegram");
     await shot(p, "stage1-04-onboarding-telegram");
@@ -151,7 +178,7 @@ async function main() {
     const { data: cp2 } = await admin.from("client_profiles").select("level, stage, weigh_day, training_days").eq("user_id", uid!).single();
     const { data: pr2 } = await admin.from("profiles").select("full_name").eq("id", uid!).single();
     check(pr2?.full_name === "Мизоҷи Нав Санҷишӣ" && cp2?.level === "intermediate" && cp2?.stage === 2
-      && cp2?.weigh_day === 1 && cp2?.training_days.length === 4, "Профил нав шуд (сатҳ → марҳила 2)");
+      && cp2?.weigh_day === 1 && JSON.stringify(cp2?.training_days) === "[1,3,6]", "Профил нав шуд: сатҳ → марҳила 2, рӯзҳои худи мизоҷ мемонанд");
     await shot(p, "stage1-06-profile");
 
     // 7. Иваз кардани парол → баромадан → вуруд бо пароли нав
@@ -188,6 +215,7 @@ async function main() {
     await p.locator("#phone").fill(tPhone9);
     await p.locator("#password").fill(pw);
     await p.locator("#password2").fill(pw);
+    await p.getByRole("radio", { name: "Мард", exact: true }).click();
     await p.locator("#city").selectOption({ label: "Хуҷанд" });
     await p.locator("#exp").fill("6");
     await p.getByRole("checkbox").first().check();

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { IconCheck } from "./icons";
+import { WEEKDAYS } from "@/lib/labels";
 
-export function Tick({ checked, onChange, error, children }: { checked: boolean; onChange: (v: boolean) => void; error?: string; children: ReactNode }) {
+export function Tick({ checked, onChange, error, missing = false, children }: { checked: boolean; onChange: (v: boolean) => void; error?: string; missing?: boolean; children: ReactNode }) {
   return (
     <div className="space-y-2">
-      <label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl bg-elevated p-3 ring-1 ${error ? "ring-danger" : "ring-line-strong"}`}>
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-invalid={error ? true : undefined}
+      <label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl bg-elevated p-3 ring-1 ${error || missing ? "ring-danger" : "ring-line-strong"}`}>
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-invalid={error || missing ? true : undefined}
           className="h-6 w-6 shrink-0 accent-brand" />
         <span className="font-medium">{children}</span>
       </label>
@@ -17,22 +17,54 @@ export function Tick({ checked, onChange, error, children }: { checked: boolean;
   );
 }
 
-const PLEDGE = [
-  "Машқро аз рӯи ҷадвал мекунам",
-  "Аз рӯи меню мехӯрам, хӯроки серравғанро кам мекунам",
-  "Ҳафтае як бор худро вазн мекунам ва рақами ростро менависам",
-  "Агар дард ё сарчархзанӣ шавад, машқро қатъ мекунам",
-];
+type Line = { key: string; text: ReactNode };
 
-/** Аҳди мизоҷ ҳангоми сабти ном: рост ва бе ваъдаи мӯъҷиза */
-export function PledgeBox({ checked, onChange, error }: { checked: boolean; onChange: (v: boolean) => void; error?: string }) {
+/** Бандҳои аҳд. key тағйироти интихобро низ дар бар мегирад: рӯз ё соат иваз шавад, бандро аз нав имзо кардан лозим. */
+function pledgeLines({ days, time, doctor }: { days: readonly number[]; time: string; doctor: boolean }): Line[] {
+  const plain = (t: string): Line => ({ key: t, text: t });
+  const stop = plain("Агар дард ё сарчархзанӣ шавад, машқро қатъ мекунам");
+  if (doctor) {
+    return [
+      plain("Аввал ба духтур меравам. То иҷозати ӯ машқ ва парҳезро сар намекунам"),
+      plain("Вазн ва хӯрокро рост менависам, то онҳоро ба духтур нишон диҳам"),
+      stop,
+    ];
+  }
+  const names = WEEKDAYS.filter((d) => days.includes(d.n)).map((d) => d.long);
+  return [
+    { key: `days ${days.join()} ${time}`, text: <><span>Рӯзҳои машқи ман:</span> <b>{names.map((n, i) => <span key={n}>{i > 0 && ", "}<span>{n}</span></span>)}</b>, <b>{time}</b>. <span>Ин рӯзҳоро худам интихоб кардам ва баҳона намеҷӯям</span></> },
+    plain("Аз рӯи меню мехӯрам ва ҳар хӯрокро рост менависам"),
+    plain("Ҳафтае як бор худро вазн мекунам ва рақами ростро менависам"),
+    plain("Агар як рӯзро гузаронам, рӯзи навбатӣ бармегардам ва корро намепартоям"),
+    stop,
+  ];
+}
+
+export type PledgeInfo = { name: string; days: readonly number[]; time: string; doctor: boolean };
+export const pledgeSigned = (info: PledgeInfo, signed: readonly string[]) => pledgeLines(info).every((l) => signed.includes(l.key));
+
+/** Аҳдномаи мизоҷ ҳангоми сабти ном: ҳар бандро алоҳида қабул мекунад. Рост, бе ваъдаи мӯъҷиза ва бе тарсонидан. */
+export function PledgeBox({ info, signed, onChange, error }: { info: PledgeInfo; signed: string[]; onChange: (v: string[]) => void; error?: string }) {
+  const lines = pledgeLines(info);
+  const left = lines.filter((l) => !signed.includes(l.key)).length;
   return (
     <div className="space-y-4">
-      <p>Агар аз рӯи нақша кор кунед, вазн ором кам мешавад. Агар накунед, вазн кам намешавад ё зиёд мешавад.</p>
-      <ul className="space-y-2.5">
-        {PLEDGE.map((x) => <li key={x} className="flex gap-3"><IconCheck size={20} strokeWidth={2.4} className="mt-0.5 shrink-0 text-brand-ink" /><span>{x}</span></li>)}
-      </ul>
-      <Tick checked={checked} onChange={onChange} error={error}>Аҳд мекунам</Tick>
+      <div className="space-y-1 rounded-2xl bg-warn-soft p-4 text-warn-ink">
+        <p className="font-bold">Ин бозӣ нест</p>
+        <p className="text-sm">{info.doctor
+          ? "Саломатии шумо аз вазн муҳимтар аст. Аввал духтур, баъд машқ."
+          : "VaznOff ба ҷойи шумо машқ намекунад. Агар аз рӯи нақша кор кунед, вазн ором кам мешавад. Агар накунед, вазн кам намешавад. Рӯзи гузаронидашуда дар тақвим мемонад ва тренер онро мебинад."}</p>
+      </div>
+      <p><b className="break-words">{info.name}</b><span>, ҳар бандро хонед ва қабул кунед:</span></p>
+      <div className="space-y-2.5">
+        {lines.map((l) => (
+          <Tick key={l.key} checked={signed.includes(l.key)} missing={!!error && !signed.includes(l.key)}
+            onChange={(v) => onChange(v ? [...signed, l.key] : signed.filter((k) => k !== l.key))}>{l.text}</Tick>
+        ))}
+      </div>
+      {error && left > 0
+        ? <p role="alert" className="text-sm font-medium text-danger-ink">{error}</p>
+        : <p className="text-sm text-fg-muted">{left > 0 ? `Қабул шуд: ${lines.length - left} аз ${lines.length}` : "Аҳд қабул шуд"}</p>}
     </div>
   );
 }

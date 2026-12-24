@@ -157,7 +157,8 @@ async function main() {
 
     // Мизоҷ ба админ роҳ надорад
     await p.goto(`${BASE}/admin/exercises`);
-    await settled(p);
+    // саҳифа бо stream меояд: гузариш баъди loading.tsx мешавад
+    await p.waitForURL((u) => !u.pathname.startsWith("/admin"), { timeout: 10000 }).catch(() => {});
     check(!p.url().includes("/admin"), "Мизоҷ → /admin/exercises манъ");
 
     // Рӯзи истироҳат

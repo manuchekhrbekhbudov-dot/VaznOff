@@ -46,7 +46,7 @@ export async function loadTrainingState(userId: string, supabase?: Supabase) {
   });
   const pain = cp.pain_areas as Pain[];
   const profile: TrainingProfile = {
-    age, level: cp.level as Level, stage: cp.stage, location: cp.train_location,
+    sex: cp.sex ?? "male", age, level: cp.level as Level, stage: cp.stage, location: cp.train_location,
     home_equipment: cp.home_equipment as Equipment[], pain_areas: pain, light,
     no_jump: mustNotJump({ bmi: nowBmi, pain_areas: pain, light }), weight_kg: weight,
     training_days: cp.training_days,

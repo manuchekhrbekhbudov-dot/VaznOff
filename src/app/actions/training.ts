@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { defaultDays, suggestedDayCount, type Level } from "@/lib/health";
+import { defaultDays, type Level } from "@/lib/health";
 import { getLibrary, loadTrainingState, syncStage, todayPlan } from "@/lib/data/training";
 import { notify } from "@/lib/data/notify";
 import { formatPhone } from "@/lib/phone";
@@ -12,6 +12,7 @@ import { addDays, isSafeFor, isStepEachSide, STOPPED_MESSAGE, type DayPlan, type
 import { activeSeconds, kcalOf } from "@/lib/training/energy";
 import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT } from "@/lib/safety";
 import { adjustDays } from "@/lib/training/progress";
+import { MAX_TRAINING_DAYS, MIN_TRAINING_DAYS } from "@/lib/training/week";
 import {
   exerciseRange, MAX_KG, MIN_KG, nextRepsBonus, nextWeight, weightWarning, WARNING_TEXT,
 } from "@/lib/training/dumbbell";
@@ -97,7 +98,7 @@ async function saveItem(o: {
   const stored = state.weightMap[id];
   if (item.uses_weight) {
     if (weight == null) return "Қайд шуд";
-    const next = nextWeight(weight, rating, state.profile.age, item, failedTest);
+    const next = nextWeight(weight, rating, state.profile.age, item, state.profile.sex, failedTest);
     await supabase.from("exercise_weights").upsert({ client_id: userId, exercise_id: id, weight_kg: next, reps_bonus: stored?.reps_bonus ?? 0, set_by: "auto" });
     const warn = item.range ? weightWarning(next, item.range) : null;
     const text = next > weight ? `Офарин! Дафъаи навбатӣ: ${next} кг`
@@ -205,7 +206,7 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
     if (idx < 0) continue;
     const old = s.items[idx];
     const dumbbell = sub.uses_weight && sub.equipment === "dumbbell" && old.uses_weight;
-    const range = dumbbell ? exerciseRange(state.profile.age, state.profile.level, sub) : null;
+    const range = dumbbell ? exerciseRange(state.profile.age, state.profile.level, sub, state.profile.sex) : null;
     const usesWeight = sub.uses_weight && plan.stage > 1;
     const eachSide = isStepEachSide(sub.slug, old.reps);
     s.items[idx] = {
@@ -280,7 +281,8 @@ export async function answerLevelOffer(accept: boolean): Promise<ActionResult> {
     return { ok: true, message: "Хуб, сатҳ ҳамин хел мемонад" };
   }
   const level = state.cp.level_offer as Level;
-  const days = adjustDays(state.cp.training_days, suggestedDayCount(level), defaultDays(level));
+  // рӯзҳоро худи мизоҷ интихоб кардааст: онҳо мемонанд
+  const days = adjustDays(state.cp.training_days, Math.min(MAX_TRAINING_DAYS, Math.max(MIN_TRAINING_DAYS, state.cp.training_days.length)), defaultDays(level));
   const { error } = await supabase.from("client_profiles")
     .update({ level, level_offer: null, training_days: days }).eq("user_id", user.id);
   if (error) return { ok: false, error: GENERIC_ERROR };
@@ -289,7 +291,7 @@ export async function answerLevelOffer(accept: boolean): Promise<ActionResult> {
   for (const [id, w] of Object.entries(state.weightMap)) {
     const ex = lib.exercises.find((e) => e.id === Number(id));
     if (!ex || ex.equipment !== "dumbbell" || w.weight_kg == null) continue;
-    const r = exerciseRange(state.profile.age, level, ex);
+    const r = exerciseRange(state.profile.age, level, ex, state.profile.sex);
     if (w.weight_kg < r.min) {
       await supabase.from("exercise_weights").update({ weight_kg: r.min, set_by: "auto" })
         .eq("client_id", user.id).eq("exercise_id", ex.id);
@@ -297,7 +299,7 @@ export async function answerLevelOffer(accept: boolean): Promise<ActionResult> {
   }
   refresh();
   revalidatePath("/profile");
-  return { ok: true, message: "Сатҳ баланд шуд! Рӯзҳоро дар профил санҷед." };
+  return { ok: true, message: "Сатҳ баланд шуд! Рӯзҳо ҳамон мемонанд, онҳоро дар профил иваз кардан мумкин аст." };
 }
 
 /** Пас аз 2 ҳафта танаффус: ҳафтаи сабук (вазн 20% камтар) */

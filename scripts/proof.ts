@@ -35,7 +35,7 @@ const int = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
 let meals = 0, heavy = 0, maxDensity = 0, maxShare = 0;
 for (let i = 0; i < 1000; i++) {
   const heightCm = int(155, 198), goalKg = Math.ceil(18.5 * (heightCm / 100) ** 2) + int(0, 35);
-  const t = dailyTargets({ weightKg: goalKg + int(3, 70), heightCm, age: int(18, 80), trainingDays: int(2, 6), goalKg });
+  const t = dailyTargets({ sex: "male", weightKg: goalKg + int(3, 70), heightCm, age: int(18, 80), trainingDays: int(2, 6), goalKg });
   for (const d of buildWeekMenu({ foods, date: addDays("2026-01-05", int(0, 700)), targets: t, seed: `исбот-${i}` })) for (const m of d.meals) {
     meals++;
     const f = m.dish ? index.get(m.dish.food_id) : null;
@@ -62,12 +62,12 @@ const MEN: Man[] = [
 out.push("## 2. Панҷ корбари намунавӣ", "", "Қад ва вазни мақсад дар супориш набуданд, онҳоро барои намуна ман гузоштам.", "");
 for (const m of MEN) {
   out.push(`### ${m.title}`, "", `Қад ${m.cm} см, BMI ${n1(bmi(m.kg, m.cm))}, мақсад ${m.goal} кг.`, "");
-  const r = bodySchema.safeParse({ age: String(m.age), height_cm: String(m.cm), start_weight: String(m.kg), goal_weight: String(m.goal) });
+  const r = bodySchema.safeParse({ sex: "male", age: String(m.age), height_cm: String(m.cm), start_weight: String(m.kg), goal_weight: String(m.goal) });
   if (!r.success) { out.push(`**Қабул нашуд, нақша дода нашуд.** Ҷавоби сайт: «${r.error.issues[0].message}»`, ""); continue; }
-  const t = dailyTargets({ weightKg: m.kg, heightCm: m.cm, age: m.age, trainingDays: 3, goalKg: m.goal });
-  const eta = estimateGoal({ startKg: m.kg, goalKg: m.goal, heightCm: m.cm, age: m.age, trainingDays: 3 });
+  const t = dailyTargets({ sex: "male", weightKg: m.kg, heightCm: m.cm, age: m.age, trainingDays: 3, goalKg: m.goal });
+  const eta = estimateGoal({ sex: "male", startKg: m.kg, goalKg: m.goal, heightCm: m.cm, age: m.age, trainingDays: 3 });
   const pain_areas = m.pain ?? [], no_jump = mustNotJump({ bmi: bmi(m.kg, m.cm), pain_areas, light: false });
-  const p: TrainingProfile = { age: m.age, level: "beginner", stage: 2, location: "gym", home_equipment: [], pain_areas, light: false, no_jump, weight_kg: m.kg, training_days: [1, 3, 5] };
+  const p: TrainingProfile = { sex: "male", age: m.age, level: "beginner", stage: 2, location: "gym", home_equipment: [], pain_areas, light: false, no_jump, weight_kg: m.kg, training_days: [1, 3, 5] };
   const first = DOW.flatMap((name, i) => {
     const d = buildDayPlan({ ...p, stage: 1 }, { date: addDays(MON, i), stageWeek: 1, weights: {}, deload: false, fatigueCut: false }, exercises, subs);
     return d.kind === "rest" ? [] : [{ name, minutes: d.minutes }];
@@ -94,10 +94,10 @@ for (const m of MEN) {
 
 /* 4. Чат: айнан ҳамон функсия, ки дар /chat ҷавоб медиҳад */
 const man = MEN[0];
-const targets = dailyTargets({ weightKg: man.kg, heightCm: man.cm, age: man.age, trainingDays: 3, goalKg: man.goal });
-const profile: TrainingProfile = { age: man.age, level: "beginner", stage: 2, location: "gym", home_equipment: [], pain_areas: [], light: false, no_jump: mustNotJump({ bmi: bmi(man.kg, man.cm), pain_areas: [], light: false }), weight_kg: man.kg, training_days: [1, 3, 5] };
+const targets = dailyTargets({ sex: "male", weightKg: man.kg, heightCm: man.cm, age: man.age, trainingDays: 3, goalKg: man.goal });
+const profile: TrainingProfile = { sex: "male", age: man.age, level: "beginner", stage: 2, location: "gym", home_equipment: [], pain_areas: [], light: false, no_jump: mustNotJump({ bmi: bmi(man.kg, man.cm), pain_areas: [], light: false }), weight_kg: man.kg, training_days: [1, 3, 5] };
 const c = chatContext({
-  p: { targets, weeklyKg: weeklyLossKg(targets.deficit), eta: estimateGoal({ startKg: man.kg, goalKg: man.goal, heightCm: man.cm, age: man.age, trainingDays: 3, from: new Date(MON) }), currentWeight: man.kg, goalKg: man.goal, height_cm: man.cm, medical: [], askHealth: false },
+  p: { sex: "male", targets, weeklyKg: weeklyLossKg(targets.deficit), eta: estimateGoal({ sex: "male", startKg: man.kg, goalKg: man.goal, heightCm: man.cm, age: man.age, trainingDays: 3, from: new Date(MON) }), currentWeight: man.kg, goalKg: man.goal, height_cm: man.cm, medical: [], askHealth: false },
   foods, week: buildWeekMenu({ foods, date: MON, targets, seed: man.title }), date: MON, seed: man.title, hour: 13,
   plan: buildDayPlan(profile, { date: MON, stageWeek: 1, weights: {}, deload: false, fatigueCut: false }, exercises, subs), done: false, time: "18:00", library: exercises, profile,
 });

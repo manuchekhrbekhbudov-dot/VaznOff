@@ -43,14 +43,14 @@ export function TrainerWeightForm({ clientId, now }: { clientId: string; now: nu
 
 export type PaceChoice = { value: string; weeklyKg: number; kcal: number };
 
-export function PlanForm({ clientId, pace, choices, level, keeping }: { clientId: string; pace: string; choices: PaceChoice[]; level: string; keeping: boolean }) {
+export function PlanForm({ clientId, pace, choices, level, floor, keeping }: { clientId: string; pace: string; choices: PaceChoice[]; level: string; floor: number; keeping: boolean }) {
   const a = useAction();
   const [p, setP] = useState(pace);
   const [lv, setLv] = useState(level);
   return (
     <form noValidate className="space-y-3" onSubmit={(e) => { e.preventDefault(); a.run(() => trainerSetPlan(clientId, { pct: p, level: lv as "beginner" })); }}>
       {keeping ? <p className="text-sm text-fg-muted">Мизоҷ вазнро нигоҳ медорад, бинобар ин суръати камшавӣ ҳоло лозим нест.</p> : (
-        <Field label="Суръати камшавӣ" htmlFor="pct" error={a.errors.pct} hint="Муқаррарӣ: камбуд 500 ккал. Дигар суръатҳо дар доираи 300–750 ккал. Норм ҳеҷ гоҳ аз 1500 ккал кам намешавад.">
+        <Field label="Суръати камшавӣ" htmlFor="pct" error={a.errors.pct} hint={`Муқаррарӣ: камбуд 500 ккал. Дигар суръатҳо дар доираи 300–750 ккал. Норм ҳеҷ гоҳ аз ${floor} ккал кам намешавад.`}>
           <Select id="pct" value={p} onChange={(e) => setP(e.target.value)}>
             {choices.map((c) => <option key={c.value} value={c.value}>{c.value === "auto" ? `Муқаррарӣ, ${c.kcal} ккал` : `≈ ${dec(c.weeklyKg, 2)} кг/ҳафта, ${c.kcal} ккал`}</option>)}
           </Select>

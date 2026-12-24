@@ -3,17 +3,18 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Alert, Button, Card, Field, Input, Select, Textarea } from "@/components/ui";
+import { Alert, Button, Card, Choice, Field, Input, Select, Textarea } from "@/components/ui";
 import { ConsentBox } from "@/components/ConsentBox";
 import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
 import type { City, Errors, Gym } from "@/components/client-form/sections";
 import { createClient } from "@/lib/supabase/client";
+import type { Sex } from "@/lib/health";
 import { signupTrainer } from "@/app/actions/account";
 import { useSignupMeta } from "@/components/Honeypot";
 import { clearDraft, readDraft, writeDraft } from "@/components/client-form/draft";
 
 const DRAFT_KEY = "vz-signup-trainer";
-type Draft = { full_name: string; phone: string; phone2: string; cityId: number | null; gymId: number | null; newGym: string; experience: string; bio: string };
+type Draft = { full_name: string; phone: string; phone2: string; cityId: number | null; gymId: number | null; newGym: string; experience: string; bio: string; sex?: Sex | null };
 
 export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[] }) {
   const router = useRouter();
@@ -23,6 +24,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
   const [newGym, setNewGym] = useState("");
   const [experience, setExperience] = useState("");
   const [bio, setBio] = useState("");
+  const [sex, setSex] = useState<Sex | null>(null);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -39,7 +41,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
     if (d) {
       /* eslint-disable react-hooks/set-state-in-effect -- sessionStorage танҳо дар браузер аст */
       setAccount({ ...emptyAccount, full_name: d.full_name, phone: d.phone, phone2: d.phone2 });
-      setCityId(d.cityId); setGymId(d.gymId); setNewGym(d.newGym); setExperience(d.experience); setBio(d.bio);
+      setCityId(d.cityId); setGymId(d.gymId); setNewGym(d.newGym); setExperience(d.experience); setBio(d.bio); setSex(d.sex ?? null);
       setRestored(Boolean(d.full_name || d.phone || d.bio));
       /* eslint-enable react-hooks/set-state-in-effect */
     }
@@ -48,8 +50,8 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
   useEffect(() => {
     if (!loaded.current) return;
     const { full_name, phone, phone2 } = account;
-    writeDraft(DRAFT_KEY, { full_name, phone, phone2, cityId, gymId, newGym, experience, bio } satisfies Draft);
-  }, [account, cityId, gymId, newGym, experience, bio]);
+    writeDraft(DRAFT_KEY, { full_name, phone, phone2, cityId, gymId, newGym, experience, bio, sex } satisfies Draft);
+  }, [account, cityId, gymId, newGym, experience, bio, sex]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -61,7 +63,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
       try {
         const res = await signupTrainer({
           account, city_id: cityId ?? "", gym_id: gymId, new_gym_name: gymId ? undefined : newGym || undefined,
-          experience_years: experience, bio, consent: consent as true,
+          sex: sex as Sex, experience_years: experience, bio, consent: consent as true,
         }, spam.meta());
         if (!res.ok) {
           setFormError(res.error);
@@ -88,6 +90,10 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
       {restored && !account.password && <Alert tone="info">Навиштаҳои шумо барқарор шуданд. Барои бехатарӣ паролро боз нависед.</Alert>}
       <Card><AccountSection value={account} onChange={setAccount} errors={errors} /></Card>
       <Card className="space-y-4">
+        <Field label="Шумо кистед?" error={sex ? undefined : errors.sex} hint="Баъзе занон танҳо бо тренери зан машқ мекунанд">
+          <Choice<Sex> name="Ҷинс" value={sex} onChange={setSex}
+            options={[{ value: "male", label: "Мард" }, { value: "female", label: "Зан" }]} />
+        </Field>
         <Field label="Шаҳр" htmlFor="city" error={errors.city_id}>
           <Select id="city" value={cityId ?? ""} invalid={!!errors.city_id}
             onChange={(e) => { setCityId(e.target.value ? Number(e.target.value) : null); setGymId(null); }}>

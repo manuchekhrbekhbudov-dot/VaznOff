@@ -2,16 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Field, Input, Textarea } from "@/components/ui";
+import { Alert, Button, Choice, Field, Input, Textarea } from "@/components/ui";
 import { IconCheck, IconPlus } from "@/components/icons";
 import { createGroup, removeMember, setGroupArchived, updateGroup } from "@/app/actions/groups";
 
 /** Формаи «Гурӯҳи нав» ва таҳрири гурӯҳ */
-export function GroupForm({ group }: { group?: { id: number; name: string; description: string | null } }) {
+export function GroupForm({ group }: { group?: { id: number; name: string; description: string | null; women_only?: boolean } }) {
   const router = useRouter();
   const [open, setOpen] = useState(!!group);
   const [name, setName] = useState(group?.name ?? "");
   const [description, setDescription] = useState(group?.description ?? "");
+  const [women, setWomen] = useState(group?.women_only ?? false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -23,7 +24,7 @@ export function GroupForm({ group }: { group?: { id: number; name: string; descr
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     start(async () => {
-      const input = { name, description };
+      const input = { name, description, women_only: women };
       const r = group ? await updateGroup(group.id, input) : await createGroup(input);
       setErrors(r.ok ? {} : r.fields ?? {});
       setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
@@ -40,6 +41,10 @@ export function GroupForm({ group }: { group?: { id: number; name: string; descr
       <Field label="Номи гурӯҳ" htmlFor="g-name" error={errors.name} hint="Масалан: «Гурӯҳи субҳ, 3 рӯз»">
         <Input id="g-name" value={name} maxLength={60} invalid={!!errors.name}
           onChange={(e) => setName(e.target.value)} placeholder="Номи гурӯҳ" />
+      </Field>
+      <Field label="Барои кӣ?" hint={women ? "Ба ин гурӯҳ танҳо занон ҳамроҳ шуда метавонанд" : undefined}>
+        <Choice name="Барои кӣ?" value={women ? "women" : "all"} onChange={(v) => setWomen(v === "women")}
+          options={[{ value: "all", label: "Барои ҳама" }, { value: "women", label: "Танҳо занон" }]} />
       </Field>
       <Field label="Тавсиф (ихтиёрӣ)" htmlFor="g-desc" error={errors.description}>
         <Textarea id="g-desc" value={description} maxLength={300}

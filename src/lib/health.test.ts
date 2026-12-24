@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { bmi, defaultDays, goalTooLow, healthyWeight, needsLightProgram, riskReasons, suggestedDayCount } from "./health";
+import { bmi, defaultDays, goalTooLow, healthyWeight, needsLightProgram, riskReasons } from "./health";
 import { normalizePhone, phoneToLoginEmail, formatPhone } from "./phone";
 import { DOCTOR_FIRST_TEXT, EMERGENCY_NUMBER, MEDICAL_LABEL, UNDER_AGE_TEXT, goalUnsafe, healthUnknown, medicalFlags, minGoalKg } from "./safety";
-import { bodySchema, fieldErrors, healthSchema } from "./validation";
+import { bodySchema, clientProfileSchema, fieldErrors, healthSchema } from "./validation";
 
 const none = { heart: false, bp: false, diabetes: false, joint: false };
 
@@ -43,6 +43,8 @@ describe("«Аввал ба духтур» (хомӯш карда намешав
     expect(medicalFlags({ health_heart: true })).toEqual(["heart"]);
     expect(medicalFlags({ health_heart: true, health_bp: true, health_diabetes: true, health_kidney: true, health_surgery: true }))
       .toEqual(["heart", "bp", "diabetes", "kidney", "surgery"]);
+    expect(medicalFlags({ health_pregnant: true })).toEqual(["pregnant"]);
+    expect(medicalFlags({ health_pregnant: false })).toEqual([]);
     for (const l of Object.values(MEDICAL_LABEL)) expect(l.length).toBeGreaterThan(3);
     expect(DOCTOR_FIRST_TEXT).toMatch(/духтур/);
     expect(EMERGENCY_NUMBER).toBe("103");
@@ -56,7 +58,7 @@ describe("«Аввал ба духтур» (хомӯш карда намешав
 });
 
 describe("санҷиши форма", () => {
-  const body = { age: "30", height_cm: "176", start_weight: "95", goal_weight: "80" };
+  const body = { sex: "male" as const, age: "30", height_cm: "176", start_weight: "95", goal_weight: "80" };
   const errorsOf = (r: ReturnType<typeof bodySchema.safeParse>) => (r.success ? {} : fieldErrors(r.error));
   it("то 18 сол қабул намешавад, матн ба духтур мефиристад", () => {
     expect(errorsOf(bodySchema.safeParse({ ...body, age: "17" }))).toEqual({ age: UNDER_AGE_TEXT });
@@ -87,10 +89,7 @@ describe("санҷиши форма", () => {
 
 describe("рӯзҳои тренировка", () => {
   it("аз рӯи сатҳ", () => {
-    expect(suggestedDayCount("beginner")).toBe(3);
-    expect(suggestedDayCount("intermediate")).toBe(4);
-    expect(suggestedDayCount("advanced")).toBe(5);
-    for (const l of ["beginner", "intermediate", "advanced"] as const) expect(defaultDays(l)).toHaveLength(suggestedDayCount(l));
+    expect((["beginner", "intermediate", "advanced"] as const).map((l) => defaultDays(l).length)).toEqual([3, 4, 5]);
   });
 });
 
@@ -104,5 +103,27 @@ describe("телефон", () => {
   it("логини дохилӣ ва формат", () => {
     expect(phoneToLoginEmail("900000001")).toBe("992900000001@phone.vaznoff.local");
     expect(formatPhone("+992900000001")).toBe("+992 90 000 00 01");
+  });
+});
+
+describe("ҷинс ва ҳомиладорӣ", () => {
+  it("бе интихоби мард ё зан форма намегузарад", () => {
+    const r = bodySchema.safeParse({ age: "30", height_cm: "165", start_weight: "80", goal_weight: "65" });
+    expect(fieldErrors(r.error!)).toEqual({ sex: "Мард ё зан-ро интихоб кунед" });
+  });
+  it("зан бояд ба саволи ҳомиладорӣ ҷавоб диҳад, аз мард он пурсида намешавад", () => {
+    const base = {
+      place: { city_id: 1, train_location: "home", home_equipment: [] },
+      schedule: { level: "beginner", training_days: [1, 3, 5], training_time: "18:00" }, weigh_day: 7,
+    };
+    const no = { health_heart: false, health_bp: false, health_diabetes: false, health_kidney: false, health_surgery: false, health_joint: false, pain_areas: [], health_notes: "" };
+    const of = (sex: string, health_pregnant?: boolean | null) => {
+      const r = clientProfileSchema.safeParse({ ...base, body: { sex, age: "30", height_cm: "165", start_weight: "80", goal_weight: "65" }, health: { ...no, health_pregnant } });
+      return r.success ? {} : fieldErrors(r.error);
+    };
+    expect(of("male")).toEqual({});
+    expect(of("female")).toEqual({ "health.health_pregnant": "Ҳа ё Не-ро интихоб кунед" });
+    expect(of("female", false)).toEqual({});
+    expect(of("female", true)).toEqual({});
   });
 });

@@ -8,19 +8,19 @@ import { IconDoctor, IconDumbbell, IconHome, IconMoon, IconWalk } from "@/compon
 import { estimateGoal } from "@/lib/energy";
 import { dec } from "@/lib/format";
 import {
-  bmi, defaultDays, goalTooLow, healthyWeight, riskReasons, sessionMinutes, suggestedDayCount, type Level,
+  bmi, defaultDays, goalTooLow, healthyWeight, riskReasons, sessionMinutes, type Level, type Sex,
 } from "@/lib/health";
 import {
   EQUIPMENT_LABEL, HOME_EQUIPMENT, LEVEL_LABEL, PAIN_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, type HomeEquipment,
 } from "@/lib/labels";
-import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT, MEDICAL_LABEL, MIN_AGE, UNDER_AGE_TEXT, goalUnsafe, medicalFlags, minGoalKg } from "@/lib/safety";
+import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT, MEDICAL_LABEL, MIN_AGE, PREGNANT_TEXT, UNDER_AGE_TEXT, goalUnsafe, medicalFlags, minGoalKg } from "@/lib/safety";
 import { goalUnsafeText } from "@/lib/validation";
-import { weekKinds, type DayKind } from "@/lib/training/week";
+import { INTRO_CARDIO_MINUTES, MAX_TRAINING_DAYS, MIN_TRAINING_DAYS, STRENGTH_DAYS, weekKinds, type DayKind } from "@/lib/training/week";
 
 export type City = { id: number; name: string };
 export type Gym = { id: number; city_id: number; name: string };
 
-export type BodyState = { age: string; height_cm: string; start_weight: string; goal_weight: string };
+export type BodyState = { sex: Sex | null; age: string; height_cm: string; start_weight: string; goal_weight: string };
 export type PlaceState = {
   city_id: number | null;
   train_location: "gym" | "home" | null;
@@ -33,6 +33,8 @@ export type ScheduleState = { level: Level | null; training_days: number[]; trai
 export type HealthState = {
   health_heart: boolean | null; health_bp: boolean | null; health_diabetes: boolean | null;
   health_kidney: boolean | null; health_surgery: boolean | null; health_joint: boolean | null;
+  /** танҳо аз зан пурсида мешавад */
+  health_pregnant: boolean | null;
   pain_areas: ("knee" | "back" | "shoulder")[]; health_notes: string;
 };
 export type Errors = Record<string, string>;
@@ -42,7 +44,7 @@ const toNum = (s: string) => Number(String(s).replace(",", "."));
 export function BodySection({ value, onChange, errors, prefix = "body", trainerPct, trainingDays }: {
   value: BodyState; onChange: (v: BodyState) => void; errors: Errors; prefix?: string; trainerPct?: number | null; trainingDays?: number | null;
 }) {
-  const set = (k: keyof BodyState) => (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...value, [k]: e.target.value });
+  const set = (k: Exclude<keyof BodyState, "sex">) => (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...value, [k]: e.target.value });
   const h = toNum(value.height_cm), w = toNum(value.start_weight), g = toNum(value.goal_weight);
   const validH = h >= 140 && h <= 220, validW = w >= 40 && w <= 250, validG = g >= 40 && g <= 250;
   const currentBmi = validH && validW ? bmi(w, h) : null;
@@ -51,12 +53,16 @@ export function BodySection({ value, onChange, errors, prefix = "body", trainerP
   const underAge = age > 0 && age < MIN_AGE;
   const unsafe = validH && validG && goalUnsafe(g, h);
   const tooLow = validH && validG && goalTooLow(g, h);
-  const est = validH && validW && validG && g < w && !unsafe && !underAge
-    ? estimateGoal({ startKg: w, goalKg: g, heightCm: h, age: validAge ? age : null, trainingDays: trainingDays ?? 3, trainerPct }) : null;
+  const est = value.sex && validH && validW && validG && g < w && !unsafe && !underAge
+    ? estimateGoal({ sex: value.sex, startKg: w, goalKg: g, heightCm: h, age: validAge ? age : null, trainingDays: trainingDays ?? 3, trainerPct }) : null;
   const better = healthy ? Math.max(healthy.suggested, healthy.min) : 0;
   const err = (k: string) => errors[`${prefix}.${k}`];
   return (
     <div className="space-y-4">
+      <Field label="Шумо кистед?" error={value.sex ? undefined : err("sex")}>
+        <Choice<Sex> name="Ҷинс" value={value.sex} onChange={(sex) => onChange({ ...value, sex })}
+          options={[{ value: "male", label: "Мард" }, { value: "female", label: "Зан" }]} />
+      </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Синну сол" htmlFor="age" error={err("age")} hint="18 – 80">
           <Input id="age" inputMode="numeric" value={value.age} onChange={set("age")} invalid={!!err("age")} placeholder="30" />
@@ -173,7 +179,7 @@ export function PlaceSection({ value, onChange, errors, cities, gyms, prefix = "
 const KIND_ICON = { strength: IconDumbbell, cardio: IconWalk, rest: IconMoon } as const;
 const KIND_LABEL: Record<DayKind, string> = { strength: "қувва", cardio: "кардио", rest: "истироҳат" };
 
-/** Ҳафтаи мизоҷ аз рӯи рӯзҳои интихобшуда: 3 қувва, 2 кардио, 2 истироҳат */
+/** Ҳафтаи мизоҷ аз рӯи рӯзҳое, ки худаш интихоб кард: 3 қувва, 2 кардио, 2 истироҳат */
 function WeekPreview({ days, stage }: { days: number[]; stage: number }) {
   const kinds = weekKinds(days, stage);
   return (
@@ -192,9 +198,12 @@ function WeekPreview({ days, stage }: { days: number[]; stage: number }) {
       </ol>
       <p className="text-xs text-fg-muted">
         {stage === 1
-          ? "2 ҳафтаи аввал танҳо 3 рӯз, 25–30 дақиқа. Баъд рӯзҳои кардио илова мешаванд."
+          ? days.length > STRENGTH_DAYS
+            ? `2 ҳафтаи аввал 3 рӯз машқи сабук, дигар рӯзҳои шумо ${INTRO_CARDIO_MINUTES} дақиқа роҳгардӣ.`
+            : "2 ҳафтаи аввал танҳо 3 рӯз, 25–30 дақиқа. Баъд рӯзҳои кардио илова мешаванд."
           : "3 рӯз қувва ва 20 дақиқа кардио, 2 рӯз 45 дақиқа роҳгардии тез ё велосипед, 2 рӯз истироҳати фаъол."}
       </p>
+      {days.length < MAX_TRAINING_DAYS && <p className="text-xs text-fg-muted">Агар рӯзҳои кардиоро ҳам худатон интихоб кардан хоҳед, {MAX_TRAINING_DAYS} рӯзро қайд кунед.</p>}
     </div>
   );
 }
@@ -209,32 +218,38 @@ export function ScheduleSection({ value, onChange, errors, prefix = "schedule", 
   /** марҳилаи ҳозираи мизоҷ (профил); дар сабти ном аз рӯи сатҳ */
   stage?: number | null;
 }) {
-  const need = value.level ? suggestedDayCount(value.level) : 0;
+  const count = value.training_days.length;
+  const advice = value.level ? defaultDays(value.level) : [];
   const err = (k: string) => errors[`${prefix}.${k}`];
   const toggleDay = (d: number) => {
     const has = value.training_days.includes(d);
     if (has) onChange({ ...value, training_days: value.training_days.filter((x) => x !== d) });
-    else if (value.training_days.length < need) onChange({ ...value, training_days: [...value.training_days, d].sort((a, b) => a - b) });
+    else if (count < MAX_TRAINING_DAYS) onChange({ ...value, training_days: [...value.training_days, d].sort((a, b) => a - b) });
   };
   return (
     <div className="space-y-5">
       <Field label="Сатҳи шумо" error={err("level")}>
         <Choice<Level> name="Сатҳ" columns={1} value={value.level}
-          onChange={(l) => onChange({ ...value, level: l, training_days: defaultDays(l) })}
+          onChange={(l) => onChange({ ...value, level: l })}
           options={(["beginner", "intermediate", "advanced"] as Level[]).map((l) => ({
             value: l, label: LEVEL_LABEL[l],
-            sub: `${suggestedDayCount(l)} рӯз дар ҳафта · ${sessionMinutes(l)} дақиқа`,
+            sub: `${sessionMinutes(l)} дақиқа дар рӯзи машқ`,
           }))} />
       </Field>
 
       {value.level && (
-        <Field label={`Рӯзҳои тренировка — ${need} рӯзро интихоб кунед`} error={err("training_days")}
-          hint={`Интихоб шуд: ${value.training_days.length} аз ${need}. Байни рӯзҳо истироҳат гузоштан беҳтар аст.`}>
+        <Field label="Кадом рӯзҳо машқ мекунед?" error={count >= MIN_TRAINING_DAYS ? undefined : err("training_days")}
+          hint={`Худатон аз ${MIN_TRAINING_DAYS} то ${MAX_TRAINING_DAYS} рӯз интихоб кунед. Рӯзҳоеро гиред, ки аниқ вақт доред. Интихоб шуд: ${count}.`}>
           <Choice<number> name="Рӯзҳо" multiple columns={7} value={value.training_days} onChange={toggleDay}
             options={WEEKDAYS.map((d) => ({ value: d.n, label: d.short }))} />
+          {count === 0 && (
+            <button type="button" className="tap mt-2 text-sm font-semibold text-brand-ink underline" onClick={() => onChange({ ...value, training_days: advice })}>
+              Намедонам, маслиҳати шуморо мегирам: {WEEKDAYS.filter((d) => advice.includes(d.n)).map((d, i) => <span key={d.n}>{i > 0 && ", "}<span>{d.short}</span></span>)}
+            </button>
+          )}
         </Field>
       )}
-      {value.level && value.training_days.length === need && <WeekPreview days={value.training_days} stage={stage ?? (value.level === "beginner" ? 1 : 2)} />}
+      {value.level && count >= MIN_TRAINING_DAYS && <WeekPreview days={value.training_days} stage={stage ?? (value.level === "beginner" ? 1 : 2)} />}
 
       <Field label="Соати тренировка" htmlFor="time" error={err("training_time")} hint="Ёдраскунӣ 30 дақиқа пеш аз он меояд">
         <Select id="time" value={value.training_time} onChange={(e) => onChange({ ...value, training_time: e.target.value })}>
@@ -245,7 +260,7 @@ export function ScheduleSection({ value, onChange, errors, prefix = "schedule", 
   );
 }
 
-export type HealthKey = "health_heart" | "health_bp" | "health_diabetes" | "health_kidney" | "health_surgery" | "health_joint";
+export type HealthKey = "health_heart" | "health_bp" | "health_diabetes" | "health_kidney" | "health_surgery" | "health_pregnant" | "health_joint";
 export const HEALTH_QUESTIONS: { key: HealthKey; label: string }[] = [
   { key: "health_heart", label: "Мушкили дил доред?" },
   { key: "health_bp", label: "Фишори баланди хун доред?" },
@@ -255,12 +270,18 @@ export const HEALTH_QUESTIONS: { key: HealthKey; label: string }[] = [
   { key: "health_joint", label: "Ҷароҳат ё дарди буғум, зону, китф ё камар доред?" },
 ];
 
-export function HealthSection({ value, onChange, errors, age, currentBmi, prefix = "health" }: {
+const PREGNANT_QUESTION: { key: HealthKey; label: string } = { key: "health_pregnant", label: "Ҳомила ҳастед ё кӯдакро шир медиҳед?" };
+/** Саволҳо барои ҳамин одам: аз зан ҳомиладорӣ ҳам пурсида мешавад */
+export const healthQuestions = (sex: Sex | null) => (sex === "female" ? [PREGNANT_QUESTION, ...HEALTH_QUESTIONS] : HEALTH_QUESTIONS);
+
+export function HealthSection({ value, onChange, errors, sex, age, currentBmi, prefix = "health" }: {
+  sex: Sex | null;
   value: HealthState; onChange: (v: HealthState) => void; errors: Errors; age: number | null; currentBmi: number | null; prefix?: string;
 }) {
   const err = (k: string) => errors[`${prefix}.${k}`];
-  const answered = HEALTH_QUESTIONS.every((q) => value[q.key] != null);
-  const medical = medicalFlags(value);
+  const questions = healthQuestions(sex);
+  const answered = questions.every((q) => value[q.key] != null);
+  const medical = medicalFlags({ ...value, health_pregnant: sex === "female" && value.health_pregnant });
   const reasons = riskReasons({
     age: age ?? 0, bmi: currentBmi ?? 0,
     heart: !!value.health_heart, bp: !!value.health_bp, diabetes: !!value.health_diabetes, joint: !!value.health_joint,
@@ -269,8 +290,8 @@ export function HealthSection({ value, onChange, errors, age, currentBmi, prefix
     onChange({ ...value, pain_areas: value.pain_areas.includes(p) ? value.pain_areas.filter((x) => x !== p) : [...value.pain_areas, p] });
   return (
     <div className="space-y-5">
-      {HEALTH_QUESTIONS.map((q) => (
-        <Field key={q.key} label={q.label} error={err(q.key)}>
+      {questions.map((q) => (
+        <Field key={q.key} label={q.label} error={value[q.key] == null ? err(q.key) : undefined}>
           <YesNo name={q.label} value={value[q.key] ?? null} onChange={(v) => onChange({ ...value, [q.key]: v, ...(q.key === "health_joint" && !v ? { pain_areas: [] } : {}) })} />
         </Field>
       ))}
@@ -292,6 +313,7 @@ export function HealthSection({ value, onChange, errors, age, currentBmi, prefix
         <section role="status" className="space-y-2 rounded-2xl bg-warn-soft p-4 text-sm text-warn-ink ring-1 ring-warn-line">
           <h3 className="flex items-center gap-2 text-base font-bold"><IconDoctor size={22} /> {DOCTOR_FIRST}</h3>
           <p>{DOCTOR_FIRST_TEXT}</p>
+          {medical.includes("pregnant") && <p>{PREGNANT_TEXT}</p>}
           <p>Сабаб: <b>{medical.map((f) => MEDICAL_LABEL[f]).join(", ")}</b>. Вазн ва хӯрокро дар сайт навиштан мумкин аст, то онҳоро ба духтур нишон диҳед.</p>
         </section>
       )}

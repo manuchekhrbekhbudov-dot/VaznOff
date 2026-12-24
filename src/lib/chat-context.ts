@@ -1,6 +1,7 @@
 /** Маълумоти мизоҷ барои чат: функсияи тоза, то дар сервер, тест ва docs/PROOF.md якхела кор кунад */
 import type { ChatContext, ChatDish } from "./chat";
-import type { Targets } from "./energy";
+import { KCAL_FLOOR, type Targets } from "./energy";
+import type { Sex } from "./health";
 import { formatDateTj } from "./labels";
 import { MEAL_LABEL, swapOptions, type DayMenu, type FoodRow, type MenuItem, type MenuMeal } from "./nutrition";
 import type { MedicalFlag } from "./safety";
@@ -29,7 +30,7 @@ function ofMeal(m: MenuMeal): ChatDish | null {
 
 export function chatContext(o: {
   p: {
-    targets: Targets; weekTargets?: Targets; weeklyKg: number; eta: { weeks: number; date: Date } | null;
+    sex: Sex; targets: Targets; weekTargets?: Targets; weeklyKg: number; eta: { weeks: number; date: Date } | null;
     /** баъди расидан ба мақсад */
     keep?: { since: string | null; lo: number; hi: number };
     currentWeight: number; goalKg: number; height_cm: number | string; medical: readonly MedicalFlag[]; askHealth: boolean;
@@ -47,7 +48,7 @@ export function chatContext(o: {
         .map((x) => ({ meal, slug: x.slug, name: x.name, image: x.image, ingredients: parts(x), label: MEAL_LABEL[meal], grams: x.totalGrams, kcal: x.total }))
     : [];
   return {
-    kcal: p.targets.kcal, protein: p.targets.protein, water: p.targets.water, weeklyKg: p.weeklyKg,
+    kcalFloor: KCAL_FLOOR[p.sex], kcal: p.targets.kcal, protein: p.targets.protein, water: p.targets.water, weeklyKg: p.weeklyKg,
     eta: p.eta && { weeks: p.eta.weeks, date: formatDateTj(p.eta.date) },
     keep: p.keep?.since ? { lo: p.keep.lo, hi: p.keep.hi } : null,
     kg: p.currentWeight, goalKg: p.goalKg, heightCm: Number(p.height_cm), medical: p.medical, askHealth: p.askHealth,

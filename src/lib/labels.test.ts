@@ -34,7 +34,7 @@ describe("шаҳр", () => {
 describe("қад", () => {
   it("қадро бо метр ҳам қабул мекунад", async () => {
     const { bodySchema } = await import("./validation");
-    const ok = (h: string) => bodySchema.safeParse({ age: "30", height_cm: h, start_weight: "100", goal_weight: "85" });
+    const ok = (h: string) => bodySchema.safeParse({ sex: "male", age: "30", height_cm: h, start_weight: "100", goal_weight: "85" });
     expect(ok("1.75").data?.height_cm).toBe(175);
     expect(ok("1,82").data?.height_cm).toBe(182);
     expect(ok("175").data?.height_cm).toBe(175);
@@ -45,7 +45,7 @@ describe("қад", () => {
 describe("рақамҳо", () => {
   it("майдони холӣ ва ҳарф хатоҳои гуногун доранд", async () => {
     const { bodySchema } = await import("./validation");
-    const msg = (age: string) => bodySchema.safeParse({ age, height_cm: "175", start_weight: "100", goal_weight: "85" })
+    const msg = (age: string) => bodySchema.safeParse({ sex: "male", age, height_cm: "175", start_weight: "100", goal_weight: "85" })
       .error?.issues.find((i) => i.path[0] === "age")?.message;
     expect(msg("")).toBe("Синну сол: рақамро нависед");
     expect(msg("сӣ")).toBe("Синну сол: танҳо рақам нависед");

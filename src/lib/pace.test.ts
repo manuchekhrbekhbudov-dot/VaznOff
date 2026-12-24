@@ -12,7 +12,7 @@ describe("2 ҳафта пай дар пай зиёда аз 1 кг кам шуд
     const w = list(D, [100, 98.6, 97.2]);
     const p = paceOf(w, "2026-01-19");
     expect(p).toEqual({ bonus: 450, raisedOn: "2026-01-19", rate: 1.4 }); // (1,4 − 1) × 1100 = 440 → 450
-    const base = { weightKg: 97.2, heightCm: 178, age: 35, trainingDays: 3, goalKg: 80 };
+    const base = { sex: "male" as const, weightKg: 97.2, heightCm: 178, age: 35, trainingDays: 3, goalKg: 80 };
     expect(dailyTargets({ ...base, bonus: p.bonus }).kcal).toBeGreaterThan(dailyTargets(base).kcal);
   });
   it("танҳо як ҳафтаи тез ё айнан 1 кг: ҳоло не", () => {

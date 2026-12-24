@@ -90,7 +90,7 @@ describe("1000 менюи тасодуфӣ", () => {
     for (let i = 0; i < 1000; i++) {
       const heightCm = int(150, 200), minGoal = Math.ceil(weightForBmi(18.5, heightCm)), goalKg = int(minGoal, minGoal + 45);
       const targets = dailyTargets({
-        weightKg: goalKg + int(-2, 90), heightCm, age: int(18, 80), trainingDays: int(1, 7), goalKg,
+        sex: i % 2 ? "female" : "male", weightKg: goalKg + int(-2, 90), heightCm, age: int(18, 80), trainingDays: int(1, 7), goalKg,
         trainerPct: rnd() < 0.3 ? int(5, 15) / 10 : null, bonus: rnd() < 0.2 ? int(100, 500) : 0,
       });
       const date = addDays("2026-01-01", int(0, 700)), seed = `client-${i}`;
