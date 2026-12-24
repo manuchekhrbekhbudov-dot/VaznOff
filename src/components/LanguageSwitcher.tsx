@@ -40,7 +40,7 @@ export function LanguageSwitcher() {
       <button type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={menuId}
         aria-label={`${t("lang.choose")}: ${LOCALE_NAMES[locale]}`}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2.5 text-sm font-semibold text-fg-muted transition duration-150 ease-premium hover:bg-muted hover:text-fg active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2.5 max-[359px]:gap-1 max-[359px]:px-1 text-sm font-semibold text-fg-muted transition duration-150 ease-premium hover:bg-muted hover:text-fg active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
         <Flag locale={locale} className={`shrink-0 rounded-[3px] ${switching ? "opacity-60" : ""}`} />
         <span className="hidden whitespace-nowrap uppercase sm:inline md:hidden lg:inline">{locale === "tg" ? "TJ" : locale}</span>
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={`transition-transform duration-200 ease-premium ${open ? "rotate-180" : ""}`}>

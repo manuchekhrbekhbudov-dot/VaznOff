@@ -60,7 +60,7 @@ export default function Home() {
         <QueryNotice messages={{ deleted: "Аккаунт ва ҳамаи маълумоти шумо нест карда шуд." }} />
       </Suspense>
 
-      <section className="land-hero">
+      <section className="land-hero on-green max-md:!-mt-6">
         <div className="land-text">
           <h1 className="land-title">Вазнро бо машқ ва хӯроки оддӣ кам кунед</h1>
           <p className="mt-2 text-[15px] text-fg-muted min-[380px]:text-base md:mt-4 lg:text-lg">Барои мардон ва занони Тоҷикистон, дар зал ё хона</p>
@@ -68,7 +68,7 @@ export default function Home() {
         <HeroStage first={stageSvg(LANDING_STAGE[0].slug)} still={stageSvg(LANDING_STAGE[0].slug, true)} start={M.startKg} goal={M.goalKg}
           note={`Намуна: ${dec(S.weekly, 2)} кг дар ҳафта, тахминан ${S.weeks} ҳафта`} />
         <div className="land-cta">
-          <Link href="/signup" prefetch className={buttonClass("primary")}>Сабти ном — ройгон</Link>
+          <Link href="/signup" prefetch className={buttonClass("white")}>Сабти ном — ройгон</Link>
           <p className="mt-1 text-center text-sm text-fg-muted">Аккаунт доред? <Link href="/login" prefetch className="tap link">Ворид шудан</Link></p>
         </div>
       </section>

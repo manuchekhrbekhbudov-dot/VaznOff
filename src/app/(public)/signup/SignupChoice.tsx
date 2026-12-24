@@ -13,12 +13,12 @@ export function SignupChoice({ figure }: { figure: ReactNode }) {
         <h1 className="page-title">{t("signup.title")}</h1>
         <p className="mt-2 text-fg-muted">{t("signup.who")}</p>
       </div>
-      <Link href="/signup/client" prefetch className="card relative flex min-h-52 flex-col justify-between overflow-hidden p-5">
+      <Link href="/signup/client" prefetch className="hero-green on-green relative flex min-h-56 flex-col justify-between overflow-hidden p-5">
         <span className="relative z-1 max-w-[10.5rem]">
           <span className="block font-display text-3xl font-extrabold tracking-tight">{t("signup.client")}</span>
           <span className="mt-1.5 block text-fg-muted">{t("signup.clientText")}</span>
         </span>
-        <span className="btn btn-primary btn-sm relative z-1 mt-4 self-start px-5">{t("signup.start")} <IconArrowRight size={18} /></span>
+        <span className="btn btn-white btn-sm relative z-1 mt-4 self-start px-5">{t("signup.start")} <IconArrowRight size={18} /></span>
         {figure}
       </Link>
       <Link href="/signup/trainer" prefetch className="card flex items-center gap-4 p-4">
