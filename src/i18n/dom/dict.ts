@@ -3,7 +3,80 @@
 // Матни нав дар код илова шуд? Санҷиши i18n-coverage.test.ts онро ёфта, тарҷумаашро талаб мекунад.
 export type Row = readonly [tg: string, ru: string, en: string];
 
+/** Ҷамъбасти ҳафта аз ду ҷумла иборат аст (тренировка + вазн): ҳамаи ҷуфтҳо */
+function weekly(): Row[] {
+  const train: Row[] = [
+    ["Ин ҳафта {0} тренировка иҷро шуд. ", "Тренировок за неделю: {0}. ", "Workouts this week: {0}. "],
+    ["Ин ҳафта тренировка набуд. ", "На этой неделе тренировок не было. ", "No workouts this week. "],
+    ["", "", ""],
+  ];
+  const weight: Row[] = [
+    ["Вазнро ҳам нависед, то фарқро бинед.", "Запишите и вес, чтобы увидеть разницу.", "Log your weight too to see the change."],
+    ["Вазн {1} кг кам шуд. Ин зиёд аст: аз норм кам нахӯред.", "Вес: минус {1} кг. Это много: не ешьте меньше нормы.", "Weight: down {1} kg. That is a lot: do not eat below your target."],
+    ["Вазн {1} кг кам шуд.", "Вес: минус {1} кг.", "Weight: down {1} kg."],
+    ["Вазн {1} кг зиёд шуд: об ва намак ҳам таъсир мекунанд.", "Вес: плюс {1} кг. Вода и соль тоже влияют.", "Weight: up {1} kg. Water and salt play a part too."],
+    ["Вазн дар ҷояш истод.", "Вес не изменился.", "Weight stayed the same."],
+  ];
+  return train.flatMap((a) => weight.map((b): Row => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]));
+}
+
 export const DICT: readonly Row[] = [
+  // Ёдраскунӣ: Telegram ё худи телефон
+  ["Ёдраскуниро фаъол кунед", "Включите напоминания", "Turn on reminders"],
+  ["Дар Telegram ё дар худи телефон", "В Telegram или прямо на телефон", "In Telegram or right on your phone"],
+  ["Ёдраскунӣ", "Напоминания", "Reminders"],
+  ["Рӯзи вазнкашӣ ва ҷамъбасти ҳафта", "День взвешивания и итоги недели", "Weigh-in day and weekly summary"],
+  ["Ё хабарро ба худи телефон гиред", "Или получайте уведомления на телефон", "Or get notifications on your phone"],
+  ["Хабар ба худи телефон", "Уведомления на телефон", "Phone notifications"],
+  ["Ёдраскунӣ бе Telegram", "Напоминания без Telegram", "Reminders without Telegram"],
+  ["Хабар ба телефон", "Уведомления", "Notifications"],
+  ["Агар хабарро фаъол кунед, сайт суроғаи браузери шуморо нигоҳ медорад. Паём рамзшуда аз хидмати Google, Apple ё Mozilla мегузарад: онҳо матнашро хонда наметавонанд. Баъди «Баромадан» ё қатъ кардан он суроға нест мешавад.", "Если включить уведомления, сайт хранит адрес вашего браузера. Сообщение идёт в зашифрованном виде через сервис Google, Apple или Mozilla: прочитать его они не могут. После «Выйти» или отключения этот адрес удаляется.", "If you turn on notifications, the site stores your browser's address. Messages travel encrypted through Google, Apple or Mozilla, who cannot read them. The address is deleted when you log out or turn notifications off."],
+  ["Telegram надорам. Ёдраскунӣ чӣ тавр меояд?", "У меня нет Telegram. Как получать напоминания?", "I don't have Telegram. How do I get reminders?"],
+  ["Дар «Профил» «Хабар ба худи телефон»-ро кушоед ва фаъол кунед. Дар iPhone аввал VaznOff-ро ба экран гузоред.", "В «Профиле» откройте «Уведомления на телефон» и включите их. На iPhone сначала добавьте VaznOff на экран.", "In Profile, open \"Phone notifications\" and turn them on. On iPhone, add VaznOff to your Home Screen first."],
+  ["Пайваст нашуд. Интернетро санҷед ва боз кӯшиш кунед.", "Не удалось подключить. Проверьте интернет и попробуйте ещё раз.", "Could not connect. Check your internet and try again."],
+  ["Ин браузер хабарро дастгирӣ намекунад. Дар Chrome ё Safari кушоед.", "Этот браузер не поддерживает уведомления. Откройте сайт в Chrome или Safari.", "This browser does not support notifications. Open the site in Chrome or Safari."],
+  ["Тайёр! Хабарҳо ба ин ҷо меоянд", "Готово! Уведомления будут приходить сюда", "Done! Notifications will arrive here"],
+  ["Ёдраскунӣ пеш аз тренировка, рӯзи вазнкашӣ ва ҷамъбасти ҳафта.", "Напоминание перед тренировкой, день взвешивания и итоги недели.", "Workout reminders, weigh-in day and weekly summary."],
+  ["Хабар ба телефон фаъол шуд. Паёми санҷишӣ фиристодем.", "Уведомления включены. Мы отправили пробное сообщение.", "Notifications are on. We sent a test message."],
+  ["Хабар ба ин телефон қатъ шуд", "Уведомления на этом телефоне отключены", "Notifications are off on this phone"],
+  ["Бе иҷозат хабар намеояд. Тугмаро боз пахш кунед ва «Разрешить»-ро интихоб кунед.", "Без разрешения уведомления не придут. Нажмите ещё раз и выберите «Разрешить».", "Notifications need permission. Tap again and choose \"Allow\"."],
+  ["Хабар ба ин телефон меояд.", "Уведомления приходят на этот телефон.", "Notifications arrive on this phone."],
+  ["Хабарро қатъ кардан", "Отключить уведомления", "Turn off notifications"],
+  ["Аввал VaznOff-ро ба экрани iPhone гузоред", "Сначала добавьте VaznOff на экран iPhone", "First add VaznOff to your iPhone Home Screen"],
+  ["Дар Safari «Поделиться»-ро пахш кунед.", "В Safari нажмите «Поделиться».", "In Safari, tap Share."],
+  ["«На экран Домой»-ро интихоб кунед.", "Выберите «На экран Домой».", "Choose \"Add to Home Screen\"."],
+  ["VaznOff-ро аз экран кушоед ва ба ҳамин ҷо баргардед.", "Откройте VaznOff с экрана и вернитесь сюда.", "Open VaznOff from the Home Screen and come back here."],
+  ["Хабар дар телефон манъ шудааст", "Уведомления запрещены на телефоне", "Notifications are blocked on this phone"],
+  ["Дар танзимоти браузер барои VaznOff «Уведомления»-ро иҷозат диҳед, баъд ин саҳифаро аз нав кушоед.", "Разрешите «Уведомления» для VaznOff в настройках браузера и снова откройте эту страницу.", "Allow notifications for VaznOff in your browser settings, then reopen this page."],
+  ["Ёдраскуниҳо ба экрани телефон меоянд, ҳатто вақте ки сайт пӯшида аст.", "Напоминания приходят на экран телефона, даже когда сайт закрыт.", "Reminders appear on your screen even when the site is closed."],
+  ["Хабарро фаъол кардан", "Включить уведомления", "Turn on notifications"],
+  // Расми натиҷа
+  ["Дар {0} ҳафта", "За {0} нед.", "In {0} weeks"],
+  ["тренировка иҷро шуд", "тренировок выполнено", "workouts done"],
+  ["{0} тренировка иҷро шуд", "Выполнено тренировок: {0}", "Workouts done: {0}"],
+  ["Ман бо VaznOff {0} кг кам кардам.", "С VaznOff у меня уже минус {0} кг.", "I have lost {0} kg with VaznOff."],
+  ["Ман бо VaznOff {0} тренировка иҷро кардам.", "Мои тренировки с VaznOff: уже {0}.", "My workouts with VaznOff: {0} so far."],
+  ["Натиҷаро ба дӯстон нишон додан", "Показать результат друзьям", "Show friends my result"],
+  ["Натиҷаи ман", "Мой результат", "My result"],
+  ["Расми натиҷа", "Картинка с результатом", "Result picture"],
+  ["Вазни аввал ва ҳозираро ҳам нишон додан", "Показать и вес: начальный и текущий", "Also show my starting and current weight"],
+  ["Расм сохта нашуд. Саҳифаро аз нав кушоед.", "Картинка не создалась. Откройте страницу заново.", "The picture was not created. Reopen the page."],
+  ["Расмро нигоҳ доштан", "Сохранить картинку", "Save the picture"],
+  ["Дар расм ном, рақам ва акси шумо нест.", "На картинке нет вашего имени, номера и фото.", "The picture does not include your name, phone number or photo."],
+  // Админ: акси хӯрокҳо
+  ["Акс барои {0}", "Фото для: {0}", "Photo for: {0}"],
+  ["Акс дорад: {0} аз {1} хӯрок", "Есть фото: {0} из {1} блюд", "Have photos: {0} of {1} dishes"],
+  ["Хӯрокҳое, ки мизоҷон бештар мехӯранд, дар аввал меистанд. Аз 10-тои аввал сар кунед.", "Блюда, которые клиенты едят чаще, стоят первыми. Начните с первых 10.", "The dishes clients eat most come first. Start with the first 10."],
+  ["дар 30 рӯз {0} бор хӯрда шуд", "за 30 дней съели {0} раз", "eaten {0} times in 30 days"],
+  // Паёмҳо аз база (queue_nudges, mark_missed_workouts)
+  ["Саҳар, пеш аз хӯрок баркашед ва вазнро нависед.", "Взвесьтесь утром до еды и запишите вес.", "Weigh yourself in the morning before eating and log it."],
+  ["Чанд рӯз аз шумо хабар нест", "Вас не было несколько дней", "We haven't seen you for a few days"],
+  ["Имрӯз боз сар кунед: вазн, як хӯрок ё тренировкаро қайд кунед. Як қадам кифоя аст.", "Начните сегодня снова: отметьте вес, еду или тренировку. Одного шага достаточно.", "Start again today: log your weight, a meal or a workout. One step is enough."],
+  ["Вазни имрӯзаро қайд кунед. Як қадам кифоя аст.", "Запишите сегодняшний вес. Одного шага достаточно.", "Log today's weight. One step is enough."],
+  ["Мо шуморо интизорем", "Мы вас ждём", "We are waiting for you"],
+  ["Се тренировкаи охирин гузаронда шуд. Ҳеҷ гап не — имрӯз аз нав оғоз кунем! Ҳатто 20 дақиқа ҳам фоида дорад.", "Три последние тренировки пропущены. Ничего страшного, начнём сегодня заново! Даже 20 минут приносят пользу.", "You missed the last three workouts. No problem, let's start again today! Even 20 minutes helps."],
+  ["Ҷамъбасти ҳафта", "Итоги недели", "Weekly summary"],
+  ...weekly(),
   // src/app/(app)/admin/AdminTools.tsx
   ["Рақами телефони корбар", "Номер телефона пользователя", "User's phone number"],
   ["Пароли нав додан", "Задать новый пароль", "Set a new password"],

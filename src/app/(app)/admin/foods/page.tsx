@@ -5,9 +5,13 @@ import { getAllFoods, type FoodFull } from "@/lib/data/foods";
 import { one } from "@/lib/admin-search";
 import { foodHeavyReasons, indexFoods, searchFoods } from "@/lib/nutrition";
 import { dec } from "@/lib/format";
+import { todayISO } from "@/lib/health";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { addDays } from "@/lib/training/plan";
 import { Input, buttonClass } from "@/components/ui";
 import { DishArt } from "@/components/DishArt";
 import { IconCamera, IconPlus, IconSearch } from "@/components/icons";
+import { PhotoRules, QuickPhoto } from "./[id]/FoodEditor";
 
 export const metadata = { title: "Хӯрокҳо — админ" };
 
@@ -20,6 +24,15 @@ const TABS: [key: string, label: string, test: (f: FoodFull) => boolean][] = [
   ["hidden", "Пинҳон", (f) => !f.active],
 ];
 
+/** Чанд бор дар 30 рӯзи охир хӯрда шуд: акси хӯроки маъмул муҳимтар аст */
+async function eatenCounts(): Promise<Map<number, number>> {
+  const { data } = await createAdminClient().from("food_logs").select("food_id")
+    .gte("eaten_on", addDays(todayISO(), -30)).not("food_id", "is", null).order("id", { ascending: false }).limit(1000);
+  const n = new Map<number, number>();
+  for (const r of data ?? []) n.set(r.food_id!, (n.get(r.food_id!) ?? 0) + 1);
+  return n;
+}
+
 export default async function AdminFoods({ searchParams }: PageProps<"/admin/foods">) {
   await requireUser(["admin"]);
   const sp = await searchParams;
@@ -27,7 +40,11 @@ export default async function AdminFoods({ searchParams }: PageProps<"/admin/foo
   const foods = await getAllFoods();
   const index = indexFoods(foods);
   const tab = TABS.find(([k]) => k === one(sp.f)) ?? TABS[0];
-  const list = q ? searchFoods(foods.map((f) => ({ ...f, name: f.name_tj, alt: f.name_alt })), q, 40) : foods.filter(tab[2]);
+  const nophoto = !q && tab[0] === "nophoto";
+  const eaten = nophoto ? await eatenCounts() : new Map<number, number>();
+  const list = q ? searchFoods(foods.map((f) => ({ ...f, name: f.name_tj, alt: f.name_alt })), q, 40)
+    : foods.filter(tab[2]).sort((a, b) => (eaten.get(b.id) ?? 0) - (eaten.get(a.id) ?? 0));
+  const menu = foods.filter(TABS[0][2]), shot = menu.filter((f) => f.image_url).length;
 
   return (
     <div className="space-y-4">
@@ -46,26 +63,35 @@ export default async function AdminFoods({ searchParams }: PageProps<"/admin/foo
           </Link>
         ))}
       </nav>
-      {!q && tab[0] === "nophoto" && list.length > 0 && <p className="text-sm text-fg-muted">То акси воқеӣ бор нашавад, мизоҷ расми кашидашударо мебинад.</p>}
+      {nophoto && list.length > 0 && (
+        <section className="card space-y-3 p-4" aria-labelledby="np-h">
+          <h2 id="np-h" className="sec-title">{`Акс дорад: ${shot} аз ${menu.length} хӯрок`}</h2>
+          <p className="text-sm text-fg-muted">То акси воқеӣ бор нашавад, мизоҷ расми кашидашударо мебинад.</p>
+          {eaten.size > 0 && <p className="text-sm font-semibold">Хӯрокҳое, ки мизоҷон бештар мехӯранд, дар аввал меистанд. Аз 10-тои аввал сар кунед.</p>}
+          <PhotoRules />
+        </section>
+      )}
       {list.length ? (
         <ul className="card divide-y divide-line px-4">
           {list.map((f) => {
             const g = Number(f.portion_g), kcal = f.kcal_100 == null ? null : (Number(f.kcal_100) * g) / 100;
             const heavy = f.is_recipe && kcal != null && foodHeavyReasons(f, kcal, g, Infinity, index).length > 0;
             return (
-              <li key={f.id}>
-                <Link href={`/admin/foods/${f.id}`} className="flex items-center gap-3 py-2.5">
+              <li key={f.id} className="flex flex-wrap items-center gap-x-3">
+                <Link href={`/admin/foods/${f.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-2.5">
                   <DishArt slug={f.slug} name={f.name_tj} image={f.image_url} className="h-14 w-14 shrink-0" />
                   <span className="min-w-0 flex-1">
                     <b className="block font-semibold leading-snug">{f.name_tj}</b>
                     <span className="block text-sm text-fg-muted">
                       {kcal == null ? "калория нест" : f.is_recipe ? `${Math.round(kcal)} ккал, ${Math.round(g)} г` : `${dec(Number(f.kcal_100))} ккал дар 100 г`}
                     </span>
+                    {eaten.has(f.id) && <span className="block text-sm text-fg-muted">{`дар 30 рӯз ${eaten.get(f.id)} бор хӯрда шуд`}</span>}
                     {f.verified === false && <span className="block text-sm font-semibold text-danger-ink">бе манбаъ, ба мизоҷон намоён нест</span>}
                     {heavy && <span className="block text-sm text-warn-ink">вазнин: танҳо барои сабт</span>}
                   </span>
                   {f.image_url && <IconCamera size={20} className="shrink-0 text-brand-ink" aria-label="Акс ҳаст" />}
                 </Link>
+                {nophoto && <QuickPhoto id={f.id} slug={f.slug} name={f.name_tj} />}
               </li>
             );
           })}

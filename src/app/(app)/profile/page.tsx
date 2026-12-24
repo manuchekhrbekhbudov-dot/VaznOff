@@ -7,8 +7,9 @@ import { formatPhone } from "@/lib/phone";
 import { HOME_EQUIPMENT, ROLE_LABEL } from "@/lib/labels";
 import { Fold } from "@/components/Fold";
 import { InfoLinks } from "@/components/InfoPage";
-import { IconArrowRight, IconGroup, IconHome, IconKey, IconPhone, IconTelegram, IconTrash, IconUser } from "@/components/icons";
+import { IconArrowRight, IconBell, IconGroup, IconHome, IconKey, IconPhone, IconTelegram, IconTrash, IconUser } from "@/components/icons";
 import { buttonClass } from "@/components/ui";
+import { PushToggle } from "@/components/PushToggle";
 import { TelegramConnect } from "@/components/TelegramConnect";
 import { logout } from "@/app/actions/account";
 import {
@@ -96,6 +97,9 @@ export default async function ProfilePage() {
           )}
           <Fold id="telegram" icon={<IconTelegram />} title="Telegram" sub={user.telegram_linked ? "Пайваст аст" : "Пайваст нест: ёдраскунӣ намеояд"}>
             <TelegramConnect linked={user.telegram_linked} />
+          </Fold>
+          <Fold id="push" icon={<IconBell />} title="Хабар ба худи телефон" sub="Ёдраскунӣ бе Telegram">
+            <PushToggle />
           </Fold>
           <Fold id="install" icon={<IconHome />} title="VaznOff дар экрани телефон">
             <ul className="space-y-2 text-sm">

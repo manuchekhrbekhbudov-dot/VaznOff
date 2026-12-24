@@ -11,6 +11,7 @@ import { requireUser } from "@/lib/auth";
 import { currentYear } from "@/lib/health";
 import { normalizePhone, phoneToLoginEmail } from "@/lib/phone";
 import { checkSignup, type SignupMeta } from "@/lib/antispam";
+import { forgetPushDevice } from "./push";
 import { botUsername, sendTelegramMessage, telegramConfigured } from "@/lib/telegram";
 import { notifyAccountDeleted, notifySignup } from "@/lib/admin-telegram";
 import {
@@ -157,6 +158,7 @@ export async function signupTrainer(input: TrainerSignupInput, meta?: SignupMeta
 
 export async function logout() {
   const supabase = await createClient();
+  await forgetPushDevice();
   await supabase.auth.signOut();
   redirect("/");
 }

@@ -4,6 +4,7 @@ import { normalizePhone } from "@/lib/phone";
 import { escapeHtml, sendTelegramMessage, siteUrl } from "@/lib/telegram";
 import { adminChatId, buildReportText, isAdminChat, notifyAdmin } from "@/lib/admin-telegram";
 import { periodDay } from "@/lib/admin-report";
+import { DAY_ONLY, isQuiet } from "@/lib/web-push";
 
 /** Қисмҳои лозимии Update аз Telegram */
 export type TgUpdate = {
@@ -189,11 +190,14 @@ const SEND_LIMIT = 60;
 export async function deliverPendingNotifications(): Promise<{ sent: number; failed: number }> {
   const admin = createAdminClient();
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
-  const { data: rows } = await admin.from("notifications")
+  let q = admin.from("notifications")
     .select("id, title, body, data, profiles!inner(telegram_chat_id)")
     .is("telegram_sent_at", null).gte("created_at", since)
     .not("profiles.telegram_chat_id", "is", null).eq("profiles.status", "active")
     .order("created_at").limit(SEND_LIMIT);
+  // «Мо шуморо интизорем» нисфи шаб сохта мешавад: онро саҳар мефиристем
+  if (isQuiet(new Date())) q = q.not("kind", "in", `(${DAY_ONLY.join(",")})`);
+  const { data: rows } = await q;
   let sent = 0, failed = 0;
   for (const n of rows ?? []) {
     const chat = (n.profiles as unknown as { telegram_chat_id: number | null }).telegram_chat_id;

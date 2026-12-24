@@ -88,6 +88,7 @@ export const IconWalk = icon(<><circle cx="12.5" cy="4.5" r="1.8" /><path d="M12
 export const IconBike = icon(<><circle cx="6" cy="16" r="3.8" /><circle cx="18" cy="16" r="3.8" /><path d="M6 16l3.5-7h5.5l3 7M9.5 9l3.5 7h-7M13 16l2-7M14 6h2.5M8 7h3" /></>);
 export const IconStop = icon(<><path d="M8.3 3.5h7.4l4.8 4.8v7.4l-4.8 4.8H8.3l-4.8-4.8V8.3z" /><path d="M12 8v5M12 16h.01" /></>);
 export const IconSend = icon(<path d="M20.5 3.5 10 14M20.5 3.5 14 20.5 10 14 3.5 10z" />);
+export const IconShare = icon(<><circle cx="6.5" cy="12" r="2.5" /><circle cx="17" cy="6" r="2.5" /><circle cx="17" cy="18" r="2.5" /><path d="m8.8 10.8 6-3.4M8.8 13.2l6 3.4" /></>);
 export const IconSearch = icon(<><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>);
 export const IconTrash = icon(<><path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13" /><path d="M10.5 11v5M13.5 11v5" /></>);
 export const IconEdit = icon(<><path d="m4 20 1-4.5L16 4.5 19.5 8 8.5 19z" /><path d="M13.5 7 17 10.5" /></>);

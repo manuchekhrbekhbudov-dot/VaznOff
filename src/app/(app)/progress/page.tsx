@@ -9,6 +9,7 @@ import { keptWeeks } from "@/lib/keep";
 import { isoDow, addDays, daysBetween, weekKinds } from "@/lib/training/plan";
 import { WEEKDAYS, formatDateTj, formatISODateTj } from "@/lib/labels";
 import { dec } from "@/lib/format";
+import { shareFacts } from "@/lib/share";
 import {
   MEASURE_KEYS, MEASURE_LABEL, earnedBadges, goalProgress, measureDeltas, nextMeasureDate, nextWorkoutBadge, sleepWarning,
   weightInsights, workoutStreak, type BadgeArt, type MeasureKey,
@@ -16,6 +17,7 @@ import {
 import { Alert } from "@/components/ui";
 import { KeepWeek, ReviewAsk } from "@/components/KeepTask";
 import { Photo } from "@/components/Photo";
+import { ShareResult } from "@/components/ShareResult";
 import { WeightChart } from "@/components/WeightChart";
 import { WeightScale } from "@/components/WeightScale";
 import {
@@ -68,6 +70,10 @@ export default async function ProgressPage() {
   const sleepBad = sleepWarning((daily ?? []).map((d) => ({ day: d.day, sleep: d.sleep_hours == null ? null : Number(d.sleep_hours) })));
   const weighToday = isoDow(today) === p.weigh_day && !(own ?? []).some((w) => w.log_date === today && !w.by_trainer);
 
+  const facts = shareFacts({
+    startKg: p.startKg, nowKg: p.currentWeight, days: daysBetween(p.startDate, today), workouts: doneCount, hideKg: medical || p.keep.below,
+  });
+
   const pair = photos?.length ? (photos.length > 1 ? [photos[0], photos[photos.length - 1]] : [photos[0]]) : [];
   const photoAge = photos?.length ? daysBetween(photos[photos.length - 1].taken_on, today) : null;
 
@@ -106,6 +112,7 @@ export default async function ProgressPage() {
             )}
           </>
         )}
+        {facts && <ShareResult facts={facts} />}
       </section>
 
       {weighToday && (

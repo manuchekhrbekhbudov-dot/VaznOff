@@ -20,7 +20,7 @@ function Check({ label, hint, checked, onChange }: { label: string; hint?: React
 }
 
 /** Акси воқеӣ: дар телефон фишурда шуда, ба захира меравад */
-export function PhotoForm({ id, slug, has }: { id: number; slug: string; has: boolean }) {
+function useFoodPhoto(id: number, slug: string) {
   const a = useAction();
   const upload = (file: File) => a.run(async () => {
     if (!file.type.startsWith("image/")) return { ok: false, error: "Файли акс интихоб кунед" };
@@ -35,17 +35,44 @@ export function PhotoForm({ id, slug, has }: { id: number; slug: string; has: bo
       return { ok: false, error: "Ин аксро хондан нашуд. Акси дигарро интихоб кунед." };
     }
   });
+  return { a, upload };
+}
+
+/** Акс аз худи рӯйхат, бе кушодани саҳифаи хӯрок */
+export function QuickPhoto({ id, slug, name }: { id: number; slug: string; name: string }) {
+  const { a, upload } = useFoodPhoto(id, slug);
+  return (
+    <>
+      <label className={`grid h-12 w-12 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-strong text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand ${a.pending ? "pointer-events-none" : ""}`}>
+        {a.pending ? <span className="spinner" aria-hidden="true" /> : <IconCamera size={24} />}
+        <input type="file" accept="image/*" className="sr-only" disabled={a.pending} aria-label={`Акс барои ${name}`}
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(f); }} />
+      </label>
+      {a.msg && !a.msg.ok && <p role="alert" className="w-full pb-2 text-sm font-medium text-danger-ink">{a.msg.text}</p>}
+    </>
+  );
+}
+
+/** Қоидаи аксҳо, то ҳама як хел бошанд */
+export function PhotoRules() {
+  return (
+    <div>
+      <p className="font-semibold">Ҳамаи аксҳо як хел бошанд:</p>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-fg-muted">
+        <li>аз боло, табақ дар миёна;</li>
+        <li>нури рӯз аз тарафи чап, бе флеш;</li>
+        <li>табақи сафед, мизи равшан;</li>
+        <li>бе даст, бе навиштаҷот.</li>
+      </ul>
+    </div>
+  );
+}
+
+export function PhotoForm({ id, slug, has }: { id: number; slug: string; has: boolean }) {
+  const { a, upload } = useFoodPhoto(id, slug);
   return (
     <div className="space-y-3">
-      <div>
-        <p className="font-semibold">Ҳамаи аксҳо як хел бошанд:</p>
-        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-fg-muted">
-          <li>аз боло, табақ дар миёна;</li>
-          <li>нури рӯз аз тарафи чап, бе флеш;</li>
-          <li>табақи сафед, мизи равшан;</li>
-          <li>бе даст, бе навиштаҷот.</li>
-        </ul>
-      </div>
+      <PhotoRules />
       <label className={buttonClass(has ? "secondary" : "primary", `cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand ${a.pending ? "pointer-events-none opacity-60" : ""}`)}>
         <IconCamera size={20} /> <span>{a.pending ? "Бор шуда истодааст…" : has ? "Акси дигар" : "Акс бор кардан"}</span>
         <input type="file" accept="image/*" className="sr-only" disabled={a.pending}

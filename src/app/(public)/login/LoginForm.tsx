@@ -1,5 +1,6 @@
 "use client";
 
+import { forgetPushDevice } from "@/app/actions/push";
 import { Suspense, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -36,6 +37,7 @@ export function LoginForm({ figure }: { figure: ReactNode }) {
 
   function signOutHere() {
     startTransition(async () => {
+      await forgetPushDevice().catch(() => {});
       await createClient().auth.signOut({ scope: "local" });
       setCurrent(null);
       router.refresh();
