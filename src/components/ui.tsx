@@ -6,7 +6,7 @@ function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
-export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
+export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost" | "white";
 
 /** Синфҳои тугма — барои <Link>-ҳое, ки мисли тугма менамоянд */
 export function buttonClass(variant: ButtonVariant = "primary", className?: string, opts: { full?: boolean; small?: boolean } = {}) {

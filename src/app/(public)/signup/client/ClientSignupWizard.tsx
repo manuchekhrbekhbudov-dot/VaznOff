@@ -222,7 +222,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       router.push("/login?registered=1");
       return;
     }
-    router.replace("/onboarding/telegram");
+    router.replace("/onboarding/welcome");
     // Layout (сарлавҳа, менюи поён) бояд корбари воридшударо бубинад
     router.refresh();
   }
@@ -264,7 +264,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       {formError && <Alert tone="error">{formError}</Alert>}
 
       {last && sure ? (
-        <section aria-labelledby="sure-h" className="space-y-3 rounded-2xl bg-elevated p-4 text-center ring-2 ring-brand">
+        <section aria-labelledby="sure-h" className="pop-in space-y-3 rounded-2xl bg-elevated p-4 text-center ring-2 ring-brand">
           <h2 id="sure-h" ref={sureRef} tabIndex={-1} className="font-display text-xl font-bold outline-none">Шумо ҷиддӣ ҳастед?</h2>
           <p>{pledgeInfo.doctor ? "Ваъда медиҳед, ки аввал ба духтур меравед?" : "Ин ваъда ба худатон аст. Баъди он баҳона намемонад."}</p>
           <Button onClick={submit} disabled={pending}>{pending ? "Сабт шуда истодааст…" : "Ҳа, ҷиддӣ ҳастам"}</Button>

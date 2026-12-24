@@ -145,8 +145,12 @@ async function main() {
     await p.getByRole("button", { name: "Не, боз фикр мекунам" }).click();
     check(await p.getByRole("button", { name: "Имзо мекунам" }).isVisible() && p.url().includes("/signup/client"), "«Не, боз фикр мекунам» ба аҳд бармегардонад, сабти ном намешавад");
     await signPledge(p);
+    await p.waitForURL(`${BASE}/onboarding/welcome`, { timeout: 20000 });
+    await p.getByRole("heading", { name: /^Хуш омадед, / }).waitFor({ timeout: 15000 });
+    await shot(p, "stage1-04a-welcome-client");
+    await p.getByRole("link", { name: "Сар кардем" }).click();
     await p.waitForURL(`${BASE}/onboarding/telegram`, { timeout: 20000 });
-    check(true, "Сабти ном → саҳифаи пайвасти Telegram");
+    check(true, "Сабти ном → хушомад → саҳифаи пайвасти Telegram");
     await shot(p, "stage1-04-onboarding-telegram");
     const uid = await userIdByPhone(phone);
     if (uid) created.push(uid);
@@ -231,6 +235,10 @@ async function main() {
     check(await p.getByText("Форма хеле зуд фиристода шуд").first().isVisible(), "Ҳимоя аз бот: фиристодани хеле зуд рад шуд");
     await p.waitForTimeout(1300);
     await p.getByRole("button", { name: "Сабти ном" }).click();
+    await p.waitForURL(`${BASE}/onboarding/welcome`, { timeout: 20000 });
+    await p.getByRole("heading", { name: /^Хуш омадед, / }).waitFor({ timeout: 15000 });
+    await shot(p, "stage1-04b-welcome-trainer");
+    await p.getByRole("link", { name: "Сар кардем" }).click();
     await p.waitForURL(`${BASE}/onboarding/telegram`, { timeout: 20000 });
     const tid = await userIdByPhone(`+992${tPhone9}`);
     if (tid) created.push(tid);

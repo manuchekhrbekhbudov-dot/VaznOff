@@ -940,6 +940,13 @@ export const DICT: readonly Row[] = [
   ["Ваъда медиҳед, ки аввал ба духтур меравед?", "Обещаете сначала пойти к врачу?", "Do you promise to see a doctor first?"],
   ["Ҳа, ҷиддӣ ҳастам", "Да, серьёзно", "Yes, I am serious"],
   ["Не, боз фикр мекунам", "Нет, ещё подумаю", "No, let me think"],
+  // src/app/(app)/onboarding/welcome/page.tsx
+  ["Хуш омадед", "Добро пожаловать", "Welcome"],
+  ["Хуш омадед, {0}!", "Добро пожаловать, {0}!", "Welcome, {0}!"],
+  ["Қадами аввал шуд. Аз имрӯз мо бо ҳам меравем.", "Первый шаг сделан. С сегодняшнего дня идём вместе.", "The first step is done. From today we go together."],
+  ["Хуб кардед, ки омадед. Мо шуморо танҳо намегузорем.", "Хорошо, что вы пришли. Мы вас не оставим.", "We are glad you came. You are not alone."],
+  ["Акнун шумо тренери VaznOff ҳастед.", "Теперь вы тренер VaznOff.", "You are now a VaznOff trainer."],
+  ["Сар кардем", "Начинаем", "Let's start"],
   ["Имзо мекунам", "Подписываю", "I sign"],
   ["Гантел", "Гантели", "Dumbbells"],
   ["Резинка", "Резинка", "Resistance band"],

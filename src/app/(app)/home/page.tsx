@@ -199,7 +199,7 @@ function TodayWorkout({ plan, state }: { plan: DayPlan; state: TrainingState }) 
   const done = row?.status === "done";
   return (
     <section aria-labelledby="wk-h">
-      <Link href="/workout" className="card flex items-center gap-4 p-3">
+      <Link href="/workout" className="card card-glow flex items-center gap-4 p-3">
         {slug && <Figure slug={slug} still={done} />}
         <div className="min-w-0 flex-1">
           <h2 id="wk-h" className="sec-title">{plan.title}</h2>

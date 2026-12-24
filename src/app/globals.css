@@ -69,6 +69,12 @@
   --glass-solid: rgb(255 255 255 / 0.98);
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* градиентҳо: танҳо аз сабзи бренд. Матни сафед рӯи --grad-btn дар ҳар нуқта ≥ 5:1 */
+  --grad-btn: linear-gradient(115deg, #15803d 20%, #0c5f34);
+  --grad-line: linear-gradient(90deg, #15803d, #16a34a 55%, #22c55e);
+  --glow: rgb(22 163 74 / 0.17);
+  --glow-2: rgb(34 197 94 / 0.2);
   color-scheme: light;
 }
 
@@ -91,6 +97,9 @@
   --brand-ink: #22c55e;
   --brand-soft: rgb(22 163 74 / 0.14);
   --brand-line: rgb(22 163 74 / 0.42);
+
+  --glow: rgb(22 163 74 / 0.24);
+  --glow-2: rgb(34 197 94 / 0.16);
 
   --energy-soft: rgb(255 178 36 / 0.12);
   --energy-line: rgb(255 178 36 / 0.34);
@@ -183,6 +192,9 @@ body {
   font-size: 16px;
   line-height: 1.5;
   overflow-wrap: break-word;
+  /* нури сабз аз боло дар ҳамаи саҳифаҳо */
+  background-image: radial-gradient(75rem 24rem at 50% -7rem, var(--glow), transparent 72%);
+  background-repeat: no-repeat;
 }
 
 @layer base {
@@ -388,14 +400,14 @@ body {
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 
 /* Поя (сояи сахти 2px) тугмаро аз карта ҷудо мекунад: маълум, ки онро пахш мекунанд */
-.btn-primary { color: #fff; background: var(--brand-strong); box-shadow: 0 2px 0 #0e5a2a; }
+.btn-primary { color: #fff; background: var(--brand-strong) var(--grad-btn); box-shadow: 0 2px 0 #0e5a2a; }
 .btn-danger { color: #fff; background: var(--danger-strong); box-shadow: 0 2px 0 #7f1616; }
 .btn-primary:active:not(:disabled), .btn-danger:active:not(:disabled) { box-shadow: 0 1px 0 #0e5a2a; }
 .btn-secondary { color: var(--fg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .btn-secondary.is-on { color: var(--brand-ink); background: var(--brand-soft); box-shadow: inset 0 0 0 1.5px var(--brand-ink); }
 .btn-ghost { min-height: 2.75rem; color: var(--brand-ink); }
 @media (hover: hover) {
-  .btn-primary:hover:not(:disabled) { background: #126f35; }
+  .btn-primary:hover:not(:disabled) { background: #0c5f34; }
   .btn-danger:hover:not(:disabled) { background: #a01717; }
   .btn-secondary:hover:not(:disabled) { color: var(--brand-ink); box-shadow: inset 0 0 0 1px var(--brand-ink); }
   .btn-ghost:hover { background: var(--brand-soft); }
@@ -441,8 +453,8 @@ a.card, button.card { transition: box-shadow 180ms var(--ease); }
 
 /* Хати пешрафт */
 .progress-track { height: 0.5rem; border-radius: 9999px; background: var(--muted-strong); overflow: hidden; }
-.progress-fill { height: 100%; border-radius: 9999px; background: var(--brand); transition: width 600ms var(--ease); }
-.progress-fill.is-energy { background: var(--energy); }
+.progress-fill { height: 100%; border-radius: 9999px; background: var(--grad-line); transition: width 600ms var(--ease); }
+.progress-fill.is-energy { background: linear-gradient(90deg, #ff9f0a, var(--energy)); }
 
 /* Пайванди матнӣ бо майдони пахшкунии калон (≥ 44px) бе тағйири сатр */
 .tap { display: inline-block; padding: 0.75rem 0.25rem; margin: -0.75rem -0.25rem; }
@@ -479,7 +491,7 @@ a.card, button.card { transition: box-shadow 180ms var(--ease); }
 /* Рангуборӣ бо буридан: ҳамон хатҳо ду бор, болоӣ танҳо то ақрабак намоён аст */
 .scale-bar .past { clip-path: inset(-1rem calc(100% - var(--p) * 1%) -1rem -1rem); }
 .scale-base { position: absolute; inset: 0.875rem 0 auto; height: 4px; border-radius: 4px; background: var(--line-strong); }
-.scale-base::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 1%); border-radius: 4px; background: var(--brand); }
+.scale-base::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 1%); border-radius: 4px; background: var(--grad-line); }
 /* Ақрабак: ҳамон тирчаи логотип */
 .scale-needle { position: absolute; top: 0; left: calc(var(--p) * 1%); width: 1.375rem; height: 0.875rem; margin-left: -0.6875rem; color: var(--brand-ink); }
 .scale-marks { position: relative; height: 1.125rem; margin-top: 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--fg-subtle); font-variant-numeric: tabular-nums; }
@@ -621,6 +633,99 @@ main:has(.land-hero) { overflow-x: clip; } /* дастҳои кушодаи од
   70% { transform: scale(1.08); opacity: 1; }
   100% { transform: scale(1); }
 }
+
+/* ===============================================================
+   ГРАДИЕНТ ВА ҲАРАКАТ
+   Ҳаракатҳо танҳо transform ва opacity доранд, то телефони суст ҳам намечаспад.
+   Ҳаракати беохир танҳо дар саҳифаи аввал аст; ҳангоми машқ ҳеҷ чиз диққатро намегирад.
+   =============================================================== */
+.land-title { color: transparent; background: linear-gradient(100deg, var(--fg) 25%, var(--brand-ink) 80%); -webkit-background-clip: text; background-clip: text; }
+@media (forced-colors: active) { .land-title { color: CanvasText; background: none; } }
+
+/* Ду нури сабз аз паси одамча */
+.land-hero { position: relative; isolation: isolate; }
+.land-hero::before, .land-hero::after { content: ""; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%; }
+.land-hero::before { top: -5rem; left: -8rem; width: 26rem; height: 26rem; background: radial-gradient(closest-side, var(--glow-2), transparent); }
+.land-hero::after { top: 3rem; right: -8rem; width: 24rem; height: 24rem; background: radial-gradient(closest-side, var(--glow), transparent); }
+@media (min-width: 768px) {
+  .land-hero::before { width: 44rem; height: 44rem; top: -12rem; }
+  .land-hero::after { width: 42rem; height: 42rem; top: -4rem; }
+}
+
+/* Картаи кори асосӣ: сабзи нарм аз кунҷ */
+.card-glow { background: linear-gradient(125deg, var(--brand-soft), transparent 65%), var(--surface); box-shadow: inset 0 0 0 1px var(--brand-line); }
+.land-food { background: linear-gradient(160deg, var(--energy-soft) 40%, var(--brand-soft)); }
+
+/* Хушомад баъди сабти ном */
+.welcome .stand-figure svg { margin-inline: auto; }
+.welcome { position: relative; isolation: isolate; overflow: hidden; padding: 1rem 1.25rem 1.5rem; border-radius: 28px; text-align: center; color: #fff; background: radial-gradient(18rem 14rem at 50% 6.5rem, rgb(34 197 94 / 0.55), transparent), linear-gradient(160deg, #15803d, #0a4a28); }
+.welcome-title { font-family: var(--font-display); font-size: clamp(1.75rem, 8vw, 2.25rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; }
+.confetti i { position: absolute; z-index: -1; top: -1rem; width: 0.5rem; height: 0.875rem; border-radius: 2px; opacity: 0; pointer-events: none; }
+
+/* Даъвати охирин дар саҳифаи аввал */
+.land-final { position: relative; isolation: isolate; overflow: hidden; padding: 1.75rem 1.25rem; border-radius: 28px; color: #fff; background: linear-gradient(125deg, #15803d, #0a4a28); }
+.land-final::before { content: ""; position: absolute; z-index: -1; top: -9rem; right: -7rem; width: 24rem; height: 24rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(34 197 94 / 0.4), transparent); }
+@media (min-width: 768px) { .land-final { padding: 2.5rem; } }
+.btn-white { color: #15803d; background: #fff; box-shadow: 0 2px 0 rgb(0 0 0 / 0.28); }
+.land-final .btn:focus-visible, .land-final a:focus-visible { outline-color: #fff; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .land-hero::before { animation: drift 14s ease-in-out infinite alternate; }
+  .land-hero::after { animation: drift 18s ease-in-out infinite alternate-reverse; }
+  .land-final::before { animation: drift 12s ease-in-out infinite alternate; }
+
+  /* Қисмҳои саҳифа паси ҳам мебароянд. backwards: баъди анҷом ҳеҷ чиз дар элемент намемонад */
+  :where(.animate-page > :not([data-wide]) > *) { animation: rise-in 420ms var(--ease) backwards; }
+  :where(.animate-page > :not([data-wide]) > :nth-child(2)) { animation-delay: 50ms; }
+  :where(.animate-page > :not([data-wide]) > :nth-child(3)) { animation-delay: 100ms; }
+  :where(.animate-page > :not([data-wide]) > :nth-child(4)) { animation-delay: 150ms; }
+  :where(.animate-page > :not([data-wide]) > :nth-child(n + 5)) { animation-delay: 200ms; }
+
+  /* Нур аз рӯи тугмаи асосӣ: 3 бор, баъд бас */
+  .land-cta .btn-primary, .main-action .btn-primary, .land-final .btn-white { overflow: hidden; }
+  .land-cta .btn-primary::after, .main-action .btn-primary:not(:disabled)::after, .land-final .btn-white::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-110%);
+    background: linear-gradient(105deg, transparent 35%, var(--sheen, rgb(255 255 255 / 0.28)) 50%, transparent 65%);
+    animation: sheen 3.6s 900ms ease-in-out 3;
+  }
+  .land-final .btn-white { --sheen: rgb(22 163 74 / 0.22); }
+
+  .progress-fill { transform-origin: left; animation: grow-x 900ms 150ms var(--ease) backwards; }
+  .tick:checked { animation: tick-pop 280ms var(--ease); }
+  .pop-in { animation: pop-in 360ms var(--ease) backwards; }
+  .nav-on > svg:last-of-type { animation: nav-pop 380ms var(--ease); }
+  .nav-needle { animation: needle-drop 380ms var(--ease); }
+  .chart-line { stroke-dasharray: 1; animation: draw 1400ms var(--ease) backwards; }
+  .chart-area { animation: fade-in 700ms 700ms var(--ease) backwards; }
+  .land-food .dish-art { animation: float 5s ease-in-out infinite alternate; }
+  .land-food li:nth-child(2) .dish-art { animation-delay: -1.7s; }
+  .land-food li:nth-child(3) .dish-art { animation-delay: -3.4s; }
+
+  .confetti i { animation: confetti 2.6s calc(300ms + var(--d)) cubic-bezier(0.3, 0.2, 0.6, 1) 2; }
+  .welcome .stand-figure, .welcome-title { animation: pop-in 620ms 120ms var(--ease) backwards; }
+  .welcome-title { animation-delay: 320ms; }
+
+  /* Ҳангоми поён рафтан қисмҳо мебароянд. Браузери кӯҳна онҳоро фавран нишон медиҳад */
+  @supports (animation-timeline: view()) {
+    .reveal { animation: reveal linear backwards; animation-timeline: view(); animation-range: entry 0% entry min(100%, 11rem); }
+  }
+}
+@media (hover: hover) {
+  a.card { transition: box-shadow 180ms var(--ease), transform 240ms var(--ease); }
+  a.card:hover { transform: translateY(-2px); }
+}
+@keyframes drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(3.5rem, 2.5rem, 0) scale(1.18); } }
+@keyframes sheen { 0% { transform: translateX(-110%); } 35%, 100% { transform: translateX(110%); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes tick-pop { from { transform: scale(0.75); } 60% { transform: scale(1.14); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+@keyframes confetti { 0% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(24rem) rotate(var(--r)); } }
+@keyframes nav-pop { from { transform: scale(0.8); } 60% { transform: scale(1.12); } }
+@keyframes needle-drop { from { opacity: 0; translate: 0 -8px; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes float { from { transform: translateY(3px); } to { transform: translateY(-5px); } }
+@keyframes reveal { from { opacity: 0; transform: translateY(28px) scale(0.985); } }
 }
 
 /* Русӣ/англисӣ: то тарҷумаи саҳифа мундариҷа пинҳон (DomTranslator онро мекушояд) */

@@ -72,7 +72,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
         }
         clearDraft(DRAFT_KEY);
         const { error } = await createClient().auth.signInWithPassword({ email: res.data!.email, password: account.password });
-        router.replace(error ? "/login?registered=1" : "/onboarding/telegram");
+        router.replace(error ? "/login?registered=1" : "/onboarding/welcome");
         router.refresh();
       } finally {
         sending.current = false;

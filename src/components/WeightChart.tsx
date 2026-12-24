@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { dec } from "@/lib/format";
 import { weightAxis } from "@/lib/chart";
 import type { WeightPoint } from "@/lib/progress";
@@ -19,6 +19,8 @@ const short = (date: string) => `${Number(date.slice(8))}.${date.slice(5, 7)}`;
 export function WeightChart({ points, goal }: { points: WeightPoint[]; goal: number | null }) {
   const box = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(320);
+  const [seen, setSeen] = useState(false);
+  const fill = useId();
   const [hover, setHover] = useState<number | null>(null);
 
   useEffect(() => {
@@ -27,6 +29,15 @@ export function WeightChart({ points, goal }: { points: WeightPoint[]; goal: num
     const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.round(e.contentRect.width))));
     ro.observe(el);
     return () => ro.disconnect();
+  }, []);
+
+  // хат вақте кашида мешавад, ки график ба экран мебарояд
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   const g = useMemo(() => {
@@ -38,6 +49,7 @@ export function WeightChart({ points, goal }: { points: WeightPoint[]; goal: num
   }, [points, goal, W]);
 
   const last = points.length - 1;
+  const line = g.xs.map((x, i) => `${i ? "L" : "M"}${x.toFixed(1)},${g.ys[i].toFixed(1)}`).join(" ");
   const move = (clientX: number) => {
     const r = box.current?.getBoundingClientRect();
     if (!r) return;
@@ -65,7 +77,13 @@ export function WeightChart({ points, goal }: { points: WeightPoint[]; goal: num
             <text x={PAD.l + 4} y={g.y(g.axis.goal) - 6} fontSize="12" fontWeight="600" fill="var(--fg-muted)">мақсад {dec(g.axis.goal)}</text>
           </>
         )}
-        <path d={g.xs.map((x, i) => `${i ? "L" : "M"}${x.toFixed(1)},${g.ys[i].toFixed(1)}`).join(" ")} fill="none"
+        <defs>
+          <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--brand)" stopOpacity="0.28" /><stop offset="1" stopColor="var(--brand)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {last > 0 && <path d={`${line} L${g.xs[last].toFixed(1)},${H - PAD.b} L${g.xs[0].toFixed(1)},${H - PAD.b} Z`} fill={`url(#${fill})`} className={seen ? "chart-area" : ""} />}
+        <path d={line} fill="none" pathLength={1} className={seen ? "chart-line" : ""}
           stroke="var(--brand)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         {hover != null && <line x1={g.xs[hover]} x2={g.xs[hover]} y1={PAD.t} y2={H - PAD.b} stroke="var(--fg-subtle)" strokeWidth="1" />}
         {g.xs.map((x, i) => (dots || i === last || i === hover) && (
