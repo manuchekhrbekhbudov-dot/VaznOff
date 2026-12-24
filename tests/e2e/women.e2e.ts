@@ -33,7 +33,7 @@ async function signup(p: Page, name: string, pregnant: boolean) {
   await p.getByRole("checkbox", { name: "Гантел" }).click();
   await next(p);
   await p.getByRole("radio", { name: /Миёна/ }).click();
-  for (const d of await p.locator("[role=checkbox][aria-checked=false]").all()) await d.click().catch(() => {});
+  for (const d of ["Дш", "Чш", "Ҷм", "Шб"]) await p.getByRole("checkbox", { name: d, exact: true }).click();
   await next(p);
   const ask = p.getByRole("radiogroup", { name: /Ҳомила ҳастед/ });
   const no = p.getByRole("radio", { name: "Не", exact: true });
@@ -42,9 +42,10 @@ async function signup(p: Page, name: string, pregnant: boolean) {
   if (pregnant) await ask.getByRole("radio", { name: "Ҳа", exact: true }).click();
   await shot(p, pregnant ? "women-02-health-yes" : "women-02-health-no");
   await next(p);
-  await p.getByRole("checkbox", { name: /Аҳд мекунам/ }).check();
-  await p.getByRole("checkbox", { name: /розӣ ҳастам/ }).check();
-  await p.getByRole("button", { name: "Сабти ном" }).click();
+  check(await p.getByText("Аввал ба духтур меравам", { exact: false }).isVisible() === pregnant, pregnant ? "Аҳди ҳомила: аввал ба духтур" : "Аҳди зани солим: рӯзҳои машқ");
+  for (const c of await p.getByRole("checkbox").all()) await c.check();
+  await shot(p, pregnant ? "women-02b-pledge-yes" : "women-02b-pledge-no");
+  await p.getByRole("button", { name: "Имзо ва сабти ном" }).click();
   await p.waitForURL(`${BASE}/onboarding/telegram`, { timeout: 20000 });
   const id = (await userIdByPhone(`+992${phone9}`))!;
   created.push(id);

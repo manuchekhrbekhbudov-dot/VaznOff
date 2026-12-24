@@ -8,7 +8,7 @@
 import type { Level, Sex } from "../health";
 import { deloadWeight, exerciseRange, type Range } from "./dumbbell";
 import { MET_STRETCH, MET_WARMUP, activeSeconds, kcalOf } from "./energy";
-import { CARDIO_DAY_MINUTES, weekKinds, type DayKind } from "./week";
+import { CARDIO_DAY_MINUTES, INTRO_CARDIO_MINUTES, weekKinds, type DayKind } from "./week";
 
 export { weekKinds, type DayKind };
 
@@ -466,13 +466,13 @@ export function buildDayPlan(p: TrainingProfile, ctx: PlanContext, lib: LibExerc
     kcal: sections.some((s) => s.kcal) ? sum(sections.map((s) => s.kcal)) : null, sections,
   });
 
-  // ---- рӯзи кардио: 45 дақиқа роҳгардии тез ё велосипед
+  // ---- рӯзи кардио: роҳгардии тез ё велосипед (45 дақиқа, дар марҳилаи 1 — 25)
   if (focus === "cardio") {
     const days = [1, 2, 3, 4, 5, 6, 7].filter((d) => kinds[d] === "cardio");
     const equip = availableEquipment(p);
     const pool = CARDIO_DAY_SLUGS.map((s) => lib.find((e) => e.slug === s))
       .filter((e): e is LibExercise => !!e && equip.has(e.equipment) && isSafeFor(p, e));
-    const minutes = round5(CARDIO_DAY_MINUTES * cut);
+    const minutes = round5((stage === 1 ? INTRO_CARDIO_MINUTES : CARDIO_DAY_MINUTES) * cut);
     const ex = pool[days.indexOf(dow) % Math.max(1, pool.length)];
     if (!ex) return { kind: "rest", date: ctx.date, message: REST_MESSAGE };
     const item = toItem({ ex, replacedFrom: null }, p, ctx, 1, `${minutes} дақиқа`, 0, stage);

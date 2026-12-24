@@ -4,6 +4,7 @@ import { ageFromBirthYear, bmi, needsLightProgram, riskReasons, todayISO, type S
 import { dailyTargets, estimateGoal, weeklyLossKg } from "../energy";
 import { healthUnknown, medicalFlags, minGoalKg } from "../safety";
 import { paceOf } from "../pace";
+import { activityDays } from "@/lib/training/week";
 import { keepOf } from "../keep";
 import { mondayOf } from "../nutrition";
 import type { WeightPoint } from "../progress";
@@ -38,7 +39,7 @@ export async function getClientProfile(userId: string) {
   const trainerPct = cp.weekly_goal_pct == null ? null : Number(cp.weekly_goal_pct);
   // то миграция ба база расад, сутун нест: ҳамаи мизоҷони пешина мард буданд
   const sex: Sex = cp.sex ?? "male";
-  const base = { sex, heightCm: height, age, trainingDays: cp.training_days.length, goalKg, trainerPct, maintenance: cp.mode === "maintenance" };
+  const base = { sex, heightCm: height, age, trainingDays: activityDays(cp.training_days, cp.stage), goalKg, trainerPct, maintenance: cp.mode === "maintenance" };
 
   const pace = paceOf(weights, today);
   // баъди расидан ба мақсад камбуд нест, то вазн аз доира боло наравад
@@ -60,7 +61,7 @@ export async function getClientProfile(userId: string) {
     goalRaised: goalKg > Number(cp.goal_weight),
     pace, keep, targets, weekTargets,
     weeklyKg: targets.maintenance ? 0 : weeklyLossKg(targets.deficit),
-    eta: keep.since ? null : estimateGoal({ sex, startKg: currentWeight, goalKg, heightCm: height, age, trainingDays: cp.training_days.length, trainerPct }),
+    eta: keep.since ? null : estimateGoal({ sex, startKg: currentWeight, goalKg, heightCm: height, age, trainingDays: activityDays(cp.training_days, cp.stage), trainerPct }),
     medical: medicalFlags(cp),
     askHealth: healthUnknown(cp),
     risks: riskReasons({ age, bmi: currentBmi, ...health }),

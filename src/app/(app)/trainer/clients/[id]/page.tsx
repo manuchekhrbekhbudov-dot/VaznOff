@@ -13,6 +13,7 @@ import { formatPhone } from "@/lib/phone";
 import { photoUrl } from "@/lib/photo";
 import { MEASURE_KEYS, MEASURE_LABEL, measureDeltas, weightInsights } from "@/lib/progress";
 import { addDays, isoDow, weekKinds } from "@/lib/training/plan";
+import { activityDays } from "@/lib/training/week";
 import { DONE_OR_STOPPED, dayMark } from "@/lib/training/progress";
 import { Alert, buttonClass } from "@/components/ui";
 import { BackLink } from "@/components/BackLink";
@@ -65,7 +66,7 @@ function foodOptions(foods: FoodRow[], dayKcal: number): FoodOption[] {
 
 /** Суръати муқаррарӣ ва онҳое, ки тренер гузошта метавонад, бо норми воқеии ҳамин мизоҷ */
 function paces(p: ClientProfile): { value: string; choices: PaceChoice[] } {
-  const base = { sex: p.sex, weightKg: p.currentWeight, heightCm: Number(p.height_cm), age: p.age, trainingDays: p.training_days.length, goalKg: p.goalKg, bonus: p.pace.bonus };
+  const base = { sex: p.sex, weightKg: p.currentWeight, heightCm: Number(p.height_cm), age: p.age, trainingDays: activityDays(p.training_days, p.stage), goalKg: p.goalKg, bonus: p.pace.bonus };
   const at = (value: string, trainerPct: number | null): PaceChoice => {
     const t = dailyTargets({ ...base, trainerPct });
     return { value, weeklyKg: weeklyLossKg(t.deficit), kcal: t.kcal };

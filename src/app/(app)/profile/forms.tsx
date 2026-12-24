@@ -1,5 +1,6 @@
 "use client";
 
+import { activityDays } from "@/lib/training/week";
 import { useState, useTransition, type ReactNode } from "react";
 import type { ZodError } from "zod";
 import { Alert, Button, Choice, Field, Input, PhoneInput, Select, Textarea } from "@/components/ui";
@@ -122,7 +123,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
     {
       id: "body", icon: <IconScale />, title: "Бадан ва мақсад",
       sub: <span translate="no">{dec(Number(initial.body.start_weight))} → {dec(Number(initial.body.goal_weight))} кг</span>,
-      form: <BodySection value={body} onChange={setBody} errors={a.errors} trainerPct={initial.trainerPct} trainingDays={schedule.training_days.length} />,
+      form: <BodySection value={body} onChange={setBody} errors={a.errors} trainerPct={initial.trainerPct} trainingDays={activityDays(schedule.training_days, initial.stage)} />,
     },
     {
       id: "place", icon: <IconHome />, title: "Ҷои тренировка",

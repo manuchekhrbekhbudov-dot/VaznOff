@@ -4,7 +4,8 @@
 import { z } from "zod";
 import { dec } from "./format";
 import { normalizePhone } from "./phone";
-import { suggestedDayCount, type Level, type Sex } from "./health";
+import type { Sex } from "./health";
+import { MAX_TRAINING_DAYS, MIN_TRAINING_DAYS } from "./training/week";
 import { HOME_EQUIPMENT } from "./labels";
 import { MIN_AGE, UNDER_AGE_TEXT, goalUnsafe, minGoalKg } from "./safety";
 
@@ -109,10 +110,9 @@ export const scheduleSchema = z.object({
   training_days: z.array(z.number().int().min(1).max(7)),
   training_time: time,
 }).superRefine((d, ctx) => {
-  const need = suggestedDayCount(d.level as Level);
-  const uniq = new Set(d.training_days);
-  if (uniq.size !== d.training_days.length || uniq.size !== need) {
-    ctx.addIssue({ code: "custom", path: ["training_days"], message: `Барои ин сатҳ ${need} рӯзро интихоб кунед` });
+  const n = new Set(d.training_days).size;
+  if (n !== d.training_days.length || n < MIN_TRAINING_DAYS || n > MAX_TRAINING_DAYS) {
+    ctx.addIssue({ code: "custom", path: ["training_days"], message: `Аз ${MIN_TRAINING_DAYS} то ${MAX_TRAINING_DAYS} рӯзро интихоб кунед` });
   }
 });
 

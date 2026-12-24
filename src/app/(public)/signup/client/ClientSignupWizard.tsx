@@ -1,10 +1,12 @@
 "use client";
 
+import { medicalFlags } from "@/lib/safety";
+import { activityDays } from "@/lib/training/week";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Alert, Button, Card } from "@/components/ui";
-import { ConsentBox, PledgeBox } from "@/components/ConsentBox";
+import { ConsentBox, PledgeBox, pledgeSigned } from "@/components/ConsentBox";
 import { StepScale } from "@/components/StepScale";
 import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
 import {
@@ -57,7 +59,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     health_heart: null, health_bp: null, health_diabetes: null, health_kidney: null, health_surgery: null, health_pregnant: null, health_joint: null,
     pain_areas: [], health_notes: "",
   });
-  const [pledge, setPledge] = useState(false);
+  const [signed, setSigned] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
   const [restored, setRestored] = useState(false);
   const loaded = useRef(false);
@@ -136,11 +138,17 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     else setStep(Math.max(0, step - 1));
   }
 
+  const pledgeInfo = {
+    name: account.full_name.trim(), days: schedule.training_days, time: schedule.training_time,
+    doctor: medicalFlags(health).length > 0,
+  };
+
   function submit() {
     setFormError(null);
+    const pledge = pledgeSigned(pledgeInfo, signed);
     if (!pledge || !consent) {
       setErrors({
-        ...(pledge ? {} : { pledge: "Аҳдро тасдиқ кунед" }),
+        ...(pledge ? {} : { pledge: "Ҳар бандро хонед ва қайд кунед" }),
         ...(consent ? {} : { consent: "Барои сабти ном розигиро тасдиқ кунед" }),
       });
       return;
@@ -209,13 +217,13 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
 
       <Card>
         {step === 0 && <AccountSection value={account} onChange={setAccount} errors={errors} />}
-        {step === 1 && <BodySection value={body} onChange={setBody} errors={errors} trainingDays={schedule.training_days.length || null} />}
+        {step === 1 && <BodySection value={body} onChange={setBody} errors={errors} trainingDays={activityDays(schedule.training_days, schedule.level === "beginner" ? 1 : 2) || null} />}
         {step === 2 && <PlaceSection value={place} onChange={setPlace} errors={errors} cities={cities} gyms={gyms} />}
         {step === 3 && <ScheduleSection value={schedule} onChange={setSchedule} errors={errors} />}
         {step === 4 && <HealthSection value={health} onChange={setHealth} errors={errors} sex={body.sex} age={age} currentBmi={currentBmi} />}
         {step === 5 && (
           <div className="space-y-5">
-            <PledgeBox checked={pledge} onChange={(v) => { setPledge(v); clearError("pledge"); }} error={errors.pledge} />
+            <PledgeBox info={pledgeInfo} signed={signed} onChange={setSigned} error={errors.pledge} />
             <div className="border-t border-line pt-5">
               <ConsentBox role="client" checked={consent} onChange={(v) => { setConsent(v); clearError("consent"); }} error={errors.consent} />
             </div>
@@ -234,7 +242,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
         {step < STEPS.length - 1 ? (
           <Button onClick={next}>Давом</Button>
         ) : (
-          <Button onClick={submit} disabled={pending}>{pending ? "Сабт шуда истодааст…" : "Сабти ном"}</Button>
+          <Button onClick={submit} disabled={pending}>{pending ? "Сабт шуда истодааст…" : "Имзо ва сабти ном"}</Button>
         )}
       </div>
 

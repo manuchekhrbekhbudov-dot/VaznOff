@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bmi, defaultDays, goalTooLow, healthyWeight, needsLightProgram, riskReasons, suggestedDayCount } from "./health";
+import { bmi, defaultDays, goalTooLow, healthyWeight, needsLightProgram, riskReasons } from "./health";
 import { normalizePhone, phoneToLoginEmail, formatPhone } from "./phone";
 import { DOCTOR_FIRST_TEXT, EMERGENCY_NUMBER, MEDICAL_LABEL, UNDER_AGE_TEXT, goalUnsafe, healthUnknown, medicalFlags, minGoalKg } from "./safety";
 import { bodySchema, clientProfileSchema, fieldErrors, healthSchema } from "./validation";
@@ -89,10 +89,7 @@ describe("санҷиши форма", () => {
 
 describe("рӯзҳои тренировка", () => {
   it("аз рӯи сатҳ", () => {
-    expect(suggestedDayCount("beginner")).toBe(3);
-    expect(suggestedDayCount("intermediate")).toBe(4);
-    expect(suggestedDayCount("advanced")).toBe(5);
-    for (const l of ["beginner", "intermediate", "advanced"] as const) expect(defaultDays(l)).toHaveLength(suggestedDayCount(l));
+    expect((["beginner", "intermediate", "advanced"] as const).map((l) => defaultDays(l).length)).toEqual([3, 4, 5]);
   });
 });
 

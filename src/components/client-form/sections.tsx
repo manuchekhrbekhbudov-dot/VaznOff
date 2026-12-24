@@ -8,14 +8,14 @@ import { IconDoctor, IconDumbbell, IconHome, IconMoon, IconWalk } from "@/compon
 import { estimateGoal } from "@/lib/energy";
 import { dec } from "@/lib/format";
 import {
-  bmi, defaultDays, goalTooLow, healthyWeight, riskReasons, sessionMinutes, suggestedDayCount, type Level, type Sex,
+  bmi, defaultDays, goalTooLow, healthyWeight, riskReasons, sessionMinutes, type Level, type Sex,
 } from "@/lib/health";
 import {
   EQUIPMENT_LABEL, HOME_EQUIPMENT, LEVEL_LABEL, PAIN_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, type HomeEquipment,
 } from "@/lib/labels";
 import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT, MEDICAL_LABEL, MIN_AGE, PREGNANT_TEXT, UNDER_AGE_TEXT, goalUnsafe, medicalFlags, minGoalKg } from "@/lib/safety";
 import { goalUnsafeText } from "@/lib/validation";
-import { weekKinds, type DayKind } from "@/lib/training/week";
+import { INTRO_CARDIO_MINUTES, MAX_TRAINING_DAYS, MIN_TRAINING_DAYS, STRENGTH_DAYS, weekKinds, type DayKind } from "@/lib/training/week";
 
 export type City = { id: number; name: string };
 export type Gym = { id: number; city_id: number; name: string };
@@ -179,7 +179,7 @@ export function PlaceSection({ value, onChange, errors, cities, gyms, prefix = "
 const KIND_ICON = { strength: IconDumbbell, cardio: IconWalk, rest: IconMoon } as const;
 const KIND_LABEL: Record<DayKind, string> = { strength: "қувва", cardio: "кардио", rest: "истироҳат" };
 
-/** Ҳафтаи мизоҷ аз рӯи рӯзҳои интихобшуда: 3 қувва, 2 кардио, 2 истироҳат */
+/** Ҳафтаи мизоҷ аз рӯи рӯзҳое, ки худаш интихоб кард: 3 қувва, 2 кардио, 2 истироҳат */
 function WeekPreview({ days, stage }: { days: number[]; stage: number }) {
   const kinds = weekKinds(days, stage);
   return (
@@ -198,9 +198,12 @@ function WeekPreview({ days, stage }: { days: number[]; stage: number }) {
       </ol>
       <p className="text-xs text-fg-muted">
         {stage === 1
-          ? "2 ҳафтаи аввал танҳо 3 рӯз, 25–30 дақиқа. Баъд рӯзҳои кардио илова мешаванд."
+          ? days.length > STRENGTH_DAYS
+            ? `2 ҳафтаи аввал 3 рӯз машқи сабук, дигар рӯзҳои шумо ${INTRO_CARDIO_MINUTES} дақиқа роҳгардӣ.`
+            : "2 ҳафтаи аввал танҳо 3 рӯз, 25–30 дақиқа. Баъд рӯзҳои кардио илова мешаванд."
           : "3 рӯз қувва ва 20 дақиқа кардио, 2 рӯз 45 дақиқа роҳгардии тез ё велосипед, 2 рӯз истироҳати фаъол."}
       </p>
+      {days.length < MAX_TRAINING_DAYS && <p className="text-xs text-fg-muted">Агар рӯзҳои кардиоро ҳам худатон интихоб кардан хоҳед, {MAX_TRAINING_DAYS} рӯзро қайд кунед.</p>}
     </div>
   );
 }
@@ -215,32 +218,38 @@ export function ScheduleSection({ value, onChange, errors, prefix = "schedule", 
   /** марҳилаи ҳозираи мизоҷ (профил); дар сабти ном аз рӯи сатҳ */
   stage?: number | null;
 }) {
-  const need = value.level ? suggestedDayCount(value.level) : 0;
+  const count = value.training_days.length;
+  const advice = value.level ? defaultDays(value.level) : [];
   const err = (k: string) => errors[`${prefix}.${k}`];
   const toggleDay = (d: number) => {
     const has = value.training_days.includes(d);
     if (has) onChange({ ...value, training_days: value.training_days.filter((x) => x !== d) });
-    else if (value.training_days.length < need) onChange({ ...value, training_days: [...value.training_days, d].sort((a, b) => a - b) });
+    else if (count < MAX_TRAINING_DAYS) onChange({ ...value, training_days: [...value.training_days, d].sort((a, b) => a - b) });
   };
   return (
     <div className="space-y-5">
       <Field label="Сатҳи шумо" error={err("level")}>
         <Choice<Level> name="Сатҳ" columns={1} value={value.level}
-          onChange={(l) => onChange({ ...value, level: l, training_days: defaultDays(l) })}
+          onChange={(l) => onChange({ ...value, level: l })}
           options={(["beginner", "intermediate", "advanced"] as Level[]).map((l) => ({
             value: l, label: LEVEL_LABEL[l],
-            sub: `${suggestedDayCount(l)} рӯз дар ҳафта · ${sessionMinutes(l)} дақиқа`,
+            sub: `${sessionMinutes(l)} дақиқа дар рӯзи машқ`,
           }))} />
       </Field>
 
       {value.level && (
-        <Field label={`Рӯзҳои тренировка — ${need} рӯзро интихоб кунед`} error={err("training_days")}
-          hint={`Интихоб шуд: ${value.training_days.length} аз ${need}. Байни рӯзҳо истироҳат гузоштан беҳтар аст.`}>
+        <Field label="Кадом рӯзҳо машқ мекунед?" error={count >= MIN_TRAINING_DAYS ? undefined : err("training_days")}
+          hint={`Худатон аз ${MIN_TRAINING_DAYS} то ${MAX_TRAINING_DAYS} рӯз интихоб кунед. Рӯзҳоеро гиред, ки аниқ вақт доред. Интихоб шуд: ${count}.`}>
           <Choice<number> name="Рӯзҳо" multiple columns={7} value={value.training_days} onChange={toggleDay}
             options={WEEKDAYS.map((d) => ({ value: d.n, label: d.short }))} />
+          {count === 0 && (
+            <button type="button" className="tap mt-2 text-sm font-semibold text-brand-ink underline" onClick={() => onChange({ ...value, training_days: advice })}>
+              Намедонам, маслиҳати шуморо мегирам: {WEEKDAYS.filter((d) => advice.includes(d.n)).map((d, i) => <span key={d.n}>{i > 0 && ", "}<span>{d.short}</span></span>)}
+            </button>
+          )}
         </Field>
       )}
-      {value.level && value.training_days.length === need && <WeekPreview days={value.training_days} stage={stage ?? (value.level === "beginner" ? 1 : 2)} />}
+      {value.level && count >= MIN_TRAINING_DAYS && <WeekPreview days={value.training_days} stage={stage ?? (value.level === "beginner" ? 1 : 2)} />}
 
       <Field label="Соати тренировка" htmlFor="time" error={err("training_time")} hint="Ёдраскунӣ 30 дақиқа пеш аз он меояд">
         <Select id="time" value={value.training_time} onChange={(e) => onChange({ ...value, training_time: e.target.value })}>

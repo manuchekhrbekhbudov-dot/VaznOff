@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { defaultDays, suggestedDayCount, type Level } from "@/lib/health";
+import { defaultDays, type Level } from "@/lib/health";
 import { getLibrary, loadTrainingState, syncStage, todayPlan } from "@/lib/data/training";
 import { notify } from "@/lib/data/notify";
 import { formatPhone } from "@/lib/phone";
@@ -12,6 +12,7 @@ import { addDays, isSafeFor, isStepEachSide, STOPPED_MESSAGE, type DayPlan, type
 import { activeSeconds, kcalOf } from "@/lib/training/energy";
 import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT } from "@/lib/safety";
 import { adjustDays } from "@/lib/training/progress";
+import { MAX_TRAINING_DAYS, MIN_TRAINING_DAYS } from "@/lib/training/week";
 import {
   exerciseRange, MAX_KG, MIN_KG, nextRepsBonus, nextWeight, weightWarning, WARNING_TEXT,
 } from "@/lib/training/dumbbell";
@@ -280,7 +281,8 @@ export async function answerLevelOffer(accept: boolean): Promise<ActionResult> {
     return { ok: true, message: "Хуб, сатҳ ҳамин хел мемонад" };
   }
   const level = state.cp.level_offer as Level;
-  const days = adjustDays(state.cp.training_days, suggestedDayCount(level), defaultDays(level));
+  // рӯзҳоро худи мизоҷ интихоб кардааст: онҳо мемонанд
+  const days = adjustDays(state.cp.training_days, Math.min(MAX_TRAINING_DAYS, Math.max(MIN_TRAINING_DAYS, state.cp.training_days.length)), defaultDays(level));
   const { error } = await supabase.from("client_profiles")
     .update({ level, level_offer: null, training_days: days }).eq("user_id", user.id);
   if (error) return { ok: false, error: GENERIC_ERROR };
@@ -297,7 +299,7 @@ export async function answerLevelOffer(accept: boolean): Promise<ActionResult> {
   }
   refresh();
   revalidatePath("/profile");
-  return { ok: true, message: "Сатҳ баланд шуд! Рӯзҳоро дар профил санҷед." };
+  return { ok: true, message: "Сатҳ баланд шуд! Рӯзҳо ҳамон мемонанд, онҳоро дар профил иваз кардан мумкин аст." };
 }
 
 /** Пас аз 2 ҳафта танаффус: ҳафтаи сабук (вазн 20% камтар) */

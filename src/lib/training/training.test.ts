@@ -6,6 +6,7 @@ import {
 } from "./plan";
 import { RIR_RULE, baseRange, exerciseRange, nextRepsBonus, nextWeight, weightWarning } from "./dumbbell";
 import { MET_STRETCH, MET_WARMUP, activeSeconds, kcalOf } from "./energy";
+import { activityDays } from "./week";
 import { adjustDays, checkStage, dayMark, isStopped, levelOfferAfter, shouldOfferDeload, weekMarks } from "./progress";
 import { itemLine } from "./text";
 
@@ -101,6 +102,15 @@ describe("ҳафта: 3 рӯз қувва + 20 дақ. кардио, 2 рӯз 45
   });
   it("навкор, 2 ҳафтаи аввал: танҳо 3 рӯз, 20–30 дақиқа, бе кардио", () => {
     expect(count(weekKinds([1, 3, 5], 1))).toEqual([3, 0, 4]);
+    // рӯзҳои иловагиро худи мизоҷ интихоб кардааст: дар онҳо 25 дақиқа роҳгардӣ
+    for (const n of [4, 5]) for (const days of sets(n)) {
+      const k = weekKinds(days, 1);
+      expect(count(k), days.join()).toEqual([3, n - 3, 7 - n]);
+      expect(Object.keys(k).map(Number).filter((d) => k[d] !== "rest")).toEqual(days);
+    }
+    expect([[1, 3, 5], [1, 2, 3, 5, 6]].map((d) => [activityDays(d, 1), activityDays(d, 2)])).toEqual([[3, 3], [3, 5]]);
+    const walk = workout({ stage: 1, training_days: [1, 2, 3, 5, 6] }, { date: DAYS[1] });
+    expect([walk.focus, walk.minutes]).toEqual(["cardio", 25]);
     for (const stageWeek of [1, 2]) for (const date of [DAYS[0], DAYS[2], DAYS[4]]) for (const location of ["home", "gym"] as const) for (const weight_kg of [70, 130]) {
       const w = workout({ stage: 1, location, weight_kg, no_jump: weight_kg > 100 }, { date, stageWeek });
       expect(w.minutes).toBeGreaterThanOrEqual(20);
