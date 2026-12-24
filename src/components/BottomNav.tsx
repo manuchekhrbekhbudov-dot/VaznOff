@@ -66,8 +66,8 @@ function useLens(items: NavItem[], pathname: string) {
   const [target, setTarget] = useState<string | null>(null);
   if (seen !== pathname) { setSeen(pathname); setTarget(null); }
   const index = items.findIndex((it) => (target ? it.href === target : isActive(pathname, it.href)));
-  const [spot, setSpot] = useState({ at: Math.max(index, 0), jump: 0 });
-  if (index >= 0 && index !== spot.at) setSpot({ at: index, jump: index - spot.at });
+  const [spot, setSpot] = useState<{ at: number; dir?: "left" | "right" }>({ at: Math.max(index, 0) });
+  if (index >= 0 && index !== spot.at) setSpot({ at: index, dir: index < spot.at ? "left" : "right" });
 
   // агар саҳифа кушода нашуд (хат нест ё ба ҷои пештара баргардонд), линза ба ҷояш бармегардад
   useEffect(() => {
@@ -85,28 +85,38 @@ export function BottomNav({ role }: { role: Role }) {
   const items = navItemsFor(role);
   useRoleSync(role, pathname);
   const { index, spot, go } = useLens(items, pathname);
-  const lens = { "--n": items.length, "--at": spot.at, "--far": Math.min(Math.abs(spot.jump), 3) } as CSSProperties;
+  const on = (i: number) => (i === index ? "tab is-on" : "tab");
+  const long = (it: NavItem) => t(it.key).length > 11 || undefined;
   return (
     <nav aria-label={t("common.mainNav")} className="tabbar md:hidden">
-      <div className="tabbar-glass" style={lens}>
-        <span className="tabbar-lens" data-off={index < 0 || undefined} aria-hidden="true">
-          {/* key: ҳар лағжиш ҳаракати қатраро аз нав сар мекунад */}
-          <span key={spot.at} className="tabbar-drop" data-dir={spot.jump < 0 ? "left" : spot.jump > 0 ? "right" : undefined} />
-        </span>
+      <div className="tabbar-glass" data-dir={spot.dir} data-off={index < 0 || undefined} style={{ "--n": items.length, "--at": spot.at } as CSSProperties}>
         <ul>
           {items.map((it, i) => {
             const Icon = ICONS[it.icon];
             return (
               <li key={it.href}>
-                <Link href={it.href} prefetch onNavigate={() => go(it.href)} aria-current={isActive(pathname, it.href) ? "page" : undefined}
-                  className={`tab ${i === index ? "is-on" : ""}`}>
-                  <span className="tab-icon"><Icon size={24} strokeWidth={i === index ? 2.1 : 1.8} /></span>
-                  <span className="tab-name" data-long={t(it.key).length > 11 || undefined}>{t(it.key)}</span>
+                <Link href={it.href} prefetch onNavigate={() => go(it.href)} aria-current={isActive(pathname, it.href) ? "page" : undefined} className={on(i)}>
+                  <span className="tab-icon"><Icon size={24} /></span>
+                  <span className="tab-name" data-long={long(it)}>{t(it.key)}</span>
                 </Link>
               </li>
             );
           })}
         </ul>
+        {/* Линзаи сабз ва болои он нусхаи сафеди нишонаҳо, ки бо шакли линза бурида мешавад:
+            матн маҳз дар канори линза ранг иваз мекунад. Нусха матн надорад (attr), то хонандаи экран такрор нашунавад */}
+        <span className="tabbar-drop" aria-hidden="true"><span key={spot.at} className="tabbar-glint" /></span>
+        <div className="tabbar-copy" aria-hidden="true">
+          {items.map((it, i) => {
+            const Icon = ICONS[it.icon];
+            return (
+              <span key={it.href} className={on(i)}>
+                <span className="tab-icon"><Icon size={24} strokeWidth={2.1} /></span>
+                <span className="tab-name" data-long={long(it)} data-name={t(it.key)} />
+              </span>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );
