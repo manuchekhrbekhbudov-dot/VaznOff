@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getClientProfile, type ClientProfile } from "@/lib/data/client";
 import { getWeekMenu } from "@/lib/data/foods";
-import { dailyTargets, paceChoices, plannedDeficit, weeklyLossKg } from "@/lib/energy";
+import { KCAL_FLOOR, dailyTargets, paceChoices, plannedDeficit, weeklyLossKg } from "@/lib/energy";
 import { dec } from "@/lib/format";
 import { todayISO } from "@/lib/health";
 import { LEVEL_LABEL, RISK_LABEL, WEEKDAYS, formatISODateTj } from "@/lib/labels";
@@ -65,7 +65,7 @@ function foodOptions(foods: FoodRow[], dayKcal: number): FoodOption[] {
 
 /** Суръати муқаррарӣ ва онҳое, ки тренер гузошта метавонад, бо норми воқеии ҳамин мизоҷ */
 function paces(p: ClientProfile): { value: string; choices: PaceChoice[] } {
-  const base = { weightKg: p.currentWeight, heightCm: Number(p.height_cm), age: p.age, trainingDays: p.training_days.length, goalKg: p.goalKg, bonus: p.pace.bonus };
+  const base = { sex: p.sex, weightKg: p.currentWeight, heightCm: Number(p.height_cm), age: p.age, trainingDays: p.training_days.length, goalKg: p.goalKg, bonus: p.pace.bonus };
   const at = (value: string, trainerPct: number | null): PaceChoice => {
     const t = dailyTargets({ ...base, trainerPct });
     return { value, weeklyKg: weeklyLossKg(t.deficit), kcal: t.kcal };
@@ -167,7 +167,7 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
 
       {!medical && (
         <Section id="g-h" title="Мақсад ва барнома">
-          <PlanForm clientId={id} pace={pace.value} choices={pace.choices} level={p.level} keeping={keeping} />
+          <PlanForm clientId={id} pace={pace.value} choices={pace.choices} level={p.level} floor={KCAL_FLOOR[p.sex]} keeping={keeping} />
         </Section>
       )}
 

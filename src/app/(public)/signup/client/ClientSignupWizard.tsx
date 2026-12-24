@@ -8,7 +8,7 @@ import { ConsentBox, PledgeBox } from "@/components/ConsentBox";
 import { StepScale } from "@/components/StepScale";
 import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
 import {
-  BodySection, HEALTH_QUESTIONS, HealthSection, PlaceSection, ScheduleSection,
+  BodySection, HealthSection, PlaceSection, ScheduleSection, healthQuestions,
   type BodyState, type City, type Errors, type Gym, type HealthState, type PlaceState, type ScheduleState,
 } from "@/components/client-form/sections";
 import { createClient } from "@/lib/supabase/client";
@@ -48,13 +48,13 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
   const [pending, startTransition] = useTransition();
 
   const [account, setAccount] = useState<AccountState>(emptyAccount);
-  const [body, setBody] = useState<BodyState>({ age: "", height_cm: "", start_weight: "", goal_weight: "" });
+  const [body, setBody] = useState<BodyState>({ sex: null, age: "", height_cm: "", start_weight: "", goal_weight: "" });
   const [place, setPlace] = useState<PlaceState>({
     city_id: null, train_location: null, gym_id: null, new_gym_name: "", gym_mode: "list", home_equipment: [],
   });
   const [schedule, setSchedule] = useState<ScheduleState>({ level: null, training_days: [], training_time: "18:00" });
   const [health, setHealth] = useState<HealthState>({
-    health_heart: null, health_bp: null, health_diabetes: null, health_kidney: null, health_surgery: null, health_joint: null,
+    health_heart: null, health_bp: null, health_diabetes: null, health_kidney: null, health_surgery: null, health_pregnant: null, health_joint: null,
     pain_areas: [], health_notes: "",
   });
   const [pledge, setPledge] = useState(false);
@@ -69,7 +69,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     /* eslint-disable react-hooks/set-state-in-effect -- sessionStorage танҳо дар браузер аст */
     if (d) {
       setAccount({ ...emptyAccount, ...d.account });
-      setBody(d.body); setPlace(d.place); setSchedule(d.schedule); setHealth((h) => ({ ...h, ...d.health }));
+      setBody((b) => ({ ...b, ...d.body })); setPlace(d.place); setSchedule(d.schedule); setHealth((h) => ({ ...h, ...d.health }));
       setRestored(Boolean(d.account.full_name || d.account.phone));
     }
     setStep(d ? stepFromUrl() : 0);
@@ -95,7 +95,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     new_gym_name: place.gym_id ? undefined : place.new_gym_name.trim() || undefined,
     home_equipment: place.home_equipment,
   });
-  const healthPayload = () => ({ ...health, ...Object.fromEntries(HEALTH_QUESTIONS.map((q) => [q.key, health[q.key] ?? undefined])) });
+  const healthPayload = () => ({ ...health, ...Object.fromEntries(healthQuestions(body.sex).map((q) => [q.key, health[q.key] ?? undefined])) });
 
   /** Санҷиши қадами ҷорӣ дар браузер */
   function validateStep(i: number): boolean {
@@ -111,7 +111,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     const errs: Errors = {};
     for (const [prefix, r] of checks) if (!r.success && r.error) Object.assign(errs, prefixErrors(prefix, fieldErrors(r.error)));
     if (i === 4) {
-      for (const { key } of HEALTH_QUESTIONS) if (health[key] == null) errs[`health.${key}`] = "Ҳа ё Не-ро интихоб кунед";
+      for (const { key } of healthQuestions(body.sex)) if (health[key] == null) errs[`health.${key}`] = "Ҳа ё Не-ро интихоб кунед";
     }
     if (i === 2 && !place.train_location) errs["place.train_location"] = "Ҷои тренировкаро интихоб кунед";
     if (i === 3 && !schedule.level) errs["schedule.level"] = "Сатҳро интихоб кунед";
@@ -212,7 +212,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
         {step === 1 && <BodySection value={body} onChange={setBody} errors={errors} trainingDays={schedule.training_days.length || null} />}
         {step === 2 && <PlaceSection value={place} onChange={setPlace} errors={errors} cities={cities} gyms={gyms} />}
         {step === 3 && <ScheduleSection value={schedule} onChange={setSchedule} errors={errors} />}
-        {step === 4 && <HealthSection value={health} onChange={setHealth} errors={errors} age={age} currentBmi={currentBmi} />}
+        {step === 4 && <HealthSection value={health} onChange={setHealth} errors={errors} sex={body.sex} age={age} currentBmi={currentBmi} />}
         {step === 5 && (
           <div className="space-y-5">
             <PledgeBox checked={pledge} onChange={(v) => { setPledge(v); clearError("pledge"); }} error={errors.pledge} />

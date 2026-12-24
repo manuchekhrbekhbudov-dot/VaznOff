@@ -17,7 +17,7 @@ const bySlug = (s: string) => lib.find((e) => e.slug === s)!;
 const MON = "2026-12-21";
 const DAYS = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"];
 const base: TrainingProfile = {
-  age: 32, level: "beginner", stage: 2, location: "home", home_equipment: ["dumbbell"],
+  sex: "male", age: 32, level: "beginner", stage: 2, location: "home", home_equipment: ["dumbbell"],
   pain_areas: [], light: false, no_jump: false, weight_kg: 95, training_days: [1, 3, 5],
 };
 const ctx = { date: MON, stageWeek: 1, weights: {}, deload: false, fatigueCut: false };
@@ -39,18 +39,32 @@ describe("вазни гантел", () => {
     expect(baseRange(70, "intermediate")).toEqual({ min: 5, max: 7 });
   });
   it("китф ва бозу нисф, пой +1–2", () => {
-    expect(exerciseRange(30, "intermediate", { size: "small", muscle_group: "arms" })).toEqual({ min: 7, max: 10 });
-    expect(exerciseRange(30, "intermediate", { size: "big", muscle_group: "legs" })).toEqual({ min: 15, max: 22 });
-    expect(exerciseRange(30, "intermediate", { size: "big", muscle_group: "chest" })).toEqual({ min: 14, max: 20 });
+    expect(exerciseRange(30, "intermediate", { size: "small", muscle_group: "arms" }, "male")).toEqual({ min: 7, max: 10 });
+    expect(exerciseRange(30, "intermediate", { size: "big", muscle_group: "legs" }, "male")).toEqual({ min: 15, max: 22 });
+    expect(exerciseRange(30, "intermediate", { size: "big", muscle_group: "chest" }, "male")).toEqual({ min: 14, max: 20 });
   });
   it("+2 / +1 / 56+ ҳамеша +1, «Душвор» кам", () => {
-    expect(nextWeight(10, "easy", 30, { size: "big", muscle_group: "legs" })).toBe(12);
-    expect(nextWeight(5, "easy", 30, { size: "small", muscle_group: "arms" })).toBe(6);
-    expect(nextWeight(10, "easy", 58, { size: "big", muscle_group: "legs" })).toBe(11);
-    expect(nextWeight(10, "ok", 30, { size: "big", muscle_group: "legs" })).toBe(10);
-    expect(nextWeight(10, "hard", 30, { size: "big", muscle_group: "legs" })).toBe(8);
-    expect(nextWeight(1, "hard", 30, { size: "small", muscle_group: "arms" })).toBe(1);
-    expect(nextWeight(10, "easy", 30, { size: "big", muscle_group: "chest" }, true)).toBe(8);
+    expect(nextWeight(10, "easy", 30, { size: "big", muscle_group: "legs" }, "male")).toBe(12);
+    expect(nextWeight(5, "easy", 30, { size: "small", muscle_group: "arms" }, "male")).toBe(6);
+    expect(nextWeight(10, "easy", 58, { size: "big", muscle_group: "legs" }, "male")).toBe(11);
+    expect(nextWeight(10, "ok", 30, { size: "big", muscle_group: "legs" }, "male")).toBe(10);
+    expect(nextWeight(10, "hard", 30, { size: "big", muscle_group: "legs" }, "male")).toBe(8);
+    expect(nextWeight(1, "hard", 30, { size: "small", muscle_group: "arms" }, "male")).toBe(1);
+    expect(nextWeight(10, "easy", 30, { size: "big", muscle_group: "chest" }, "male", true)).toBe(8);
+  });
+  it("зан: гантели аввал сабуктар, қадамҳо ҳамеша 1 кг", () => {
+    expect(exerciseRange(30, "beginner", { size: "big", muscle_group: "chest" }, "female")).toEqual({ min: 5, max: 6 });
+    expect(exerciseRange(30, "beginner", { size: "big", muscle_group: "legs" }, "female")).toEqual({ min: 7, max: 8 });
+    expect(nextWeight(6, "easy", 30, { size: "big", muscle_group: "legs" }, "female")).toBe(7);
+    expect(nextWeight(6, "hard", 30, { size: "big", muscle_group: "legs" }, "female")).toBe(5);
+    for (const age of [18, 30, 50, 80]) for (const level of ["beginner", "intermediate", "advanced"] as const)
+      for (const g of ["legs", "chest", "back", "shoulders", "arms"]) {
+        const ex = { size: "big" as const, muscle_group: g };
+        const w = exerciseRange(age, level, ex, "female"), m = exerciseRange(age, level, ex, "male");
+        expect(w.min).toBeGreaterThanOrEqual(1);
+        expect(w.max).toBeGreaterThan(w.min);
+        expect(w.min).toBeLessThanOrEqual(m.min);
+      }
   });
   it("огоҳиҳо", () => {
     expect(weightWarning(12, { min: 10, max: 12 })).toBeNull();
@@ -61,7 +75,7 @@ describe("вазни гантел", () => {
     expect(RIR_RULE).toMatch(/10–12 бор тоза/);
     expect(RIR_RULE).toMatch(/2–3 бор қувва мемонад/);
     let w = baseRange(30, "beginner").min;
-    for (const r of ["easy", "easy", "ok", "hard"] as const) w = nextWeight(w, r, 30, { size: "big", muscle_group: "chest" });
+    for (const r of ["easy", "easy", "ok", "hard"] as const) w = nextWeight(w, r, 30, { size: "big", muscle_group: "chest" }, "male");
     expect(w).toBe(12); // 10 → 12 → 14 → 14 → 12
   });
   it("бе вазн: такрор зиёд мешавад", () => {
@@ -268,7 +282,7 @@ describe("бехатарӣ: BMI аз 30 боло, дарди зону ё миё�
       const pain_areas = (["knee", "back", "shoulder"] as Pain[]).filter(() => rnd(4) === 0);
       const light = rnd(6) === 0, bmi = 20 + rnd(25);
       const p: TrainingProfile = {
-        age: 18 + rnd(62), level: LEVELS[rnd(3)], stage: 1 + rnd(4), location: rnd(2) ? "gym" : "home", home_equipment: EQUIP.filter(() => rnd(2) === 0),
+        sex: i % 2 ? "female" : "male", age: 18 + rnd(62), level: LEVELS[rnd(3)], stage: 1 + rnd(4), location: rnd(2) ? "gym" : "home", home_equipment: EQUIP.filter(() => rnd(2) === 0),
         pain_areas, light, no_jump: mustNotJump({ bmi, pain_areas, light }), weight_kg: 60 + rnd(120), training_days: [1, 2, 3, 4, 5, 6, 7].filter(() => rnd(3) > 0),
       };
       const plan = buildDayPlan(p, { ...ctx, date: DAYS[rnd(7)], stageWeek: 1 + rnd(6), fatigueCut: rnd(5) === 0 }, lib, subs);
@@ -362,5 +376,20 @@ describe("гузаронидашуда ва баргаштан (қисми 9)", 
     const marks = weekMarks({ today: "2026-12-23", days: [1, 3, 5], doneDates: [], startDate: "2026-12-01" });
     expect(marks.map((m) => m.mark)).toEqual(["missed", "rest", "today", "rest", "planned", "rest", "rest"]);
     expect(isoDow("2026-12-20")).toBe(7);
+  });
+});
+
+describe("нақшаи зан", () => {
+  it("дар рӯзҳои «тамоми бадан» машқи пой ва сурин бештар аст, вале дар ҳафта ҳамаи гурӯҳҳо ҳастанд", () => {
+    const week = (sex: "male" | "female") => DAYS.flatMap((date) => {
+      const d = dayPlan({ sex, training_days: [1, 3, 5] }, { date, stageWeek: 2 });
+      return d.kind === "workout" ? d.sections.filter((s) => s.key === "main").flatMap((s) => s.items) : [];
+    });
+    const legsOf = (l: { muscle_group: string }[]) => l.filter((x) => x.muscle_group === "legs").length;
+    const w = week("female"), m = week("male");
+    expect(w).toHaveLength(m.length);
+    expect(legsOf(w)).toBeGreaterThan(legsOf(m));
+    for (const g of ["legs", "chest", "back", "core"]) expect(w.some((x) => x.muscle_group === g), g).toBe(true);
+    expect(w.some((x) => x.muscle_group === "shoulders" || x.muscle_group === "arms")).toBe(true);
   });
 });

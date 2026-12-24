@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { dec } from "./format";
 import { normalizePhone } from "./phone";
-import { suggestedDayCount, type Level } from "./health";
+import { suggestedDayCount, type Level, type Sex } from "./health";
 import { HOME_EQUIPMENT } from "./labels";
 import { MIN_AGE, UNDER_AGE_TEXT, goalUnsafe, minGoalKg } from "./safety";
 
@@ -74,6 +74,7 @@ export function goalUnsafeText(heightCm: number): string {
 }
 
 export const bodySchema = z.object({
+  sex: z.enum(["male", "female"], { error: "Мард ё зан-ро интихоб кунед" }),
   // то 18 сол — нақша дода намешавад, «Аввал ба духтур» (қисми бехатарӣ)
   age: num("Синну сол", 1, 80, { int: true }).refine((n) => n >= MIN_AGE, UNDER_AGE_TEXT),
   // «1.75» (метр) → 175 см: бисёриҳо қадро бо метр менависанд
@@ -127,6 +128,8 @@ export const healthSchema = z.object({
   health_diabetes: yesNo,
   health_joint: yesNo,
   ...twoQuestionsSchema.shape,
+  /** танҳо аз зан пурсида мешавад (ниг. checkPregnant) */
+  health_pregnant: z.boolean({ error: "Ҳа ё Не-ро интихоб кунед" }).nullish(),
   pain_areas: z.array(z.enum(["knee", "back", "shoulder"])).default([]),
   health_notes: z.string().trim().max(1000, "Матн хеле дароз аст").optional(),
 }).superRefine((d, ctx) => {
@@ -135,6 +138,13 @@ export const healthSchema = z.object({
   }
 });
 
+/** Зан бояд ба саволи ҳомиладорӣ ҷавоб диҳад: бе он нақша дода намешавад (дар база ҳам санҷида мешавад) */
+export function checkPregnant(d: { body: { sex: Sex }; health: { health_pregnant?: boolean | null } }, ctx: z.RefinementCtx) {
+  if (d.body.sex === "female" && d.health.health_pregnant == null) {
+    ctx.addIssue({ code: "custom", path: ["health", "health_pregnant"], message: "Ҳа ё Не-ро интихоб кунед" });
+  }
+}
+
 export const clientSignupSchema = z.object({
   account: accountSchema,
   body: bodySchema,
@@ -142,7 +152,15 @@ export const clientSignupSchema = z.object({
   schedule: scheduleSchema,
   health: healthSchema,
   consent,
-});
+}).superRefine(checkPregnant);
+/** Профили мизоҷ: ҳамон майдонҳо ва рӯзи баркашӣ */
+export const clientProfileSchema = z.object({
+  body: bodySchema,
+  place: placeSchema,
+  schedule: scheduleSchema,
+  health: healthSchema,
+  weigh_day: z.number().int().min(1).max(7),
+}).superRefine(checkPregnant);
 export type ClientSignupInput = z.input<typeof clientSignupSchema>;
 
 export const trainerSignupSchema = z.object({
@@ -150,6 +168,7 @@ export const trainerSignupSchema = z.object({
   city_id: pick("Шаҳрро интихоб кунед"),
   gym_id: z.number().int().positive().nullable().optional(),
   new_gym_name: z.string().trim().max(80).optional(),
+  sex: z.enum(["male", "female"], { error: "Мард ё зан-ро интихоб кунед" }),
   experience_years: num("Таҷриба", 0, 60, { int: true }),
   bio: z.string().trim().max(1000, "Матн хеле дароз аст").optional(),
   consent,

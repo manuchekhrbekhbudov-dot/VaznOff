@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "../supabase/server";
-import { ageFromBirthYear, bmi, needsLightProgram, riskReasons, todayISO } from "../health";
+import { ageFromBirthYear, bmi, needsLightProgram, riskReasons, todayISO, type Sex } from "../health";
 import { dailyTargets, estimateGoal, weeklyLossKg } from "../energy";
 import { healthUnknown, medicalFlags, minGoalKg } from "../safety";
 import { paceOf } from "../pace";
@@ -36,7 +36,9 @@ export async function getClientProfile(userId: string) {
   const minGoal = minGoalKg(height);
   const goalKg = Math.max(Number(cp.goal_weight), minGoal);
   const trainerPct = cp.weekly_goal_pct == null ? null : Number(cp.weekly_goal_pct);
-  const base = { heightCm: height, age, trainingDays: cp.training_days.length, goalKg, trainerPct, maintenance: cp.mode === "maintenance" };
+  // то миграция ба база расад, сутун нест: ҳамаи мизоҷони пешина мард буданд
+  const sex: Sex = cp.sex ?? "male";
+  const base = { sex, heightCm: height, age, trainingDays: cp.training_days.length, goalKg, trainerPct, maintenance: cp.mode === "maintenance" };
 
   const pace = paceOf(weights, today);
   // баъди расидан ба мақсад камбуд нест, то вазн аз доира боло наравад
@@ -52,13 +54,13 @@ export async function getClientProfile(userId: string) {
   const health = { heart: cp.health_heart, bp: cp.health_bp, diabetes: cp.health_diabetes, joint: cp.health_joint };
   return {
     ...cp,
-    age, startKg, startDate, currentWeight, currentBmi, weights, goalKg,
+    sex, age, startKg, startDate, currentWeight, currentBmi, weights, goalKg,
     /** вазн дар ҳамин ҳафта навишта шудааст */
     weighedThisWeek: logged.some((w) => w.date >= monday),
     goalRaised: goalKg > Number(cp.goal_weight),
     pace, keep, targets, weekTargets,
     weeklyKg: targets.maintenance ? 0 : weeklyLossKg(targets.deficit),
-    eta: keep.since ? null : estimateGoal({ startKg: currentWeight, goalKg, heightCm: height, age, trainingDays: cp.training_days.length, trainerPct }),
+    eta: keep.since ? null : estimateGoal({ sex, startKg: currentWeight, goalKg, heightCm: height, age, trainingDays: cp.training_days.length, trainerPct }),
     medical: medicalFlags(cp),
     askHealth: healthUnknown(cp),
     risks: riskReasons({ age, bmi: currentBmi, ...health }),

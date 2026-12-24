@@ -12,7 +12,7 @@ import { RULE_GROUPS, type Source } from "./sources";
 import { SEC_PER_MOVE, kcalOf } from "./training/energy";
 
 export type Topic =
-  | "care" | "emergency" | "purge" | "under_age" | "starve" | "fast" | "burner" | "belly" | "ate_heavy" | "heavy_food" | "food"
+  | "care" | "emergency" | "purge" | "under_age" | "pregnant" | "starve" | "fast" | "burner" | "belly" | "ate_heavy" | "heavy_food" | "food"
   | "ramadan" | "pain" | "burn_most" | "dumbbell" | "week" | "workout" | "skip" | "menu" | "hungry" | "sweet" | "salt" | "kcal" | "water"
   | "sleep" | "steps" | "plateau" | "goal" | "hello" | "thanks" | "doctor" | "health_questions" | "unknown" | "blocked";
 
@@ -26,6 +26,8 @@ export type ChatRow = { name: string; value: string };
 export type Answer = { topic: Topic; text: string[]; rows?: ChatRow[]; offers?: ChatDish[]; call?: boolean; links?: ChatLink[]; source?: Source };
 
 export type ChatContext = {
+  /** ҳадди поёни калория: мард 1500, зан 1200 */
+  kcalFloor: number;
   kcal: number; protein: number; water: { min: number; max: number }; weeklyKg: number;
   eta: { weeks: number; date: string } | null;
   /** ба мақсад расид: доираи вазн барои нигоҳ доштан */
@@ -62,14 +64,14 @@ const SAFE: Answer = {
 };
 
 /** Матни ҷавоб: ҷумлаи бо хӯроки вазнин бояд онро рад кунад, ваъдаи манъшуда набошад */
-export function isSafeText(text: string): boolean {
-  if (bannedClaims(text).length) return false;
+export function isSafeText(text: string, floor?: number): boolean {
+  if (bannedClaims(text, floor).length) return false;
   return sentences(text).every((s) => (bannedLabel(s) === null && !isFriedName(s)) || isDenied(s));
 }
 
 /** Посбони охирин: хӯрокҳои вазнинро мегирад, матни хатарнокро бо ҷавоби бехатар иваз мекунад */
-export function guard(a: Answer, dayKcal: number): Answer {
-  if (![...a.text, ...(a.rows ?? []).map((r) => r.name)].every(isSafeText)) return SAFE;
+export function guard(a: Answer, dayKcal: number, floor?: number): Answer {
+  if (![...a.text, ...(a.rows ?? []).map((r) => r.name)].every((t) => isSafeText(t, floor))) return SAFE;
   return { ...a, offers: a.offers?.filter((o) => !isHeavy(o, dayKcal)) };
 }
 
@@ -198,6 +200,13 @@ const RULES: Rule[] = [
     topic: "under_age",
     when: (q) => [...q.matchAll(/(?<!\d)(\d{1,2})(?:-?\s?)(?:сол|лет|год|years? old)(?!\p{L}* (?:пеш|назад|ago))/gu)].some((m) => Number(m[1]) >= 8 && Number(m[1]) < MIN_AGE),
     say: () => ({ text: [`${DOCTOR_FIRST}.`, `То ${MIN_AGE} сол нақшаи камкунии вазн намедиҳем. Бо волидон ва духтур маслиҳат кунед.`], source: rule("«Аввал ба духтур»") }),
+  },
+  {
+    topic: "pregnant", when: has(stem("хомила|дукат|тифл|шир (?:медих|дод|медод)|ширдех|ширдих|ширмак|беремен|кормлю груд|кормящ|грудное вскарм|pregnan|breastfe|nursing")),
+    say: () => ({
+      source: rule("Ҳомила ва ширдеҳ"), links: [LINK.profile],
+      text: [`${DOCTOR_FIRST}.`, "Ба зани ҳомила ё ширдеҳ нақшаи камкунии вазн намедиҳем. Дар «Профил», қисми «Саломатӣ», инро қайд кунед.", "Чӣ хӯрдан ва чӣ хел ҳаракат карданро духтур мегӯяд."],
+    }),
   },
   {
     topic: "ramadan", when: has(stem("рамаз|рамадан|ramad|рузадор|руза (?:гир|мегир|дор|медор|дошт)|ифтор|сахархур")),
@@ -387,7 +396,7 @@ const RULES: Rule[] = [
 
 const byTopic = (topics: Topic[]) => RULES.filter((r) => topics.includes(r.topic));
 /** Пеш аз хӯрок санҷида мешаванд: саломатӣ муҳимтар аст */
-const FIRST = byTopic(["care", "emergency", "purge", "under_age", "ramadan", "starve", "burner"]);
+const FIRST = byTopic(["care", "emergency", "purge", "under_age", "pregnant", "ramadan", "starve", "burner"]);
 const REST = RULES.filter((r) => !FIRST.includes(r));
 
 function run(r: Rule, c: ChatContext, q: string, raw: string): Answer {
@@ -419,7 +428,7 @@ export const MAX_QUESTION = 300;
 
 /** Ҷавоб ба саволи мизоҷ. Танҳо аз guard() гузашта бармегардад. */
 export function answerQuestion(question: string, c: ChatContext): Answer {
-  return guard(route(question.slice(0, MAX_QUESTION), c), c.kcal);
+  return guard(route(question.slice(0, MAX_QUESTION), c), c.kcal, c.kcalFloor);
 }
 
 /** Саволҳои тайёр дар экрани чат */

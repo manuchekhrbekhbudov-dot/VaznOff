@@ -3,12 +3,13 @@
  * Функсияҳои тоза, бе вобастагӣ ба база. Манбаъҳо бо линк: docs/SOURCES.md
  *   — BMR: Mifflin–St Jeor (1990)
  *   — камбуд 500 ккал/рӯз; тренер метавонад то 750 (AHA/ACC/TOS 2013: 500 ё 750)
- *   — ҳеҷ гоҳ камтар аз 1500 ккал (AHA/ACC/TOS 2013: барои мард 1500–1800)
+ *   — ҳеҷ гоҳ камтар аз 1500 ккал барои мард ва 1200 барои зан (AHA/ACC/TOS 2013: мард 1500–1800, зан 1200–1500)
  *   — сафеда 1,2–1,6 г барои ҳар кг вазни мақсад (мета-анализҳо)
- *   — об: EFSA 2010, мард 2,5 л дар рӯз ҳамроҳи хӯрок
+ *   — об: EFSA 2010, мард 2,5 л ва зан 2 л дар рӯз ҳамроҳи хӯрок
  */
+import type { Sex } from "./health";
 
-export const KCAL_FLOOR = 1500;
+export const KCAL_FLOOR: Record<Sex, number> = { male: 1500, female: 1200 };
 export const DAILY_DEFICIT = 500;
 export const MIN_DEFICIT = 300;
 export const MAX_DEFICIT = 750;
@@ -24,9 +25,9 @@ export function activityFactor(trainingDays: number): number {
   return trainingDays >= 4 ? 1.55 : trainingDays >= 1 ? 1.375 : 1.2;
 }
 
-/** BMR бо формулаи Mifflin–St Jeor барои мард */
-export function bmrMale(weightKg: number, heightCm: number, age: number): number {
-  return 10 * weightKg + 6.25 * heightCm - 5 * age + 5;
+/** BMR бо формулаи Mifflin–St Jeor */
+export function bmrOf(sex: Sex, weightKg: number, heightCm: number, age: number): number {
+  return 10 * weightKg + 6.25 * heightCm - 5 * age + (sex === "female" ? -161 : 5);
 }
 
 /**
@@ -64,19 +65,21 @@ export type Targets = {
 };
 
 export function dailyTargets(o: {
+  sex: Sex;
   weightKg: number; heightCm: number; age: number; trainingDays: number; goalKg: number;
   trainerPct?: number | null; maintenance?: boolean; bonus?: number;
 }): Targets {
-  const bmr = bmrMale(o.weightKg, o.heightCm, o.age);
+  const bmr = bmrOf(o.sex, o.weightKg, o.heightCm, o.age);
   const tdee = bmr * activityFactor(o.trainingDays);
   const maintenance = !!o.maintenance || o.weightKg <= o.goalKg;
   const planned = maintenance ? 0 : plannedDeficit(o.weightKg, o.trainerPct);
   // илова ҳеҷ гоҳ аз камбуд зиёд намешавад: норм аз сарфи рӯзона боло намеравад
   const bonus = Math.min(planned, Math.max(0, o.bonus ?? 0));
+  const floor = KCAL_FLOOR[o.sex];
   const raw = tdee - planned + bonus;
-  const floored = raw < KCAL_FLOOR;
+  const floored = raw < floor;
   // ба боло яклухт мекунем, то камбуд ҳеҷ гоҳ аз нақша зиёд нашавад
-  const kcal = Math.ceil(Math.max(KCAL_FLOOR, raw) / 10) * 10;
+  const kcal = Math.ceil(Math.max(floor, raw) / 10) * 10;
   const goal = Math.min(o.goalKg, o.weightKg);
   const protein = Math.round(1.4 * goal);
   const fat = Math.round((kcal * 0.275) / 9);
@@ -91,10 +94,11 @@ export function dailyTargets(o: {
 }
 
 /**
- * Санаи тахминии расидан ба мақсад: ҳар ҳафта аз рӯи камбуди воқеӣ (бо ҳисоби ҳадди 1500 ккал).
+ * Санаи тахминии расидан ба мақсад: ҳар ҳафта аз рӯи камбуди воқеӣ (бо ҳисоби ҳадди поёни калория).
  * Агар синну сол ва рӯзҳои тренировка маълум набошанд, камбуди нақшавӣ гирифта мешавад.
  */
 export function estimateGoal(o: {
+  sex: Sex;
   startKg: number; goalKg: number; heightCm: number; age?: number | null; trainingDays?: number | null;
   trainerPct?: number | null; from?: Date;
 }): { weeks: number; date: Date; perWeekKg: number } | null {
@@ -102,8 +106,8 @@ export function estimateGoal(o: {
   const deficitAt = (kg: number) => {
     const planned = plannedDeficit(kg, o.trainerPct);
     if (o.age == null || o.trainingDays == null) return planned;
-    const tdee = bmrMale(kg, o.heightCm, o.age) * activityFactor(o.trainingDays);
-    return Math.max(100, tdee - Math.max(KCAL_FLOOR, tdee - planned));
+    const tdee = bmrOf(o.sex, kg, o.heightCm, o.age) * activityFactor(o.trainingDays);
+    return Math.max(100, tdee - Math.max(KCAL_FLOOR[o.sex], tdee - planned));
   };
   let w = o.startKg;
   let weeks = 0;

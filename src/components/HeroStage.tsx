@@ -10,7 +10,7 @@ const STAY_MS = 6800;
 
 /**
  * Саҳнаи саҳифаи аввал: одамча рӯи «Хати тарозу» машқ мекунад, рақами вазн як бор оҳиста аз паси ӯ аз аввал то мақсад мегузарад.
- * Машқҳо бо навбат иваз мешаванд, тугма онҳоро нигоҳ медорад. Бо «ҳаракати кам» ҳама чиз ором аст.
+ * Машқҳо бо навбат иваз мешаванд (як бор мард, як бор зан), тугма онҳоро нигоҳ медорад. Бо «ҳаракати кам» ҳама чиз ором аст.
  */
 export function HeroStage({ first, still, start, goal, note }: { first: string; still: string; start: number; goal: number; note: string }) {
   const fig = useRef<HTMLDivElement>(null);
@@ -53,7 +53,7 @@ export function HeroStage({ first, still, start, goal, note }: { first: string; 
         {paused ? <IconPlay size={16} fill="currentColor" /> : <IconPause size={16} strokeWidth={3} />}
         <span>{name}</span><span className="sr-only">{paused ? "Давом" : "Ист"}</span>
       </button>
-      <div ref={fig} role="img" aria-label="Одамча машқ мекунад" className="land-figure">
+      <div ref={fig} role="img" aria-label="Одамча машқ мекунад" className={`land-figure ${move.i % 2 ? "fig-woman" : ""}`}>
         <div key={move.i} className="motion-reduce:hidden" dangerouslySetInnerHTML={{ __html: move.svg }} />
         <div className="hidden motion-reduce:block" dangerouslySetInnerHTML={{ __html: still }} />
       </div>

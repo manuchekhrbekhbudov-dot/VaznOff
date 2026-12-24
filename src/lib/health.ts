@@ -3,6 +3,7 @@
  * Функсияҳои тоза — ҳам дар браузер ва ҳам дар сервер истифода мешаванд.
  */
 
+export type Sex = "male" | "female";
 export type Level = "beginner" | "intermediate" | "advanced";
 
 export const TIMEZONE = "Asia/Dushanbe";

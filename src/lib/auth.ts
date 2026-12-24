@@ -51,6 +51,18 @@ export async function getCurrentUserOrNull(): Promise<CurrentUser | null> {
   }
 }
 
+/** Мизоҷи зан — расми машқ бо фигураи зан нишон дода мешавад. Хато ё сутуни нав ҳоло нест → мард, мисли пештара. */
+export async function isWoman(user: CurrentUser | null): Promise<boolean> {
+  if (user?.role !== "client") return false;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.from("client_profiles").select("sex").eq("user_id", user.id).abortSignal(AbortSignal.timeout(DB_WAIT_MS)).maybeSingle();
+    return data?.sex === "female";
+  } catch {
+    return false;
+  }
+}
+
 /** Корбари воридшуда бо яке аз нақшҳо; дар акси ҳол — ба саҳифаи мувофиқ. */
 export async function requireUser(roles?: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();

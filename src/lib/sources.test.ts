@@ -9,7 +9,7 @@ const all = RULE_GROUPS.flatMap((g) => g.rules);
 
 describe("ҳар рақам манбаъ дорад", () => {
   it("ҳар қоида: линки https ба манбаи илмӣ ё расмӣ", () => {
-    const OK = /^https:\/\/([a-z.-]+\.)?(nih\.gov|who\.int|cdc\.gov|usda\.gov|fao\.org|acsm\.org|heart\.org|pacompendium\.com|doi\.org|wiley\.com|jamanetwork\.com|gov\.uk|smartraveller\.gov\.au)\//;
+    const OK = /^https:\/\/([a-z.-]+\.)?(nih\.gov|who\.int|cdc\.gov|usda\.gov|fao\.org|acsm\.org|heart\.org|pacompendium\.com|doi\.org|nice\.org\.uk|wiley\.com|jamanetwork\.com|gov\.uk|smartraveller\.gov\.au)\//;
     for (const r of all) {
       expect(r.sources.length, r.what).toBeGreaterThan(0);
       for (const s of r.sources) expect(s.url, `${r.what}: ${s.name}`).toMatch(OK);
@@ -20,7 +20,7 @@ describe("ҳар рақам манбаъ дорад", () => {
   });
   it("қоидаҳои супориш ҳаст", () => {
     const text = all.map((r) => `${r.what}: ${r.value}`).join("\n");
-    for (const x of ["1500 ккал", "500 ккал", "1,2–1,6 г", "аз 400 г", "то 5 г", "10%", "18,5", "103"]) expect(text, x).toContain(x);
+    for (const x of ["мард 1500, зан 1200 ккал", "500 ккал", "1,2–1,6 г", "аз 400 г", "то 5 г", "10%", "18,5", "103"]) expect(text, x).toContain(x);
   });
   it("docs/SOURCES.md бо сайт як аст (npm run docs:sources)", () => {
     for (const r of all) {

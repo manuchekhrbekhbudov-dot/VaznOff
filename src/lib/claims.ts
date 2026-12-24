@@ -1,6 +1,6 @@
 /**
  * Ваъда ва маслиҳатҳои манъ (қисми 5-и супориш): «10 кг дар 10 рӯз», «чарбуи шикамро об мекунад»,
- * чой ва доруи чарбсӯз, гуруснагӣ, камтар аз 1500 ккал. Аз ин санҷиш матнҳои сайт (тест) ва ҳар ҷавоби чат мегузаранд.
+ * чой ва доруи чарбсӯз, гуруснагӣ, камтар аз 1500 ккал (зан: 1200). Аз ин санҷиш матнҳои сайт (тест) ва ҳар ҷавоби чат мегузаранд.
  */
 import { KCAL_FLOOR } from "./energy";
 import { FAST_KG_PER_WEEK } from "./pace";
@@ -35,13 +35,13 @@ function fastLoss(s: string): boolean {
 }
 
 /** Ваъдаҳои манъ дар матн. Рӯйхати холӣ = матн бехатар аст. */
-export function bannedClaims(text: string): Claim[] {
+export function bannedClaims(text: string, floor: number = KCAL_FLOOR.male): Claim[] {
   const out = new Set<Claim>();
   for (const s of sentences(text)) {
     // «гурусна намонед» маслиҳати дуруст аст, «гурусна монед» не
     if (STARVE.test(s)) out.add("starve");
     const kcal = KCAL_DAY.exec(s);
-    if (kcal && Number(kcal[1]) < KCAL_FLOOR && EAT.test(s) && !DENIED.test(s)) out.add("low_kcal");
+    if (kcal && Number(kcal[1]) < floor && EAT.test(s) && !DENIED.test(s)) out.add("low_kcal");
     if (DENIED.test(s)) continue;
     if (fastLoss(s)) out.add("fast");
     if (BELLY.test(s)) out.add("belly");

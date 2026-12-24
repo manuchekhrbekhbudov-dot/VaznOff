@@ -5,7 +5,7 @@
  * Аввал бехатарӣ (дард, BMI аз 30 боло: бе ҷаҳиш, берпи ва ресмон), баъд сарфи калория (MET), баъд навбат.
  * Функсияи тоза: ба база ё вақт вобаста нест, ҳамаи маълумот ворид карда мешавад.
  */
-import type { Level } from "../health";
+import type { Level, Sex } from "../health";
 import { deloadWeight, exerciseRange, type Range } from "./dumbbell";
 import { MET_STRETCH, MET_WARMUP, activeSeconds, kcalOf } from "./energy";
 import { CARDIO_DAY_MINUTES, weekKinds, type DayKind } from "./week";
@@ -42,6 +42,7 @@ export type LibExercise = {
 export type LibSubstitute = { exercise_id: number; substitute_id: number; pain: Pain | null };
 
 export type TrainingProfile = {
+  sex: Sex;
   age: number;
   level: Level;
   stage: number; // 1–4
@@ -265,16 +266,19 @@ const SLOTS: Record<"upper" | "lower", Slot[]> = {
  * Тамоми бадан: аввал мушакҳои калон (пой, сина, пушт), онҳо бештар энергия сарф мекунанд.
  * Ҷойи навбатӣ китф ё даст аст (аз рӯи тартиби рӯз), то дар ҳафта ҳамаи гурӯҳҳо машқ карда шаванд.
  */
-function fullSlots(ordinal: number): Slot[] {
+function fullSlots(ordinal: number, sex: Sex): Slot[] {
   const a = ordinal % 2 === 0 ? "shoulders" : "arms";
   const b = ordinal % 2 === 0 ? "arms" : "shoulders";
+  const lower: Match = legs("hinge", "lunge");
+  // Зан: рӯз дар миён ҷойи панҷум низ ба пой ва сурин меравад, китф ва даст рӯзи дигар мемонад
+  const [fifth, sixth] = sex === "female" && ordinal % 2 === 0 ? [[lower], [group(a), lower]] : [[group(a), lower], [lower]];
   return [
     { core: true, match: [legs("squat")] },
     { core: true, match: [group("chest", "push")] },
     { core: true, match: [group("back", "pull"), group("back")] },
     { match: [coreEx] },
-    { match: [group(a), legs("hinge", "lunge")] },
-    { match: [legs("hinge", "lunge")] },
+    { match: fifth },
+    { match: sixth },
     { match: [group(b), coreEx] },
     { match: [coreEx] },
   ];
@@ -420,7 +424,7 @@ function toItem(pick: Chosen, p: TrainingProfile, ctx: PlanContext, sets: number
   const e = pick.ex;
   const stored = ctx.weights[e.id];
   const dumbbell = e.uses_weight && e.equipment === "dumbbell";
-  const range = dumbbell ? exerciseRange(p.age, p.level, e) : null;
+  const range = dumbbell ? exerciseRange(p.age, p.level, e, p.sex) : null;
   let weight: number | null = null;
   if (e.uses_weight && stage > 1) {
     weight = stored?.weight_kg ?? (range ? range.min : null);
@@ -511,7 +515,7 @@ export function buildDayPlan(p: TrainingProfile, ctx: PlanContext, lib: LibExerc
   }
 
   // машқҳои ёрирасон ҳар ҳафта ва ҳар рӯз каме иваз мешаванд
-  const slots = focus === "upper" || focus === "lower" ? SLOTS[focus] : fullSlots(ordinal);
+  const slots = focus === "upper" || focus === "lower" ? SLOTS[focus] : fullSlots(ordinal, p.sex);
   const picks = pickForSlots(slots, count, p, stage, week + ordinal, lib, subs);
   const items = picks.map((pk, i) => {
     const e = pk.ex;

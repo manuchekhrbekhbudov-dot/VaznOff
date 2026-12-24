@@ -19,7 +19,7 @@ await p.evaluate(() => {
   o.style.cssText = "position:fixed;inset:0;background:#f4f7f3;overflow:hidden;z-index:9999";
   o.innerHTML = `<div id="l" style="position:absolute;left:64px;top:52px;transform-origin:0 0;transform:scale(1.75)"></div>
     <div class="land-title" style="position:absolute;left:64px;top:172px;width:660px;font-size:74px;line-height:1.08;max-width:none">${title}</div>
-    <div style="position:absolute;left:64px;top:440px;font-size:31px;color:#3f4f45">Барои мардони Тоҷикистон, дар зал ё хона</div>
+    <div style="position:absolute;left:64px;top:440px;font-size:31px;line-height:1.35;color:#3f4f45">Барои мардон ва занони Тоҷикистон,<br>дар зал ё хона</div>
     <div style="position:absolute;left:64px;right:64px;top:572px;height:6px;border-radius:3px;background:linear-gradient(90deg,#16A34A 55%,#b9c6bb 55%)"></div>
     <div id="m" style="position:absolute;right:-90px;top:4px"></div>`;
   document.body.append(o);

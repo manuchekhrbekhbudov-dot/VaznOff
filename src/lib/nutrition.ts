@@ -3,6 +3,7 @@
  * Ба меню танҳо хӯрокҳои санҷидашуда (`on_menu` ва `verified`) медароянд ва ҳар порция аз
  * isHeavy() мегузарад. Рақамҳо аз базаи хӯрокҳо гирифта мешаванд, дар ин ҷо ягон рақами хӯрок нест.
  */
+import type { Sex } from "./health";
 import { KCAL_FLOOR, MEAL_KEYS, type MealKey, type Targets } from "./energy";
 import { heavyReasons, type HeavyReason } from "./heavy";
 import { addDays, isoDow } from "./training/plan";
@@ -253,6 +254,30 @@ function dayCost(set: DaySet, basis: Targets): number {
     + (b && s && b.source === s.source ? 4 : 0);
 }
 
+/** Рӯзе, ки ба ҳадди сафеда ё сабзавот намерасад (танҳо дар нормаи хеле паст, 1200–1350 ккал) */
+function short(set: DaySet, basis: Targets): boolean {
+  const all = Object.values(set);
+  return all.reduce((t, c) => t + c.protein, 0) < basis.proteinMin - 0.5 || all.reduce((t, c) => t + c.produce, 0) < PRODUCE_MIN_G;
+}
+
+/** Агар иваз кардани як хӯрок кофӣ набошад, ду хӯрок якҷоя иваз мешавад, то рӯз ба ҳад расад */
+function repairDay(set: DaySet, options: Record<Meal, Cand[]>, basis: Targets): DaySet {
+  let best = set;
+  // то се давр: ҳар давр ҷуфти беҳтаринро мегирад, ҳатто агар ҳоло то ҳад нарасад
+  for (let round = 0; round < 3 && short(best, basis); round++) {
+    const from = best;
+    let cost = Infinity;
+    MEALS.forEach((a, n) => MEALS.slice(n + 1).forEach((b) => {
+      options[a].forEach((x, i) => options[b].forEach((y, j) => {
+        const next = { ...from, [a]: x, [b]: y };
+        const c = dayCost(next, basis) + (i + j) * 0.1 + (short(next, basis) ? 50 : 0);
+        if (c < cost) { best = next; cost = c; }
+      }));
+    }));
+  }
+  return best;
+}
+
 /**
  * Менюи ҳафта (душанбе–якшанбе). Барои ҳар рӯз чор хӯрок ҳамон тавр интихоб мешавад, ки якҷоя
  * сафеда, намак ва сабзавот дар доираи меъёр бошанд. Дар менюи худкор як хӯрок ҳафтае як бор
@@ -273,7 +298,7 @@ export function buildWeekMenu(o: {
     weekOrder(menuPool(o.foods, meal), meal, monday, o.seed)
       .map((f) => candidate(f, basis.meals[meal], meal, index, basis.kcal, fit)).filter((c): c is Cand => !!c),
   ])) as Record<Meal, Cand[]>;
-  const used = new Set<number>();
+  const used = new Set<number>(), again = new Set<number>();
   const days: DayMenu[] = [];
 
   for (let d = 0; d < 7; d++) {
@@ -282,7 +307,7 @@ export function buildWeekMenu(o: {
       const free = orders[meal].filter((c) => !used.has(c.food.id));
       return [meal, free.length ? free : orders[meal]];
     })) as Record<Meal, Cand[]>;
-    const set: DaySet = {};
+    let set: DaySet = {};
     for (const meal of MEALS) if (options[meal][0]) set[meal] = options[meal][0];
     // навбат ба навбат ҳар вақти хӯрокро беҳтар мекунем; ҷои хӯрок дар навбат ҳам каме вазн дорад
     for (let round = 0; round < 4; round++) {
@@ -295,7 +320,12 @@ export function buildWeekMenu(o: {
       }
       if (!changed) break;
     }
-    for (const c of Object.values(set)) used.add(c.food.id);
+    if (short(set, basis)) {
+      set = repairDay(set, options, basis);
+      // охири ҳафта хӯрокҳои серсафеда тамом шуда метавонанд: он гоҳ як хӯрок бори дуюм меояд (WEEKLY_LIMIT)
+      if (short(set, basis)) set = repairDay(set, Object.fromEntries(MEALS.map((m) => [m, orders[m].filter((c) => !again.has(c.food.id))])) as Record<Meal, Cand[]>, basis);
+    }
+    for (const c of Object.values(set)) (used.has(c.food.id) ? again : used).add(c.food.id);
 
     const meals = MEALS.map((meal) => buildMeal(meal, set[meal]?.food ?? null, date, o.targets, index, o.picks ?? [], fit));
     const total = (key: "kcal" | "protein" | "salt" | "produce") => meals.reduce((t, m) => t + m[key], 0);
@@ -394,16 +424,18 @@ export type Advice = { tone: "info" | "warn" | "success"; title: string; text: s
 /**
  * Маслиҳат баъди хӯрдан. Танбеҳ нест: на гуруснагӣ, на машқи «ҷазо», хӯроки навбатӣ муқаррарӣ.
  */
-export function eatingAdvice(o: { eaten: number; target: number; dinnerLogged: boolean; hour: number }): Advice[] {
+export function eatingAdvice(o: { eaten: number; target: number; dinnerLogged: boolean; hour: number; sex: Sex }): Advice[] {
   const over = o.eaten - o.target;
   if (over > 50) {
     return [{ tone: "info", title: `Имрӯз ${Math.round(over)} ккал аз норм зиёд шуд`,
       text: "Як рӯз ҳеҷ чизро вайрон намекунад. Хӯроки навбатиро муқаррарӣ хӯред: гурусна намонед, машқи иловагӣ ҳам лозим нест." }];
   }
   const dayDone = o.dinnerLogged || o.hour >= 21;
-  if (dayDone && o.eaten > 0 && o.eaten < KCAL_FLOOR) {
+  if (dayDone && o.eaten > 0 && o.eaten < KCAL_FLOOR[o.sex]) {
     return [{ tone: "warn", title: "Имрӯз кам хӯрдед",
-      text: `Навиштед: ${Math.round(o.eaten)} ккал. Барои мард аз ${KCAL_FLOOR} ккал кам хӯрдан хуб нест: мушак кам мешавад ва гуруснагӣ зиёд. Газаки аз менюро хӯред ё чизеро, ки фаромӯш кардед, нависед.` }];
+      text: o.sex === "female"
+        ? `Навиштед: ${Math.round(o.eaten)} ккал. Барои зан аз ${KCAL_FLOOR.female} ккал кам хӯрдан хуб нест: мушак кам мешавад ва гуруснагӣ зиёд. Газаки аз менюро хӯред ё чизеро, ки фаромӯш кардед, нависед.`
+        : `Навиштед: ${Math.round(o.eaten)} ккал. Барои мард аз ${KCAL_FLOOR.male} ккал кам хӯрдан хуб нест: мушак кам мешавад ва гуруснагӣ зиёд. Газаки аз менюро хӯред ё чизеро, ки фаромӯш кардед, нависед.` }];
   }
   if (o.dinnerLogged && o.eaten > 0 && Math.abs(over) <= 100) {
     return [{ tone: "success", title: "Имрӯз дар доираи норм хӯрдед", text: "Ҳамин тавр идома диҳед." }];

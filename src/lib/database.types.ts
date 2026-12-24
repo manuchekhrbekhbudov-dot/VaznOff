@@ -93,14 +93,14 @@ isOneToOne: false
                   ]
                 },"client_profiles": {
                   Row: {
-                    "birth_year": number,"city_id": number,"created_at": string,"deload_offered_on": string | null,"deload_until": string | null,"goal_weight": number,"gym_id": number | null,"health_bp": boolean,"health_diabetes": boolean,"health_heart": boolean,"health_joint": boolean,"health_kidney": boolean | null,"health_notes": string | null,"health_surgery": boolean | null,"height_cm": number,"home_equipment": (Database["public"]['Enums']["equipment"])[],"leaderboard_public": boolean,"level": Database["public"]['Enums']["fitness_level"],"level_offer": Database["public"]['Enums']["fitness_level"] | null,"mode": Database["public"]['Enums']["goal_mode"],"notify_prefs": NonNullable<Json>,"pain_areas": (Database["public"]['Enums']["pain_area"])[],"remind_breakfast": string,"remind_dinner": string,"remind_lunch": string,"stage": number,"stage_started_on": string,"start_weight": number,"train_location": Database["public"]['Enums']["train_location"],"training_days": (number)[],"training_time": string,"updated_at": string,"user_id": string,"weekly_goal_pct": number | null,"weigh_day": number,"weight_test_started_on": string | null,"needs_doctor": boolean | null
+                    "birth_year": number,"city_id": number,"created_at": string,"deload_offered_on": string | null,"deload_until": string | null,"goal_weight": number,"gym_id": number | null,"health_bp": boolean,"health_diabetes": boolean,"health_heart": boolean,"health_joint": boolean,"health_kidney": boolean | null,"health_notes": string | null,"health_pregnant": boolean | null,"health_surgery": boolean | null,"height_cm": number,"home_equipment": (Database["public"]['Enums']["equipment"])[],"leaderboard_public": boolean,"level": Database["public"]['Enums']["fitness_level"],"level_offer": Database["public"]['Enums']["fitness_level"] | null,"mode": Database["public"]['Enums']["goal_mode"],"notify_prefs": NonNullable<Json>,"pain_areas": (Database["public"]['Enums']["pain_area"])[],"remind_breakfast": string,"remind_dinner": string,"remind_lunch": string,"sex": Database["public"]['Enums']["sex"],"stage": number,"stage_started_on": string,"start_weight": number,"train_location": Database["public"]['Enums']["train_location"],"training_days": (number)[],"training_time": string,"updated_at": string,"user_id": string,"weekly_goal_pct": number | null,"weigh_day": number,"weight_test_started_on": string | null,"needs_doctor": boolean | null
                   }
                   ComputedFields: "needs_doctor"
                   Insert: {
-                    "birth_year": number,"city_id": number,"created_at"?: string,"deload_offered_on"?: string | null,"deload_until"?: string | null,"goal_weight": number,"gym_id"?: number | null,"health_bp"?: boolean,"health_diabetes"?: boolean,"health_heart"?: boolean,"health_joint"?: boolean,"health_kidney"?: boolean | null,"health_notes"?: string | null,"health_surgery"?: boolean | null,"height_cm": number,"home_equipment"?: (Database["public"]['Enums']["equipment"])[],"leaderboard_public"?: boolean,"level": Database["public"]['Enums']["fitness_level"],"level_offer"?: Database["public"]['Enums']["fitness_level"] | null,"mode"?: Database["public"]['Enums']["goal_mode"],"notify_prefs"?: NonNullable<Json>,"pain_areas"?: (Database["public"]['Enums']["pain_area"])[],"remind_breakfast"?: string,"remind_dinner"?: string,"remind_lunch"?: string,"stage"?: number,"stage_started_on"?: string,"start_weight": number,"train_location": Database["public"]['Enums']["train_location"],"training_days": (number)[],"training_time": string,"updated_at"?: string,"user_id": string,"weekly_goal_pct"?: number | null,"weigh_day"?: number,"weight_test_started_on"?: string | null
+                    "birth_year": number,"city_id": number,"created_at"?: string,"deload_offered_on"?: string | null,"deload_until"?: string | null,"goal_weight": number,"gym_id"?: number | null,"health_bp"?: boolean,"health_diabetes"?: boolean,"health_heart"?: boolean,"health_joint"?: boolean,"health_kidney"?: boolean | null,"health_notes"?: string | null,"health_pregnant"?: boolean | null,"health_surgery"?: boolean | null,"height_cm": number,"home_equipment"?: (Database["public"]['Enums']["equipment"])[],"leaderboard_public"?: boolean,"level": Database["public"]['Enums']["fitness_level"],"level_offer"?: Database["public"]['Enums']["fitness_level"] | null,"mode"?: Database["public"]['Enums']["goal_mode"],"notify_prefs"?: NonNullable<Json>,"pain_areas"?: (Database["public"]['Enums']["pain_area"])[],"remind_breakfast"?: string,"remind_dinner"?: string,"remind_lunch"?: string,"sex"?: Database["public"]['Enums']["sex"],"stage"?: number,"stage_started_on"?: string,"start_weight": number,"train_location": Database["public"]['Enums']["train_location"],"training_days": (number)[],"training_time": string,"updated_at"?: string,"user_id": string,"weekly_goal_pct"?: number | null,"weigh_day"?: number,"weight_test_started_on"?: string | null
                   }
                   Update: {
-                    "birth_year"?: number,"city_id"?: number,"created_at"?: string,"deload_offered_on"?: string | null,"deload_until"?: string | null,"goal_weight"?: number,"gym_id"?: number | null,"health_bp"?: boolean,"health_diabetes"?: boolean,"health_heart"?: boolean,"health_joint"?: boolean,"health_kidney"?: boolean | null,"health_notes"?: string | null,"health_surgery"?: boolean | null,"height_cm"?: number,"home_equipment"?: (Database["public"]['Enums']["equipment"])[],"leaderboard_public"?: boolean,"level"?: Database["public"]['Enums']["fitness_level"],"level_offer"?: Database["public"]['Enums']["fitness_level"] | null,"mode"?: Database["public"]['Enums']["goal_mode"],"notify_prefs"?: NonNullable<Json>,"pain_areas"?: (Database["public"]['Enums']["pain_area"])[],"remind_breakfast"?: string,"remind_dinner"?: string,"remind_lunch"?: string,"stage"?: number,"stage_started_on"?: string,"start_weight"?: number,"train_location"?: Database["public"]['Enums']["train_location"],"training_days"?: (number)[],"training_time"?: string,"updated_at"?: string,"user_id"?: string,"weekly_goal_pct"?: number | null,"weigh_day"?: number,"weight_test_started_on"?: string | null
+                    "birth_year"?: number,"city_id"?: number,"created_at"?: string,"deload_offered_on"?: string | null,"deload_until"?: string | null,"goal_weight"?: number,"gym_id"?: number | null,"health_bp"?: boolean,"health_diabetes"?: boolean,"health_heart"?: boolean,"health_joint"?: boolean,"health_kidney"?: boolean | null,"health_notes"?: string | null,"health_pregnant"?: boolean | null,"health_surgery"?: boolean | null,"height_cm"?: number,"home_equipment"?: (Database["public"]['Enums']["equipment"])[],"leaderboard_public"?: boolean,"level"?: Database["public"]['Enums']["fitness_level"],"level_offer"?: Database["public"]['Enums']["fitness_level"] | null,"mode"?: Database["public"]['Enums']["goal_mode"],"notify_prefs"?: NonNullable<Json>,"pain_areas"?: (Database["public"]['Enums']["pain_area"])[],"remind_breakfast"?: string,"remind_dinner"?: string,"remind_lunch"?: string,"sex"?: Database["public"]['Enums']["sex"],"stage"?: number,"stage_started_on"?: string,"start_weight"?: number,"train_location"?: Database["public"]['Enums']["train_location"],"training_days"?: (number)[],"training_time"?: string,"updated_at"?: string,"user_id"?: string,"weekly_goal_pct"?: number | null,"weigh_day"?: number,"weight_test_started_on"?: string | null
                   }
                   Relationships: [
                     {
@@ -585,14 +585,14 @@ isOneToOne: false
                   ]
                 },"trainer_groups": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"description": string | null,"id": number,"join_code": string,"name": string,"trainer_id": string
+                    "archived_at": string | null,"created_at": string,"description": string | null,"id": number,"join_code": string,"name": string,"trainer_id": string,"women_only": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: number,"join_code"?: string,"name": string,"trainer_id": string
+                    "archived_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: number,"join_code"?: string,"name": string,"trainer_id": string,"women_only"?: boolean
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: number,"join_code"?: string,"name"?: string,"trainer_id"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: number,"join_code"?: string,"name"?: string,"trainer_id"?: string,"women_only"?: boolean
                   }
                   Relationships: [
                     {
@@ -605,14 +605,14 @@ isOneToOne: false
                   ]
                 },"trainer_profiles": {
                   Row: {
-                    "approved": boolean,"approved_at": string | null,"bio": string | null,"city_id": number | null,"created_at": string,"experience_years": number,"gym_id": number | null,"invite_code": string,"updated_at": string,"user_id": string
+                    "approved": boolean,"approved_at": string | null,"bio": string | null,"city_id": number | null,"created_at": string,"experience_years": number,"gym_id": number | null,"invite_code": string,"sex": Database["public"]['Enums']["sex"] | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved"?: boolean,"approved_at"?: string | null,"bio"?: string | null,"city_id"?: number | null,"created_at"?: string,"experience_years"?: number,"gym_id"?: number | null,"invite_code"?: string,"updated_at"?: string,"user_id": string
+                    "approved"?: boolean,"approved_at"?: string | null,"bio"?: string | null,"city_id"?: number | null,"created_at"?: string,"experience_years"?: number,"gym_id"?: number | null,"invite_code"?: string,"sex"?: Database["public"]['Enums']["sex"] | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "approved"?: boolean,"approved_at"?: string | null,"bio"?: string | null,"city_id"?: number | null,"created_at"?: string,"experience_years"?: number,"gym_id"?: number | null,"invite_code"?: string,"updated_at"?: string,"user_id"?: string
+                    "approved"?: boolean,"approved_at"?: string | null,"bio"?: string | null,"city_id"?: number | null,"created_at"?: string,"experience_years"?: number,"gym_id"?: number | null,"invite_code"?: string,"sex"?: Database["public"]['Enums']["sex"] | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -759,7 +759,7 @@ isOneToOne: false
                            },
 "list_trainers":
 { Args: { "p_city"?: number }; Returns: {
-              "bio": string,"city": string,"experience_years": number,"full_name": string,"gym": string,"id": string
+              "bio": string,"city": string,"experience_years": number,"full_name": string,"gym": string,"id": string,"sex": Database["public"]['Enums']["sex"]
             }[]
                            },
 "mark_missed_workouts":
@@ -793,7 +793,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "active"|"blocked","equipment": "gym"|"dumbbell"|"band"|"pullup_bar"|"none"|"rope"|"kettlebell"|"bike","exercise_category": "strength"|"core"|"cardio"|"hiit","exercise_rating": "easy"|"ok"|"hard","exercise_size": "big"|"small","fatigue_level": "low"|"medium"|"high","fitness_level": "beginner"|"intermediate"|"advanced","food_category": "grain"|"bread"|"meat"|"fish"|"egg"|"dairy"|"legume"|"vegetable"|"fruit"|"nuts"|"fat"|"sweet"|"drink"|"dish"|"other","goal_mode": "loss"|"maintenance","link_status": "pending"|"active"|"ended"|"rejected","meal_type": "breakfast"|"lunch"|"dinner"|"snack","movement_pattern": "squat"|"hinge"|"lunge"|"push"|"pull"|"other","muscle_group": "legs"|"chest"|"back"|"shoulders"|"arms"|"core"|"full_body","pain_area": "knee"|"back"|"shoulder","train_location": "gym"|"home","user_role": "client"|"trainer"|"admin","weight_source": "auto"|"client"|"trainer","workout_status": "planned"|"done"|"missed"
+            "account_status": "active"|"blocked","equipment": "gym"|"dumbbell"|"band"|"pullup_bar"|"none"|"rope"|"kettlebell"|"bike","exercise_category": "strength"|"core"|"cardio"|"hiit","exercise_rating": "easy"|"ok"|"hard","exercise_size": "big"|"small","fatigue_level": "low"|"medium"|"high","fitness_level": "beginner"|"intermediate"|"advanced","food_category": "grain"|"bread"|"meat"|"fish"|"egg"|"dairy"|"legume"|"vegetable"|"fruit"|"nuts"|"fat"|"sweet"|"drink"|"dish"|"other","goal_mode": "loss"|"maintenance","link_status": "pending"|"active"|"ended"|"rejected","meal_type": "breakfast"|"lunch"|"dinner"|"snack","movement_pattern": "squat"|"hinge"|"lunge"|"push"|"pull"|"other","muscle_group": "legs"|"chest"|"back"|"shoulders"|"arms"|"core"|"full_body","pain_area": "knee"|"back"|"shoulder","sex": "male"|"female","train_location": "gym"|"home","user_role": "client"|"trainer"|"admin","weight_source": "auto"|"client"|"trainer","workout_status": "planned"|"done"|"missed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -913,7 +913,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "blocked"],"equipment": ["gym", "dumbbell", "band", "pullup_bar", "none", "rope", "kettlebell", "bike"],"exercise_category": ["strength", "core", "cardio", "hiit"],"exercise_rating": ["easy", "ok", "hard"],"exercise_size": ["big", "small"],"fatigue_level": ["low", "medium", "high"],"fitness_level": ["beginner", "intermediate", "advanced"],"food_category": ["grain", "bread", "meat", "fish", "egg", "dairy", "legume", "vegetable", "fruit", "nuts", "fat", "sweet", "drink", "dish", "other"],"goal_mode": ["loss", "maintenance"],"link_status": ["pending", "active", "ended", "rejected"],"meal_type": ["breakfast", "lunch", "dinner", "snack"],"movement_pattern": ["squat", "hinge", "lunge", "push", "pull", "other"],"muscle_group": ["legs", "chest", "back", "shoulders", "arms", "core", "full_body"],"pain_area": ["knee", "back", "shoulder"],"train_location": ["gym", "home"],"user_role": ["client", "trainer", "admin"],"weight_source": ["auto", "client", "trainer"],"workout_status": ["planned", "done", "missed"]
+            "account_status": ["active", "blocked"],"equipment": ["gym", "dumbbell", "band", "pullup_bar", "none", "rope", "kettlebell", "bike"],"exercise_category": ["strength", "core", "cardio", "hiit"],"exercise_rating": ["easy", "ok", "hard"],"exercise_size": ["big", "small"],"fatigue_level": ["low", "medium", "high"],"fitness_level": ["beginner", "intermediate", "advanced"],"food_category": ["grain", "bread", "meat", "fish", "egg", "dairy", "legume", "vegetable", "fruit", "nuts", "fat", "sweet", "drink", "dish", "other"],"goal_mode": ["loss", "maintenance"],"link_status": ["pending", "active", "ended", "rejected"],"meal_type": ["breakfast", "lunch", "dinner", "snack"],"movement_pattern": ["squat", "hinge", "lunge", "push", "pull", "other"],"muscle_group": ["legs", "chest", "back", "shoulders", "arms", "core", "full_body"],"pain_area": ["knee", "back", "shoulder"],"sex": ["male", "female"],"train_location": ["gym", "home"],"user_role": ["client", "trainer", "admin"],"weight_source": ["auto", "client", "trainer"],"workout_status": ["planned", "done", "missed"]
           }
         }
 } as const

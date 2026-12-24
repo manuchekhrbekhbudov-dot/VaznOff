@@ -106,9 +106,10 @@ export async function signupClient(input: ClientSignupInput, meta?: SignupMeta):
       health_notes: health.health_notes || null,
     };
     let { error: cpErr } = await admin.from("client_profiles")
-      .insert({ ...profile, health_kidney: health.health_kidney, health_surgery: health.health_surgery });
-    // то миграция ба база расад, ин ду сутун нест: сабт мекунем, ва «Имрӯз» саволро дубора медиҳад
-    if (cpErr?.code === UNKNOWN_COLUMN) ({ error: cpErr } = await admin.from("client_profiles").insert(profile));
+      .insert({ ...profile, health_kidney: health.health_kidney, health_surgery: health.health_surgery, sex: body.sex, health_pregnant: body.sex === "female" ? health.health_pregnant : null });
+    // то миграция ба база расад, сутуни ҷинс нест: мард чун пештара сабт мешавад, зан не (калорияи мард ба ӯ зиёд аст)
+    if (cpErr?.code === UNKNOWN_COLUMN && body.sex === "male") ({ error: cpErr } = await admin.from("client_profiles")
+      .insert({ ...profile, health_kidney: health.health_kidney, health_surgery: health.health_surgery }));
     if (cpErr) throw cpErr;
   } catch {
     await admin.auth.admin.deleteUser(uid);
@@ -143,10 +144,13 @@ export async function signupTrainer(input: TrainerSignupInput, meta?: SignupMeta
   const uid = created.user.id;
   try {
     const gymId = await resolveGym(admin, d.city_id, d.gym_id, d.new_gym_name, uid);
-    const { error: tpErr } = await admin.from("trainer_profiles").update({
+    const row = {
       city_id: d.city_id, gym_id: gymId, experience_years: d.experience_years, bio: d.bio || null,
       approved: true, approved_at: new Date().toISOString(),
-    }).eq("user_id", uid);
+    };
+    let { error: tpErr } = await admin.from("trainer_profiles").update({ ...row, sex: d.sex }).eq("user_id", uid);
+    // то миграция ба база расад, сутуни ҷинс нест: тренер онро баъд дар «Профил» менависад
+    if (tpErr?.code === UNKNOWN_COLUMN) ({ error: tpErr } = await admin.from("trainer_profiles").update(row).eq("user_id", uid));
     if (tpErr) throw tpErr;
   } catch {
     await admin.auth.admin.deleteUser(uid);

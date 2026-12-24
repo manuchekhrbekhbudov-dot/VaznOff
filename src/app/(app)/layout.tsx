@@ -7,7 +7,7 @@ import { I18nProvider } from "@/i18n/client";
 import { getLocale, getMessages, getT } from "@/i18n/server";
 import { mergeMessages } from "@/i18n/merge";
 import { TG_MESSAGES } from "@/i18n/load";
-import { getCurrentUserOrNull } from "@/lib/auth";
+import { getCurrentUserOrNull, isWoman } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 /** Саҳифаҳои корбари воридшуда: забон аз cookie, корбар аз сессия (динамикӣ) */
@@ -28,14 +28,14 @@ async function libraryNames(): Promise<[string, string | null][]> {
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const [locale, messages, user] = await Promise.all([getLocale(), getMessages(), getCurrentUserOrNull()]);
-  const names = locale !== "tg" && user ? await libraryNames() : [];
+  const [names, woman] = await Promise.all([locale !== "tg" && user ? libraryNames() : [], isWoman(user)]);
   const nav = user?.status === "active";
   return (
     <I18nProvider locale={locale} messages={mergeMessages(TG_MESSAGES, messages)}>
       <DomTranslator names={names} />
       <SkipLink />
       <AppHeader />
-      <main id="main" className={`mx-auto w-full max-w-xl flex-1 px-4 pt-6 ${nav ? "pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10" : "pb-10"}`}>
+      <main id="main" className={`mx-auto w-full max-w-xl flex-1 px-4 pt-6 ${woman ? "fig-woman" : ""} ${nav ? "pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10" : "pb-10"}`}>
         {children}
       </main>
       {nav && <BottomNav role={user.role} />}

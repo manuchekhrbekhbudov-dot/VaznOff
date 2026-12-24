@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { currentYear, todayISO } from "@/lib/health";
 import { normalizePhone } from "@/lib/phone";
 import {
-  bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema, twoQuestionsSchema,
+  clientProfileSchema, fieldErrors, twoQuestionsSchema,
 } from "@/lib/validation";
 import type { ActionResult } from "./account";
 
@@ -39,14 +39,6 @@ export async function updatePersonal(input: z.input<typeof personalSchema>): Pro
   revalidatePath("/", "layout");
   return { ok: true, message: "Нигоҳ дошта шуд" };
 }
-
-const clientProfileSchema = z.object({
-  body: bodySchema,
-  place: placeSchema,
-  schedule: scheduleSchema,
-  health: healthSchema,
-  weigh_day: z.number().int().min(1).max(7),
-});
 
 const START_STAGE = { beginner: 1, intermediate: 2, advanced: 3 } as const;
 
@@ -100,14 +92,16 @@ export async function updateClientProfile(input: z.input<typeof clientProfileSch
     health_heart: health.health_heart,
     health_bp: health.health_bp,
     health_diabetes: health.health_diabetes,
+    health_kidney: health.health_kidney,
+    health_surgery: health.health_surgery,
     health_joint: health.health_joint,
     pain_areas: health.health_joint ? health.pain_areas : [],
     health_notes: health.health_notes || null,
   };
   let { error } = await supabase.from("client_profiles")
-    .update({ ...changes, health_kidney: health.health_kidney, health_surgery: health.health_surgery }).eq("user_id", user.id);
-  // то миграция ба база расад, ин ду сутун нест
-  if (error?.code === UNKNOWN_COLUMN) ({ error } = await supabase.from("client_profiles").update(changes).eq("user_id", user.id));
+    .update({ ...changes, sex: body.sex, health_pregnant: body.sex === "female" ? health.health_pregnant : null }).eq("user_id", user.id);
+  // то миграция ба база расад, сутуни ҷинс нест
+  if (error?.code === UNKNOWN_COLUMN && body.sex === "male") ({ error } = await supabase.from("client_profiles").update(changes).eq("user_id", user.id));
   if (error) return { ok: false, error: error.message.includes("18") ? error.message : GENERIC_ERROR };
   revalidatePath("/", "layout");
   return { ok: true, message: "Профил нав шуд" };
@@ -129,6 +123,7 @@ const trainerProfileSchema = z.object({
   city_id: z.number().int().positive({ error: "Шаҳрро интихоб кунед" }),
   gym_id: z.number().int().positive().nullable().optional(),
   new_gym_name: z.string().trim().max(80).optional(),
+  sex: z.enum(["male", "female"], { error: "Мард ё зан-ро интихоб кунед" }),
   experience_years: z.number({ error: "Таҷрибаро бо рақам нависед" }).int().min(0, "Аз 0 то 60").max(60, "Аз 0 то 60"),
   bio: z.string().trim().max(1000, "Матн хеле дароз аст").optional(),
 });
@@ -152,7 +147,7 @@ export async function updateTrainerProfile(input: z.input<typeof trainerProfileS
   }
   const supabase = await createClient();
   const { error } = await supabase.from("trainer_profiles").update({
-    city_id: d.city_id, gym_id: gymId, experience_years: d.experience_years, bio: d.bio || null,
+    city_id: d.city_id, gym_id: gymId, experience_years: d.experience_years, bio: d.bio || null, sex: d.sex,
   }).eq("user_id", user.id);
   if (error) return { ok: false, error: GENERIC_ERROR };
   revalidatePath("/profile");

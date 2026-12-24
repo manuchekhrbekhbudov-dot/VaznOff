@@ -77,6 +77,7 @@ async function main() {
     await p.locator("#password2").fill(pw);
     await p.getByRole("button", { name: "Давом" }).click();
 
+    await p.getByRole("radio", { name: "Мард", exact: true }).click();
     await p.locator("#age").fill("38");
     await p.locator("#height").fill("176");
     await p.locator("#weight").fill("112,5");
@@ -188,6 +189,7 @@ async function main() {
     await p.locator("#phone").fill(tPhone9);
     await p.locator("#password").fill(pw);
     await p.locator("#password2").fill(pw);
+    await p.getByRole("radio", { name: "Мард", exact: true }).click();
     await p.locator("#city").selectOption({ label: "Хуҷанд" });
     await p.locator("#exp").fill("6");
     await p.getByRole("checkbox").first().check();

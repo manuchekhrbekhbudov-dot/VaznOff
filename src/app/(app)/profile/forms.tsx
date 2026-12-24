@@ -2,13 +2,13 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import type { ZodError } from "zod";
-import { Alert, Button, Field, Input, PhoneInput, Select, Textarea } from "@/components/ui";
+import { Alert, Button, Choice, Field, Input, PhoneInput, Select, Textarea } from "@/components/ui";
 import {
-  BodySection, HEALTH_QUESTIONS, HealthSection, PlaceSection, ScheduleSection,
+  BodySection, HealthSection, PlaceSection, ScheduleSection, healthQuestions,
   type BodyState, type City, type Errors, type Gym, type HealthState, type PlaceState, type ScheduleState,
 } from "@/components/client-form/sections";
 import { bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema } from "@/lib/validation";
-import { bmi } from "@/lib/health";
+import { bmi, type Sex } from "@/lib/health";
 import { LEVEL_LABEL, LOCATION_LABEL, WEEKDAYS } from "@/lib/labels";
 import { medicalFlags, MEDICAL_LABEL } from "@/lib/safety";
 import { dec } from "@/lib/format";
@@ -93,7 +93,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
     new_gym_name: place.gym_id ? undefined : place.new_gym_name.trim() || undefined,
     home_equipment: place.home_equipment,
   };
-  const healthPayload = { ...health, ...Object.fromEntries(HEALTH_QUESTIONS.map((q) => [q.key, health[q.key] ?? undefined])) };
+  const healthPayload = { ...health, ...Object.fromEntries(healthQuestions(body.sex).map((q) => [q.key, health[q.key] ?? undefined])) };
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -102,6 +102,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
       ["schedule", scheduleSchema.safeParse(schedule)], ["health", healthSchema.safeParse(healthPayload)],
     ];
     const errs: Errors = {};
+    if (body.sex === "female" && health.health_pregnant == null) errs["health.health_pregnant"] = "Ҳа ё Не-ро интихоб кунед";
     for (const [p, r] of checks) if (!r.success && r.error) Object.assign(errs, prefixed(p, fieldErrors(r.error)));
     if (Object.keys(errs).length) {
       a.setErrors(errs);
@@ -116,7 +117,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
   const h = Number(body.height_cm.replace(",", ".")), w = Number(body.start_weight.replace(",", "."));
   const currentBmi = h && w ? bmi(w, h) : null;
 
-  const flags = medicalFlags(health);
+  const flags = medicalFlags({ ...health, health_pregnant: body.sex === "female" && health.health_pregnant });
   const parts: { id: Part; icon: ReactNode; title: string; sub: ReactNode; form: ReactNode }[] = [
     {
       id: "body", icon: <IconScale />, title: "Бадан ва мақсад",
@@ -146,7 +147,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
     {
       id: "health", icon: <IconHeart />, title: "Саломатӣ",
       sub: flags.length ? <>{flags.map((f, i) => <span key={f}>{i > 0 && ", "}<span>{MEDICAL_LABEL[f]}</span></span>)}</> : "Ҷавобҳои шумо",
-      form: <HealthSection value={health} onChange={setHealth} errors={a.errors} age={age} currentBmi={currentBmi} />,
+      form: <HealthSection value={health} onChange={setHealth} errors={a.errors} sex={body.sex} age={age} currentBmi={currentBmi} />,
     },
   ];
 
@@ -167,7 +168,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
 
 /* ---------- Профили тренер ---------- */
 export function TrainerProfileForm({ initial, cities, gyms }: {
-  initial: { city_id: number | null; gym_id: number | null; experience_years: number; bio: string };
+  initial: { city_id: number | null; gym_id: number | null; experience_years: number; bio: string; sex: Sex | null };
   cities: City[]; gyms: Gym[];
 }) {
   const [cityId, setCityId] = useState(initial.city_id);
@@ -175,6 +176,7 @@ export function TrainerProfileForm({ initial, cities, gyms }: {
   const [newGym, setNewGym] = useState("");
   const [exp, setExp] = useState(String(initial.experience_years));
   const [bio, setBio] = useState(initial.bio);
+  const [sex, setSex] = useState(initial.sex);
   const a = useAction();
   const cityGyms = gyms.filter((g) => g.city_id === cityId);
   return (
@@ -182,9 +184,13 @@ export function TrainerProfileForm({ initial, cities, gyms }: {
       e.preventDefault();
       a.run(() => updateTrainerProfile({
         city_id: cityId ?? 0, gym_id: gymId, new_gym_name: gymId ? undefined : newGym || undefined,
-        experience_years: exp.trim() === "" ? NaN : Number(exp), bio,
+        experience_years: exp.trim() === "" ? NaN : Number(exp), bio, sex: sex as Sex,
       }));
     }}>
+      <Field label="Шумо кистед?" error={sex ? undefined : a.errors.sex} hint="Баъзе занон танҳо бо тренери зан машқ мекунанд">
+        <Choice<Sex> name="Ҷинс" value={sex} onChange={setSex}
+          options={[{ value: "male", label: "Мард" }, { value: "female", label: "Зан" }]} />
+      </Field>
       <Field label="Шаҳр" htmlFor="tp-city" error={a.errors.city_id}>
         <Select id="tp-city" value={cityId ?? ""} invalid={!!a.errors.city_id}
           onChange={(e) => { setCityId(e.target.value ? Number(e.target.value) : null); setGymId(null); }}>

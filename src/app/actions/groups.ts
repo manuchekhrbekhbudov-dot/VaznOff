@@ -12,7 +12,11 @@ const GENERIC_ERROR = "Хатогӣ рух дод. Каме баъд боз кӯ
 const groupSchema = z.object({
   name: z.string().trim().min(2, "Номи гурӯҳ ақаллан 2 ҳарф").max(60, "Номи гурӯҳ хеле дароз аст (то 60 ҳарф)"),
   description: z.string().trim().max(300, "Тавсиф хеле дароз аст (то 300 ҳарф)").optional(),
+  women_only: z.boolean().default(false),
 });
+
+/** Сутуни women_only танҳо вақте фиристода мешавад, ки лозим аст: то миграция ба база расад, гурӯҳи оддӣ мисли пештара кор мекунад */
+const womenOnly = (on: boolean) => (on ? { women_only: true } : {});
 
 const idSchema = z.number().int().positive();
 const codeSchema = z.string().trim().regex(/^[0-9a-fA-F]{6}$/, "Рамз 6 аломат дорад, масалан 3FA9C1. Онро аз тренер пурсед.");
@@ -24,7 +28,7 @@ export async function createGroup(input: z.input<typeof groupSchema>): Promise<A
   if (!parsed.success) return { ok: false, error: "Хатоҳоро ислоҳ кунед", fields: fieldErrors(parsed.error) };
   const supabase = await createClient();
   const { data, error } = await supabase.from("trainer_groups")
-    .insert({ trainer_id: user.id, name: parsed.data.name, description: parsed.data.description || null })
+    .insert({ trainer_id: user.id, name: parsed.data.name, description: parsed.data.description || null, ...womenOnly(parsed.data.women_only) })
     .select("id").single();
   if (error || !data) {
     if (error?.message.includes("Ҳадди аксар")) return { ok: false, error: "Ҳадди аксар 20 гурӯҳи фаъол. Гурӯҳи кӯҳнаро бойгонӣ кунед." };
@@ -42,8 +46,9 @@ export async function updateGroup(id: number, input: z.input<typeof groupSchema>
   if (!parsed.success) return { ok: false, error: "Хатоҳоро ислоҳ кунед", fields: fieldErrors(parsed.error) };
   const supabase = await createClient();
   const { data, error } = await supabase.from("trainer_groups")
-    .update({ name: parsed.data.name, description: parsed.data.description || null })
+    .update({ name: parsed.data.name, description: parsed.data.description || null, women_only: parsed.data.women_only })
     .eq("id", id).select("id");
+  if (error?.message.includes("мард ҳаст")) return { ok: false, error: "Дар ин гурӯҳ мард ҳаст. Барои занон гурӯҳи нав кушоед." };
   if (error || !data?.length) return { ok: false, error: GENERIC_ERROR };
   revalidatePath(`/trainer/groups/${id}`);
   revalidatePath("/trainer");
@@ -89,7 +94,7 @@ export async function joinGroup(code: string, showInRating: boolean): Promise<Ac
   const { error } = await supabase.rpc("join_group", { p_code: parsed.data, p_show_in_rating: showInRating });
   if (error) {
     // паёмҳои база аллакай бо забони тоҷикӣ ва барои корбар фаҳмоанд
-    const known = ["ёфт нашуд", "аллакай", "тренери дигар"].some((k) => error.message.includes(k));
+    const known = ["ёфт нашуд", "аллакай", "тренери дигар", "барои занон"].some((k) => error.message.includes(k));
     return { ok: false, error: known ? error.message : GENERIC_ERROR, fields: known ? { code: error.message } : undefined };
   }
   revalidatePath("/group");

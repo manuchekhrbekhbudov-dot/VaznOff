@@ -8,7 +8,7 @@ import {
 
 const foods = foodsJson as unknown as FoodRow[];
 const index = indexFoods(foods);
-const base = { weightKg: 105, heightCm: 178, age: 35, trainingDays: 3, goalKg: 85 };
+const base = { sex: "male" as const, weightKg: 105, heightCm: 178, age: 35, trainingDays: 3, goalKg: 85 };
 const targets = dailyTargets(base);
 const build = (o: Partial<Parameters<typeof buildWeekMenu>[0]> = {}) => buildWeekMenu({ foods, date: "2026-12-23", targets, seed: "client-a", ...o });
 
@@ -59,14 +59,18 @@ describe("менюи ҳафта", () => {
   // вазнҳои гуногун: хурд, миёна, хеле калон
   const PEOPLE = [
     base,
-    { weightKg: 95, heightCm: 176, age: 30, trainingDays: 3, goalKg: 80 },
-    { weightKg: 125, heightCm: 178, age: 45, trainingDays: 3, goalKg: 95 },
-    { weightKg: 75, heightCm: 175, age: 22, trainingDays: 4, goalKg: 68 },
-    { weightKg: 70, heightCm: 165, age: 60, trainingDays: 3, goalKg: 62 },
-    { weightKg: 160, heightCm: 185, age: 28, trainingDays: 5, goalKg: 110 },
-    { weightKg: 200, heightCm: 190, age: 25, trainingDays: 5, goalKg: 120 },
+    { sex: "male" as const, weightKg: 95, heightCm: 176, age: 30, trainingDays: 3, goalKg: 80 },
+    { sex: "male" as const, weightKg: 125, heightCm: 178, age: 45, trainingDays: 3, goalKg: 95 },
+    { sex: "male" as const, weightKg: 75, heightCm: 175, age: 22, trainingDays: 4, goalKg: 68 },
+    { sex: "male" as const, weightKg: 70, heightCm: 165, age: 60, trainingDays: 3, goalKg: 62 },
+    { sex: "male" as const, weightKg: 160, heightCm: 185, age: 28, trainingDays: 5, goalKg: 110 },
+    { sex: "male" as const, weightKg: 200, heightCm: 190, age: 25, trainingDays: 5, goalKg: 120 },
+    { sex: "female" as const, weightKg: 80, heightCm: 165, age: 30, trainingDays: 3, goalKg: 65 },
+    { sex: "female" as const, weightKg: 100, heightCm: 160, age: 45, trainingDays: 3, goalKg: 70 },
+    { sex: "female" as const, weightKg: 62, heightCm: 158, age: 25, trainingDays: 4, goalKg: 54 },
+    { sex: "female" as const, weightKg: 55, heightCm: 150, age: 65, trainingDays: 3, goalKg: 48 },
   ];
-  it.each(PEOPLE)("$weightKg кг, $age сола: калория ±3%, намак то 5 г, сабзавоту мева аз 400 г, сафеда аз 1,2 г/кг", (p) => {
+  it.each(PEOPLE)("$sex, $weightKg кг, $age сола: калория ±3%, намак то 5 г, сабзавоту мева аз 400 г, сафеда аз 1,2 г/кг", (p) => {
     const t = dailyTargets(p);
     for (const seed of ["a", "b", "c", "d"]) for (const d of build({ targets: t, seed })) {
       expect(Math.abs(d.kcal - t.kcal) / t.kcal, d.date).toBeLessThan(0.03);
@@ -76,7 +80,7 @@ describe("менюи ҳафта", () => {
     }
   });
   // Порсия бояд ба меъда ғунҷад: дар рӯз то 1,45 г барои ҳар ккал (шӯрбо обаш низ ҳисоб)
-  it.each(PEOPLE)("$weightKg кг, $age сола: порсияҳо воқеӣ, на кило-кило", (p) => {
+  it.each(PEOPLE)("$sex, $weightKg кг, $age сола: порсияҳо воқеӣ, на кило-кило", (p) => {
     const t = dailyTargets(p);
     for (const seed of ["a", "b", "c", "d"]) {
       const days = build({ targets: t, seed });
@@ -168,7 +172,7 @@ describe("матни миқдор", () => {
 
 describe("маслиҳат баъди хӯрдан: бе танбеҳ, гуруснагӣ ва машқи «ҷазо»", () => {
   it("зиёд хӯрд", () => {
-    const [a] = eatingAdvice({ eaten: 2900, target: 2240, dinnerLogged: true, hour: 21 });
+    const [a] = eatingAdvice({ sex: "male", eaten: 2900, target: 2240, dinnerLogged: true, hour: 21 });
     expect(a.tone).toBe("info");
     expect(a.title).toBe("Имрӯз 660 ккал аз норм зиёд шуд");
     expect(a.text).toMatch(/муқаррарӣ/);
@@ -176,10 +180,13 @@ describe("маслиҳат баъди хӯрдан: бе танбеҳ, гуру�
     expect(a.text).not.toMatch(/сабуктар|камтар хӯред|ҷазо|боз машқ кунед/);
   });
   it("хеле кам хӯрд — огоҳӣ", () => {
-    expect(eatingAdvice({ eaten: 900, target: 1710, dinnerLogged: true, hour: 21 })[0].tone).toBe("warn");
+    expect(eatingAdvice({ sex: "male", eaten: 900, target: 1710, dinnerLogged: true, hour: 21 })[0].tone).toBe("warn");
+    // 1300 ккал: барои мард кам, барои зан не
+    expect(eatingAdvice({ sex: "male", eaten: 1300, target: 1710, dinnerLogged: true, hour: 21 })[0].text).toContain("Барои мард аз 1500 ккал");
+    expect(eatingAdvice({ sex: "female", eaten: 1300, target: 1350, dinnerLogged: true, hour: 21 })[0].tone).toBe("success");
   });
   it("субҳ кам хӯрдан огоҳӣ намедиҳад", () => {
-    expect(eatingAdvice({ eaten: 400, target: 1710, dinnerLogged: false, hour: 10 })).toEqual([]);
+    expect(eatingAdvice({ sex: "male", eaten: 400, target: 1710, dinnerLogged: false, hour: 10 })).toEqual([]);
   });
 });
 

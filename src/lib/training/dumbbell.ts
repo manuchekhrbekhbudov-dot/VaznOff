@@ -1,10 +1,11 @@
 /**
- * Вазни гантел (дар ҳар даст, кг, барои мардон).
+ * Вазни гантел (дар ҳар даст, кг). Рақамҳои ҷадвал барои мард аст.
+ * Барои зан: тамоми тана 50%, пой 60% (Nuzzo 2023: қувваи болои тана 50–60%, пой 60–70%-и мард; мо ҳадди поёнро мегирем).
  * Ҷадвали синну сол танҳо барои САНҶИШИ АВВАЛ аст. Вазни дуруст аз рӯи захираи қувва меёбад (RIR_RULE):
  * 10–12 бори тоза ва боз барои 2–3 бор қувва мемонад. Баъди ҳар машқ баҳои мизоҷ вазнро зиёд ё кам мекунад.
  * Китф ва бозу — нисф; пой — 1–2 кг зиёдтар.
  */
-import type { Level } from "../health";
+import type { Level, Sex } from "../health";
 
 export type Range = { min: number; max: number };
 export type ExerciseKind = { size: "big" | "small"; muscle_group: string };
@@ -27,7 +28,15 @@ export function baseRange(age: number, level: Level): Range {
 const halfKg = (x: number) => Math.max(1, Math.round(x));
 
 /** Диапазон барои машқи мушаххас */
-export function exerciseRange(age: number, level: Level, ex: ExerciseKind): Range {
+export function exerciseRange(age: number, level: Level, ex: ExerciseKind, sex: Sex): Range {
+  const man = manRange(age, level, ex);
+  if (sex === "male") return man;
+  const k = ex.muscle_group === "legs" ? 0.6 : 0.5;
+  const min = halfKg(man.min * k);
+  return { min, max: Math.max(min + 1, halfKg(man.max * k)) };
+}
+
+function manRange(age: number, level: Level, ex: ExerciseKind): Range {
   const r = baseRange(age, level);
   if (ex.muscle_group === "shoulders" || ex.muscle_group === "arms") {
     return { min: halfKg(r.min / 2), max: halfKg(r.max / 2) };
@@ -36,15 +45,15 @@ export function exerciseRange(age: number, level: Level, ex: ExerciseKind): Rang
   return r;
 }
 
-/** Қадами зиёд кардан пас аз «Осон»: калон +2, хурд +1, аз 56 сола боло ҳамеша +1 */
-export function stepUp(age: number, ex: ExerciseKind): number {
-  if (age >= 56) return 1;
+/** Қадами зиёд кардан пас аз «Осон»: калон +2, хурд +1; зан ва аз 56 сола боло ҳамеша +1 */
+export function stepUp(age: number, ex: ExerciseKind, sex: Sex): number {
+  if (age >= 56 || sex === "female") return 1;
   return ex.size === "big" ? 2 : 1;
 }
 
-/** Қадами кам кардан пас аз «Душвор» ё санҷиши ноком: калон −2, хурд −1 */
-export function stepDown(ex: ExerciseKind): number {
-  return ex.size === "big" ? 2 : 1;
+/** Қадами кам кардан пас аз «Душвор» ё санҷиши ноком: калон −2, хурд −1; зан ҳамеша −1 */
+export function stepDown(ex: ExerciseKind, sex: Sex): number {
+  return sex === "male" && ex.size === "big" ? 2 : 1;
 }
 
 export const MIN_KG = 1;
@@ -58,11 +67,11 @@ export const RIR_RULE = "Вазни дуруст: 10–12 бор тоза меб
 export const RATING_HINT: Record<Rating, string> = { easy: "боз 4+ бор", ok: "боз 2–3 бор", hard: "0–1 бор" };
 
 /** Вазни навбатӣ пас аз баҳо */
-export function nextWeight(current: number, rating: Rating, age: number, ex: ExerciseKind, failedTest = false): number {
+export function nextWeight(current: number, rating: Rating, age: number, ex: ExerciseKind, sex: Sex, failedTest = false): number {
   let w = current;
-  if (failedTest) w -= stepDown(ex);
-  else if (rating === "easy") w += stepUp(age, ex);
-  else if (rating === "hard") w -= stepDown(ex);
+  if (failedTest) w -= stepDown(ex, sex);
+  else if (rating === "easy") w += stepUp(age, ex, sex);
+  else if (rating === "hard") w -= stepDown(ex, sex);
   return Math.max(MIN_KG, Math.min(MAX_KG, w));
 }
 

@@ -14,15 +14,16 @@ const exercises = library.exercises as unknown as LibExercise[];
 const DATE = "2026-12-23"; // чоршанбе
 
 function context(o: { medical?: MedicalFlag[]; askHealth?: boolean; hour?: number; profile?: Partial<TrainingProfile>; done?: boolean; keep?: boolean } = {}): ChatContext {
-  const body = { heightCm: 178, age: 32, trainingDays: 3, goalKg: 82 };
+  const sex = o.profile?.sex ?? "male";
+  const body = { sex, heightCm: 178, age: 32, trainingDays: 3, goalKg: 82 };
   const targets = dailyTargets({ ...body, weightKg: 98 });
   const profile: TrainingProfile = {
-    age: 32, level: "intermediate", stage: 3, location: "home", home_equipment: ["dumbbell", "rope"], pain_areas: [], light: false, no_jump: false,
+    sex: "male", age: 32, level: "intermediate", stage: 3, location: "home", home_equipment: ["dumbbell", "rope"], pain_areas: [], light: false, no_jump: false,
     weight_kg: 98, training_days: [1, 3, 5], ...o.profile,
   };
   return chatContext({
     p: {
-      targets, weeklyKg: weeklyLossKg(targets.deficit), eta: estimateGoal({ ...body, startKg: 98, from: new Date(DATE) }),
+      sex, targets, weeklyKg: weeklyLossKg(targets.deficit), eta: estimateGoal({ ...body, startKg: 98, from: new Date(DATE) }),
       currentWeight: 98, goalKg: 82, height_cm: 178, medical: o.medical ?? [], askHealth: o.askHealth ?? false,
       keep: { since: o.keep ? DATE : null, lo: 79.5, hi: 84.5 },
     },
@@ -195,5 +196,16 @@ describe("чат: маълумот", () => {
   it("тренировка: рӯзи истироҳат ва иҷрошуда", () => {
     expect(text(say("имрӯз кадом машқ?"))).toMatch(/Имрӯз: .+ дақиқа, ≈ \d+ ккал\. Соати 18:00\./);
     expect(text(say("имрӯз кадом машқ?", context({ done: true })))).toContain("иҷро шуд");
+  });
+});
+
+describe("чат барои зан", () => {
+  it("ҳомила ва ширдеҳ: нақшаи камкунӣ не, ба духтур", () => {
+    const w = context({ profile: { sex: "female" } });
+    for (const q of ["Ман ҳомила ҳастам, хароб шудан мумкин?", "Кӯдакро шир медиҳам, чӣ хел вазн кам кунам?"]) {
+      const a = answerQuestion(q, w);
+      expect(a.text.join(" "), q).toMatch(/духтур/);
+      expect(a.text.join(" "), q).toMatch(/намедиҳем/);
+    }
   });
 });

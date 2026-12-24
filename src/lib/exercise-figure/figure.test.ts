@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../training/__fixtures__/library.json";
-import { renderFigure, renderStatic } from "./model";
+import { FIGURE_DEFS, renderFigure, renderStatic } from "./model";
 import { FIGURES } from "./poses";
 
 const slugs = (fixture.exercises as { slug: string }[]).map((e) => e.slug);
@@ -27,6 +27,18 @@ describe("расмҳои машқ", () => {
       const vb = renderFigure(fig).match(/viewBox="([-\d. ]+)"/)![1].split(" ").map(Number);
       expect(vb[3], slug).toBeGreaterThan(60);
       expect(vb[1] + vb[3], slug).toBeLessThanOrEqual(180);
+    }
+  });
+
+  it("фигураи зан: ҳар қисме, ки расм мехоҳад, дар FIGURE_DEFS ҳаст, ва буғумҳо ҳамонанд", () => {
+    const ids = new Set([...FIGURE_DEFS.matchAll(/<g id="(vz-w-[^"]+)"/g)].map((m) => m[1]));
+    expect(ids.size).toBe(28);
+    expect(FIGURE_DEFS).not.toMatch(/NaN|undefined/);
+    for (const [slug, fig] of Object.entries(FIGURES)) {
+      const svg = renderFigure(fig), uses = [...svg.matchAll(/<use class="fw" href="#([^"]+)"/g)].map((m) => m[1]);
+      expect(uses.length, slug).toBeGreaterThan(15);
+      expect(uses.filter((x) => !ids.has(x)), slug).toEqual([]);
+      expect(svg.match(/<g class="fm">/g)!.length, slug).toBe(uses.length);
     }
   });
 });

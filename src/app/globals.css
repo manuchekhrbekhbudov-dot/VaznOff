@@ -309,6 +309,11 @@ body {
   --fig-shoe: #f1f5f9; --fig-shoe-2: #c3ccd6; --fig-sole: #64748b;
   --fig-iron: #a3b1c2; --fig-shadow: rgb(0 0 0 / 0.35);
 }
+/* Фигураи машқ: дар дохили .fig-woman қисмҳои зан, дигар ҷо мард (ниг. exercise-figure/model.ts) */
+.fw { display: none; }
+.fig-woman .fw { display: inline; }
+.fig-woman .fm { display: none; }
+
 /* Одамчаи машқ, услуби «Комикс» (танҳо барои расм; -f = тарафи дур) */
 :root {
   --fc-skin: #f2b283; --fc-skin2: #d48d5c; --fc-skin3: #ffd6b3;
