@@ -1,5 +1,6 @@
 "use client";
 
+import { BAR_COLOR } from "@/lib/season";
 import { useT } from "@/i18n/client";
 import { THEME_STORAGE } from "@/i18n/config";
 
@@ -16,7 +17,7 @@ export function ThemeToggle() {
       root.dataset.theme = next;
       root.style.colorScheme = next;
       try { localStorage.setItem(THEME_STORAGE, next); } catch { /* private mode */ }
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0c1511" : "#f4f7f3");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", BAR_COLOR[document.documentElement.dataset.season ? "winter" : "usual"][next === "dark" ? 1 : 0]);
     };
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };

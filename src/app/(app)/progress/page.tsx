@@ -19,6 +19,7 @@ import { KeepWeek, ReviewAsk } from "@/components/KeepTask";
 import { Photo } from "@/components/Photo";
 import { ShareResult } from "@/components/ShareResult";
 import { WeightChart } from "@/components/WeightChart";
+import { CountUp } from "@/components/Party";
 import { WeightScale } from "@/components/WeightScale";
 import {
   IconCamera, IconChart, IconChevron, IconDumbbell, IconMedal, IconMoon, IconRuler, IconScale, IconTrophy,
@@ -204,7 +205,7 @@ function KeepPlan({ p, done }: { p: ClientProfile; done: number }) {
   return (
     <section aria-labelledby="keep-h" className="card space-y-4 p-4 min-[400px]:p-5">
       <div className="flex items-center gap-3">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand-strong text-white"><IconTrophy size={28} /></span>
+        <span className="coin h-14 w-14"><IconTrophy size={28} /></span>
         <div className="min-w-0">
           <p className="font-bold text-brand-ink">{reached ? "Табрик! Шумо ба мақсад расидед" : "Вазни шумо дар мақсад аст"}</p>
           {reached && <p className="text-sm text-fg-muted">{`${formatISODateTj(reached.date)}: аз ${dec(p.startKg)} то ${dec(reached.kg)} кг`}</p>}
@@ -237,8 +238,8 @@ function Workouts({ done, streak, badges }: { done: number; streak: number; badg
   return (
     <Section id="t-h" title="Тренировкаҳо" icon={IconDumbbell}>
       <dl className="flex gap-8 text-sm">
-        <div><dd className="num text-4xl font-extrabold leading-none">{done}</dd><dt className="mt-1 text-fg-muted">иҷро шуд</dt></div>
-        <div><dd className="num text-4xl font-extrabold leading-none">{streak}</dd><dt className="mt-1 text-fg-muted">пай дар пай</dt></div>
+        <div><dd className="num text-4xl font-extrabold leading-none"><CountUp value={done} /></dd><dt className="mt-1 text-fg-muted">иҷро шуд</dt></div>
+        <div><dd className="num text-4xl font-extrabold leading-none"><CountUp value={streak} /></dd><dt className="mt-1 text-fg-muted">пай дар пай</dt></div>
       </dl>
       {(badges.length > 0 || next) && (
         <ul className="scroll-row -mx-4 flex gap-4 overflow-x-auto px-4 min-[400px]:-mx-5 min-[400px]:px-5" aria-label="Нишонҳо">
@@ -246,7 +247,7 @@ function Workouts({ done, streak, badges }: { done: number; streak: number; badg
             const I = BADGE_ICON[b.art];
             return (
               <li key={b.kind} className="grid w-[5.5rem] shrink-0 justify-items-center gap-1.5 text-center text-xs font-semibold">
-                <span className="grid h-14 w-14 place-items-center rounded-full bg-brand-strong text-white"><I size={28} /></span>{b.title}
+                <span className="coin h-14 w-14"><I size={28} /></span>{b.title}
               </li>
             );
           })}

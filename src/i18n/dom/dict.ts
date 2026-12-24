@@ -21,6 +21,14 @@ function weekly(): Row[] {
 }
 
 export const DICT: readonly Row[] = [
+  // Соли нав
+  ["Соли нав", "Новый год", "New Year"],
+  ["То Соли нав монд", "До Нового года", "Until New Year"],
+  ["Соли нав муборак!", "С Новым годом!", "Happy New Year!"],
+  ["Саломатӣ ва хушбахтӣ ба хонаи шумо", "Здоровья и счастья вашему дому", "Health and happiness to your home"],
+  ["рӯз", "дн", "days"],
+  ["дақ", "мин", "min"],
+  ["сон", "сек", "sec"],
   // Ёдраскунӣ: Telegram ё худи телефон
   ["Ёдраскуниро фаъол кунед", "Включите напоминания", "Turn on reminders"],
   ["Дар Telegram ё дар худи телефон", "В Telegram или прямо на телефон", "In Telegram or right on your phone"],

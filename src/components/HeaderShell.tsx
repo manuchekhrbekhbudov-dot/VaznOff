@@ -11,6 +11,7 @@ import { isActive, navItemsFor } from "./BottomNav";
 export function HeaderShell({ children }: { children: ReactNode }) {
   const sentinel = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
+  const pathname = usePathname();
   useEffect(() => {
     const el = sentinel.current;
     if (!el) return;
@@ -21,10 +22,12 @@ export function HeaderShell({ children }: { children: ReactNode }) {
   return (
     <>
       <div ref={sentinel} aria-hidden="true" className="absolute top-0 h-2 w-px" />
-      <header className={`sticky top-0 z-40 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow,border-color] duration-300 ease-premium ${scrolled ? "glass border-b border-line shadow-1" : "border-b border-transparent bg-canvas"}`}>
+      <header className={`site-head sticky top-0 z-40 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow,border-color] duration-300 ease-premium ${scrolled ? "glass border-b border-line shadow-1" : "border-b border-transparent bg-canvas"}`}>
         <div data-scrolled={scrolled || undefined} className="group/header mx-auto flex h-16 max-w-5xl items-center gap-2 px-3 sm:px-4">
           {children}
         </div>
+        {/* Чароғакҳои солинавӣ: ҳангоми поён рафтан пинҳон мешаванд */}
+        <span key={pathname} aria-hidden="true" className="garland" data-hide={scrolled || undefined}><i /><i /><i /></span>
       </header>
     </>
   );

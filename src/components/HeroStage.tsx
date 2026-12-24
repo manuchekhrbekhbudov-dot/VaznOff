@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LANDING_STAGE } from "@/lib/landing-sample";
 import { IconPause, IconPlay } from "./icons";
+import { Pine } from "./Pine";
 import { WeightScale } from "./WeightScale";
 
 /** Ду такрори пурра (2 × 3,4 с): машқ вақте иваз мешавад, ки одамча рост истодааст */
@@ -53,6 +54,7 @@ export function HeroStage({ first, still, start, goal, note }: { first: string; 
         {paused ? <IconPlay size={16} fill="currentColor" /> : <IconPause size={16} strokeWidth={3} />}
         <span>{name}</span><span className="sr-only">{paused ? "Давом" : "Ист"}</span>
       </button>
+      <span className="land-pines" aria-hidden="true"><Pine mist /><Pine mist lights /></span>
       <div ref={fig} role="img" aria-label="Одамча машқ мекунад" className={`land-figure ${move.i % 2 ? "fig-woman" : ""}`}>
         <div key={move.i} className="motion-reduce:hidden" dangerouslySetInnerHTML={{ __html: move.svg }} />
         <div className="hidden motion-reduce:block" dangerouslySetInnerHTML={{ __html: still }} />

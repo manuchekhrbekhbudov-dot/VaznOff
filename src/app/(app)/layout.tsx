@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
+import { WinterSky } from "@/components/Winter";
 import { SkipLink } from "@/components/SkipLink";
 import { DomTranslator } from "@/components/DomTranslator";
 import { I18nProvider } from "@/i18n/client";
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <I18nProvider locale={locale} messages={mergeMessages(TG_MESSAGES, messages)}>
       <DomTranslator names={names} />
       <SkipLink />
+      <WinterSky />
       <AppHeader />
       <main id="main" className={`mx-auto w-full max-w-xl flex-1 px-4 pt-6 ${woman ? "fig-woman" : ""} ${nav ? "has-tabbar" : "pb-10"}`}>
         {children}

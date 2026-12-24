@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getClientProfile } from "@/lib/data/client";
+import { Fireworks } from "@/components/Party";
 import { StandFigure } from "@/components/StandFigure";
 import { buttonClass } from "@/components/ui";
 import { IconArrowRight } from "@/components/icons";
@@ -17,6 +18,7 @@ export default async function WelcomePage() {
   const medical = user.role === "client" && !!(await getClientProfile(user.id))?.medical.length;
   return (
     <div className="space-y-5">
+      {!medical && <Fireworks shots={5} />}
       <section className="welcome">
         {!medical && (
           <div className="confetti" aria-hidden="true">
