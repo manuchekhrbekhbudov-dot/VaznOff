@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useT } from "@/i18n/client";
@@ -57,36 +57,57 @@ function useRoleSync(role: Role, pathname: string) {
   }, [role, pathname, router]);
 }
 
-/** Менюи поёнӣ дар телефон (мисли app) */
+/**
+ * Линзаи меню куҷост. Ҳамон лаҳзаи пахш ба ҷои нав мелағжад, саҳифаро интизор намешавад.
+ * Дар саҳифае, ки тугмаи худро надорад (масалан, чат), линза дар ҷояш мемонад ва нопадид мешавад.
+ */
+function useLens(items: NavItem[], pathname: string) {
+  const [seen, setSeen] = useState(pathname);
+  const [target, setTarget] = useState<string | null>(null);
+  if (seen !== pathname) { setSeen(pathname); setTarget(null); }
+  const index = items.findIndex((it) => (target ? it.href === target : isActive(pathname, it.href)));
+  const [spot, setSpot] = useState({ at: Math.max(index, 0), jump: 0 });
+  if (index >= 0 && index !== spot.at) setSpot({ at: index, jump: index - spot.at });
+
+  // агар саҳифа кушода нашуд (хат нест ё ба ҷои пештара баргардонд), линза ба ҷояш бармегардад
+  useEffect(() => {
+    if (!target) return;
+    const id = setTimeout(() => setTarget(null), 8000);
+    return () => clearTimeout(id);
+  }, [target]);
+  return { index, spot, go: setTarget };
+}
+
+/** Менюи поёнӣ дар телефон: капсулаи шишагии шинокунанда, саҳифаи кушода дар линзаи сабз */
 export function BottomNav({ role }: { role: Role }) {
   const t = useT();
   const pathname = usePathname();
   const items = navItemsFor(role);
   useRoleSync(role, pathname);
+  const { index, spot, go } = useLens(items, pathname);
+  const lens = { "--n": items.length, "--at": spot.at, "--far": Math.min(Math.abs(spot.jump), 3) } as CSSProperties;
   return (
-    <nav aria-label={t("common.mainNav")}
-      className="glass fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">
-      <ul className="mx-auto flex max-w-xl">
-        {items.map((it) => {
-          const Icon = ICONS[it.icon];
-          const active = isActive(pathname, it.href);
-          return (
-            <li key={it.href} className="flex-1">
-              <Link href={it.href} prefetch aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-1 text-[11px] leading-tight transition-colors duration-150 ${active ? "nav-on font-bold text-brand-ink" : "font-medium text-fg-subtle hover:text-fg"}`}>
-                {/* ақрабаки тарозу саҳифаи кушодаро нишон медиҳад */}
-                {active && (
-                  <svg viewBox="0 0 22 14" width="16" height="10" className="nav-needle absolute -top-px left-1/2 -translate-x-1/2" aria-hidden="true">
-                    <path d="M3 2.5 11 10.5 19 2.5" fill="none" stroke="currentColor" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
-                <Icon size={24} strokeWidth={active ? 2.2 : 1.8} />
-                <span className="max-w-full truncate">{t(it.key)}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+    <nav aria-label={t("common.mainNav")} className="tabbar md:hidden">
+      <div className="tabbar-glass" style={lens}>
+        <span className="tabbar-lens" data-off={index < 0 || undefined} aria-hidden="true">
+          {/* key: ҳар лағжиш ҳаракати қатраро аз нав сар мекунад */}
+          <span key={spot.at} className="tabbar-drop" data-dir={spot.jump < 0 ? "left" : spot.jump > 0 ? "right" : undefined} />
+        </span>
+        <ul>
+          {items.map((it, i) => {
+            const Icon = ICONS[it.icon];
+            return (
+              <li key={it.href}>
+                <Link href={it.href} prefetch onNavigate={() => go(it.href)} aria-current={isActive(pathname, it.href) ? "page" : undefined}
+                  className={`tab ${i === index ? "is-on" : ""}`}>
+                  <span className="tab-icon"><Icon size={24} strokeWidth={i === index ? 2.1 : 1.8} /></span>
+                  <span className="tab-name" data-long={t(it.key).length > 11 || undefined}>{t(it.key)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
 }

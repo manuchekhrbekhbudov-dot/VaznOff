@@ -35,7 +35,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <DomTranslator names={names} />
       <SkipLink />
       <AppHeader />
-      <main id="main" className={`mx-auto w-full max-w-xl flex-1 px-4 pt-6 ${woman ? "fig-woman" : ""} ${nav ? "pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10" : "pb-10"}`}>
+      <main id="main" className={`mx-auto w-full max-w-xl flex-1 px-4 pt-6 ${woman ? "fig-woman" : ""} ${nav ? "has-tabbar" : "pb-10"}`}>
         {children}
       </main>
       {nav && <BottomNav role={user.role} />}
