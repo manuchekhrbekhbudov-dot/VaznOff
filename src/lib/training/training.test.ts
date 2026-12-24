@@ -390,6 +390,16 @@ describe("гузаронидашуда ва баргаштан (қисми 9)", 
 });
 
 describe("нақшаи зан", () => {
+  it("дар хона турник ва гиря нест, ҳатто агар пештар қайд шуда бошанд", () => {
+    const home_equipment: Equipment[] = ["dumbbell", "kettlebell", "band", "pullup_bar", "rope", "bike"];
+    expect([...availableEquipment({ sex: "female", location: "home", home_equipment })].sort()).toEqual(["band", "bike", "dumbbell", "none", "rope"]);
+    expect(availableEquipment({ sex: "male", location: "home", home_equipment }).size).toBe(7);
+    for (const stage of [1, 2, 3, 4]) for (const level of ["beginner", "intermediate", "advanced"] as const) for (const date of DAYS) {
+      const d = dayPlan({ sex: "female", stage, level, home_equipment, training_days: [1, 2, 3, 5, 6] }, { date });
+      if (d.kind !== "workout") continue;
+      for (const s of d.sections) for (const i of s.items) expect(["kettlebell", "pullup_bar"], i.slug).not.toContain(i.equipment);
+    }
+  });
   it("дар рӯзҳои «тамоми бадан» машқи пой ва сурин бештар аст, вале дар ҳафта ҳамаи гурӯҳҳо ҳастанд", () => {
     const week = (sex: "male" | "female") => DAYS.flatMap((date) => {
       const d = dayPlan({ sex, training_days: [1, 3, 5] }, { date, stageWeek: 2 });

@@ -31,6 +31,8 @@ async function signup(p: Page, name: string, pregnant: boolean) {
   await p.locator("#city").selectOption({ label: "Душанбе" });
   await p.getByRole("radio", { name: /Дар хона/ }).click();
   await p.getByRole("checkbox", { name: "Гантел" }).click();
+  check(!(await p.getByRole("checkbox", { name: /Турник|Гиря/ }).count()) && await p.getByText("Турник ва гиря лозим нест").isVisible(), "Асбобҳои зан: бе турник ва гиря");
+  if (!pregnant) await shot(p, "women-01b-home");
   await next(p);
   await p.getByRole("radio", { name: /Миёна/ }).click();
   for (const d of ["Дш", "Чш", "Ҷм", "Шб"]) await p.getByRole("checkbox", { name: d, exact: true }).click();

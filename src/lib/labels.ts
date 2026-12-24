@@ -7,6 +7,9 @@ export const EQUIPMENT_LABEL = {
 } as const;
 export const HOME_EQUIPMENT = ["dumbbell", "kettlebell", "band", "pullup_bar", "rope", "bike"] as const;
 export type HomeEquipment = (typeof HOME_EQUIPMENT)[number];
+/** Асбобҳои хона барои зан: бе турник ва гиря (дар барнома ва дар интихоб) */
+const WOMAN_EQUIPMENT: readonly HomeEquipment[] = ["dumbbell", "band", "rope", "bike"];
+export const homeEquipmentFor = (sex: "male" | "female" | null): readonly HomeEquipment[] => (sex === "female" ? WOMAN_EQUIPMENT : HOME_EQUIPMENT);
 export const PAIN_LABEL = { knee: "Зону", back: "Камар / пушт", shoulder: "Китф" } as const;
 export const ROLE_LABEL = { client: "Мизоҷ", trainer: "Тренер", admin: "Админ" } as const;
 export const WEEKDAYS = [

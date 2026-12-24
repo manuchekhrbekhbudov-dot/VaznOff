@@ -914,6 +914,12 @@ export const DICT: readonly Row[] = [
   // src/lib/labels.ts
   ["Дар зал", "В зале", "At the gym"],
   ["Дар хона", "Дома", "At home"],
+  ["Инҳо ҳатмӣ нестанд: гилемча ва курсии мустаҳкам кифоя аст.", "Покупать всё не нужно: хватит коврика и крепкого стула.", "You do not need everything: a mat and a sturdy chair are enough."],
+  ["машқ бо вазни бадан", "упражнения с весом тела", "body-weight exercises"],
+  ["Машқи шумо дар хона", "Ваши тренировки дома", "Your home workouts"],
+  ["Бештар барои пой, сурин ва шикам. Турник ва гиря лозим нест.", "Больше упражнений на ноги, ягодицы и живот. Турник и гиря не нужны.", "More legs, glutes and abs. No pull-up bar or kettlebell needed."],
+  ["пой, сурин ва даст", "ноги, ягодицы и руки", "legs, glutes and arms"],
+  ["пушт ва даст", "спина и руки", "back and arms"],
   ["Гантел", "Гантели", "Dumbbells"],
   ["Резинка", "Резинка", "Resistance band"],
   ["Турник", "Турник", "Pull-up bar"],

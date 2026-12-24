@@ -6,6 +6,7 @@
  * Функсияи тоза: ба база ё вақт вобаста нест, ҳамаи маълумот ворид карда мешавад.
  */
 import type { Level, Sex } from "../health";
+import { homeEquipmentFor } from "../labels";
 import { deloadWeight, exerciseRange, type Range } from "./dumbbell";
 import { MET_STRETCH, MET_WARMUP, activeSeconds, kcalOf } from "./energy";
 import { CARDIO_DAY_MINUTES, INTRO_CARDIO_MINUTES, weekKinds, type DayKind } from "./week";
@@ -284,9 +285,10 @@ function fullSlots(ordinal: number, sex: Sex): Slot[] {
   ];
 }
 
-export function availableEquipment(p: Pick<TrainingProfile, "location" | "home_equipment">): Set<Equipment> {
+export function availableEquipment(p: Pick<TrainingProfile, "sex" | "location" | "home_equipment">): Set<Equipment> {
   if (p.location === "gym") return new Set<Equipment>(["gym", "dumbbell", "kettlebell", "band", "pullup_bar", "rope", "none"]);
-  return new Set<Equipment>(["none", ...p.home_equipment.filter((e) => e !== "gym")]);
+  const own: readonly Equipment[] = homeEquipmentFor(p.sex);
+  return new Set<Equipment>(["none", ...p.home_equipment.filter((e) => own.includes(e))]);
 }
 
 /** Афзалият: марҳилаи 1 — бе вазн; 2–3 — гантел; 4 дар зал — дастгоҳ ё гантел */
