@@ -87,11 +87,11 @@ export function LoginForm({ figure }: { figure: ReactNode }) {
         </Card>
       )}
       </div>
-      <div className="flex items-end justify-between gap-2">
-        <h1 className="page-title pb-4">{t("login.title")}</h1>
+      <div className="hero-green on-green -mb-7 flex items-end justify-between gap-2 px-5 pb-7 pt-4">
+        <h1 className="page-title pb-5">{t("login.title")}</h1>
         {figure}
       </div>
-      <Card className="space-y-4">
+      <Card className="relative space-y-4">
         <Field label={t("login.phone")} htmlFor="phone">
           <PhoneInput id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />
         </Field>

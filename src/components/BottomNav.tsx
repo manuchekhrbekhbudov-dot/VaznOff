@@ -73,10 +73,10 @@ export function BottomNav({ role }: { role: Role }) {
           return (
             <li key={it.href} className="flex-1">
               <Link href={it.href} prefetch aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-1 text-[11px] leading-tight transition-colors duration-150 ${active ? "font-bold text-brand-ink" : "font-medium text-fg-subtle hover:text-fg"}`}>
+                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-1 text-[11px] leading-tight transition-colors duration-150 ${active ? "nav-on font-bold text-brand-ink" : "font-medium text-fg-subtle hover:text-fg"}`}>
                 {/* ақрабаки тарозу саҳифаи кушодаро нишон медиҳад */}
                 {active && (
-                  <svg viewBox="0 0 22 14" width="16" height="10" className="absolute -top-px left-1/2 -translate-x-1/2" aria-hidden="true">
+                  <svg viewBox="0 0 22 14" width="16" height="10" className="nav-needle absolute -top-px left-1/2 -translate-x-1/2" aria-hidden="true">
                     <path d="M3 2.5 11 10.5 19 2.5" fill="none" stroke="currentColor" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 )}

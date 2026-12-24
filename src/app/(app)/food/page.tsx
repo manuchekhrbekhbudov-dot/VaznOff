@@ -54,7 +54,7 @@ function DayTabs({ week, day, today }: { week: DayMenu[]; day: string; today: st
         const active = d.date === day;
         return (
           <Link key={d.date} href={d.date === today ? "/food" : `/food?day=${d.date}`} scroll={false} aria-current={active ? "date" : undefined}
-            className={`grid min-h-13 place-items-center rounded-xl text-xs font-semibold transition-colors ${active ? "bg-fg text-canvas" : d.date === today ? "ring-2 ring-brand" : "hover:bg-muted"}`}>
+            className={`grid min-h-13 place-items-center rounded-xl text-xs font-semibold transition-colors ${active ? "day-on" : d.date === today ? "ring-2 ring-brand" : "hover:bg-muted"}`}>
             <span className={active ? "" : "text-fg-muted"}>{WEEKDAYS[isoDow(d.date) - 1].short}</span>
             <span className="text-base font-bold leading-none">{Number(d.date.slice(8))}</span>
           </Link>
@@ -177,7 +177,7 @@ function Summary({ p, day, isToday, eaten, protein, dinnerLogged }: {
   const unknown = day.meals.find((m) => m.custom)?.custom?.name;
   return (
     <>
-      <section aria-label="Калорияи рӯз" className="card p-5">
+      <section aria-label="Калорияи рӯз" className="hero-green on-green p-5">
         <div className="flex items-center gap-5">
           <div className="relative">
             <Ring eaten={isToday ? eaten : 0} target={t.kcal} />

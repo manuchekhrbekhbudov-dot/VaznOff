@@ -126,7 +126,7 @@ export default async function WorkoutPage() {
 function Preview({ plan, notes }: { plan: Workout; notes: React.ReactNode }) {
   return (
     <div className="space-y-4">
-      <header>
+      <header className="hero-green on-green p-5">
         <h1 className="page-title">{plan.title}</h1>
         <p className="mt-1 text-fg-muted">Марҳилаи {plan.stage} «{STAGE_NAMES[plan.stage]}», {LEVEL_LABEL[plan.level].toLowerCase()}</p>
         <p className="mt-3 flex flex-wrap gap-1.5">

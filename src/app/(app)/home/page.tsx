@@ -134,11 +134,11 @@ const askReview = (p: ClientProfile) => !p.medical.length && !!p.keep.reached &&
 function Scale({ p, button, due }: { p: ClientProfile; button: boolean; due: boolean }) {
   const keep = !!p.keep.since;
   return (
-    <div className="relative">
-      <Link href="/progress" aria-label="Пешрафт" className="block rounded-xl">
+    <div className={`relative ${keep ? "" : "hero-green px-4 pb-3 pt-4"}`}>
+      <Link href="/progress" aria-label="Пешрафт" className={`block rounded-xl ${keep ? "" : "on-green"}`}>
         <WeightScale side={button} keep={keep} start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
       </Link>
-      {button && <div className="absolute right-0 top-1.5"><WeighButton keep={keep} start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={due} /></div>}
+      {button && <div className={`absolute ${keep ? "right-0 top-1.5" : "right-4 top-5"}`}><WeighButton keep={keep} start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={due} /></div>}
     </div>
   );
 }
@@ -199,7 +199,7 @@ function TodayWorkout({ plan, state }: { plan: DayPlan; state: TrainingState }) 
   const done = row?.status === "done";
   return (
     <section aria-labelledby="wk-h">
-      <Link href="/workout" className="card flex items-center gap-4 p-3">
+      <Link href="/workout" className="card card-glow flex items-center gap-4 p-3">
         {slug && <Figure slug={slug} still={done} />}
         <div className="min-w-0 flex-1">
           <h2 id="wk-h" className="sec-title">{plan.title}</h2>

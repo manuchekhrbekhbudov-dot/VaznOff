@@ -88,11 +88,9 @@ export default async function ProgressPage() {
             <WeighButton start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={weighToday} plain />
           </div>
         ) : (
-          <>
-            <div className="relative">
+          <div className="hero-green relative p-5">
+            <div className="on-green space-y-4">
               <WeightScale size="lg" side keep={keeping} start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
-              <div className="absolute right-0 top-2.5"><WeighButton keep={keeping} start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={weighToday} /></div>
-            </div>
             <dl className="grid grid-cols-3 gap-3 text-sm">
               <Fact label="Аз аввал" value={`${prog.lost > 0 ? "−" : prog.lost < 0 ? "+" : ""}${dec(Math.abs(prog.lost))} кг`} />
               {keeping ? (
@@ -110,7 +108,9 @@ export default async function ProgressPage() {
             {p.eta && !prog.reached && (
               <p className="text-sm text-fg-muted">Тахминан <b className="text-fg">{formatDateTj(p.eta.date)}</b> ба мақсад мерасед: ≈ {dec(p.weeklyKg, 2)} кг дар ҳафта.</p>
             )}
-          </>
+            </div>
+            <div className="absolute right-5 top-7"><WeighButton keep={keeping} start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={weighToday} /></div>
+          </div>
         )}
         {facts && <ShareResult facts={facts} />}
       </section>

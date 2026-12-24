@@ -10,7 +10,7 @@ export function GuestLinks() {
   const login = usePathname() === "/login";
   return (
     <Link href={login ? "/signup" : "/login"} prefetch
-      className="flex h-11 items-center whitespace-nowrap rounded-xl px-2.5 text-sm font-semibold text-brand-ink hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand sm:px-3">
+      className="flex h-11 items-center whitespace-nowrap rounded-xl px-2.5 max-[359px]:px-1 max-[359px]:text-[13px] text-sm font-semibold text-brand-ink hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand sm:px-3">
       {t(login ? "common.signup" : "common.login")}
     </Link>
   );

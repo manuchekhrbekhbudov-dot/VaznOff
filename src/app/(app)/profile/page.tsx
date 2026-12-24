@@ -63,9 +63,12 @@ export default async function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <header>
+      <header className="hero-green on-green flex items-center gap-4 p-5">
+        <span aria-hidden="true" translate="no" className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white font-display text-2xl font-extrabold text-brand-strong">{user.full_name.trim().charAt(0).toUpperCase()}</span>
+        <div className="min-w-0">
         <h1 className="page-title">{user.full_name}</h1>
         <p className="mt-1 text-fg-muted"><span>{ROLE_LABEL[user.role]}</span>, <span translate="no">{formatPhone(user.phone)}</span></p>
+        </div>
       </header>
 
       {clientInitial && (

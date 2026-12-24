@@ -49,7 +49,10 @@ async function signup(p: Page, name: string, pregnant: boolean) {
   await shot(p, pregnant ? "women-02b-pledge-yes" : "women-02b-pledge-no");
   check((await p.locator("dl").count()) === (pregnant ? 0 : 1), pregnant ? "Дар аҳди ҳомила мақсади вазн нест" : "Дар аҳд рақамҳои роҳ ҳастанд");
   await signPledge(p);
-  await p.waitForURL(`${BASE}/onboarding/telegram`, { timeout: 20000 });
+  await p.waitForURL(`${BASE}/onboarding/welcome`, { timeout: 20000 });
+  await p.getByRole("heading", { name: /^Хуш омадед, / }).waitFor({ timeout: 15000 });
+  check((await p.locator(".confetti").count()) === (pregnant ? 0 : 1), pregnant ? "Хушомади ҳомила ором аст" : "Хушомад бо ном");
+  await shot(p, pregnant ? "women-02c-welcome-yes" : "women-02c-welcome-no");
   const id = (await userIdByPhone(`+992${phone9}`))!;
   created.push(id);
   return { id, phone9 };

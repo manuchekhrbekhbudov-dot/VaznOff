@@ -44,7 +44,7 @@ async function Reviews() {
         <h2 id="rev-h" className="page-title">Отзывҳои мизоҷон</h2>
         <Average average={average} count={count} />
       </header>
-      <ul className="grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">{top.map((r, i) => <li key={i}><ReviewCard r={r} clamp /></li>)}</ul>
+      <ul className="grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">{top.map((r, i) => <li key={i} className="reveal"><ReviewCard r={r} clamp /></li>)}</ul>
       <Link href="/reviews" className="tap link">Ҳамаи отзывҳо</Link>
     </section>
   );
@@ -60,7 +60,7 @@ export default function Home() {
         <QueryNotice messages={{ deleted: "Аккаунт ва ҳамаи маълумоти шумо нест карда шуд." }} />
       </Suspense>
 
-      <section className="land-hero">
+      <section className="land-hero on-green max-md:!-mt-6">
         <div className="land-text">
           <h1 className="land-title">Вазнро бо машқ ва хӯроки оддӣ кам кунед</h1>
           <p className="mt-2 text-[15px] text-fg-muted min-[380px]:text-base md:mt-4 lg:text-lg">Барои мардон ва занони Тоҷикистон, дар зал ё хона</p>
@@ -68,7 +68,7 @@ export default function Home() {
         <HeroStage first={stageSvg(LANDING_STAGE[0].slug)} still={stageSvg(LANDING_STAGE[0].slug, true)} start={M.startKg} goal={M.goalKg}
           note={`Намуна: ${dec(S.weekly, 2)} кг дар ҳафта, тахминан ${S.weeks} ҳафта`} />
         <div className="land-cta">
-          <Link href="/signup" prefetch className={buttonClass("primary")}>Сабти ном — ройгон</Link>
+          <Link href="/signup" prefetch className={buttonClass("white")}>Сабти ном — ройгон</Link>
           <p className="mt-1 text-center text-sm text-fg-muted">Аккаунт доред? <Link href="/login" prefetch className="tap link">Ворид шудан</Link></p>
         </div>
       </section>
@@ -79,7 +79,7 @@ export default function Home() {
           <p className="mt-2 text-fg-muted">Намуна барои марди {M.age}-сола: {M.heightCm} см, {M.startKg} кг, машқ дар хона бо гантел.</p>
         </header>
         <div className="grid gap-4 md:grid-cols-12 md:gap-5">
-          <article className="card flex flex-col p-4 md:col-span-7 md:row-span-2 md:p-6">
+          <article className="reveal card flex flex-col p-4 md:col-span-7 md:row-span-2 md:p-6">
             <h3 className="sec-title">Машқи имрӯз</h3>
             <p className="mt-0.5 text-sm text-fg-muted">{w.title}, {w.minutes} дақиқа, <b className="font-semibold text-energy-ink">≈ {w.kcal} ккал</b></p>
             <ul className="mt-2 grid flex-1 divide-y divide-line">
@@ -93,7 +93,7 @@ export default function Home() {
             <p className="border-t border-line pt-3 text-sm text-fg-muted">Баъд боз {more} машқ ва {w.cardio.reps} пиёдагардии тез. Барои ҳар машқ: техника, хатои маъмул, таймер ва варианти осон.</p>
           </article>
 
-          <article className="land-food p-4 md:order-last md:col-span-12 md:p-8">
+          <article className="reveal land-food p-4 md:order-last md:col-span-12 md:p-8">
             <h3 className="sec-title">Хӯроки имрӯз</h3>
             <p className="mt-0.5 text-sm text-fg-muted">Аз бозори худамон, то 30 дақиқа, бо грамм ва қадамҳои пухтан.</p>
             <ul className="mt-4 grid grid-cols-[1fr_1.3fr_1fr] gap-x-3 md:gap-x-8">
@@ -111,13 +111,13 @@ export default function Home() {
             <p className="mt-4 text-sm text-fg-muted">Маъқул нашуд? «Иваз кардан» 3 хӯроки дигарро бо ҳамон калория нишон медиҳад.</p>
           </article>
 
-          <article className="card p-4 md:col-span-5">
+          <article className="reveal card p-4 md:col-span-5">
             <h3 className="sec-title">Вазн ҳар ҳафта</h3>
             <p className="mb-2 mt-0.5 text-sm text-fg-muted">Намуна: {dec(lost)} кг дар 9 ҳафта, ҳисоби формула.</p>
             <WeightChart points={S.weights} goal={M.goalKg} />
           </article>
 
-          <article className="space-y-3 px-1 py-2 md:col-span-5 md:py-0">
+          <article className="reveal space-y-3 px-1 py-2 md:col-span-5 md:py-0">
             <h3 className="sec-title">Тренер ва ёдраскунӣ</h3>
             <p className="land-msg"><IconChat size={22} /><span><b>Тренер</b>Сабзавот илова кунед</span></p>
             <p className="land-msg is-out"><IconTelegram size={22} /><span><b>Telegram</b>Тренировка баъд аз 30 дақиқа</span></p>
@@ -130,7 +130,7 @@ export default function Home() {
         <h2 id="how-h" className="page-title">Чӣ тавр оғоз мешавад</h2>
         <ol className="land-steps">
           {STEPS.map((s, i) => (
-            <li key={s.title}>
+            <li key={s.title} className="reveal">
               <b className="num" aria-hidden="true">{i + 1}</b>
               <h3 className="font-bold">{s.title}</h3>
               <p className="mt-1 max-w-sm text-fg-muted">{s.text}</p>
@@ -145,7 +145,7 @@ export default function Home() {
         <h2 id="trust-h" className="page-title">Бе ваъдаи мӯъҷиза</h2>
         <ul className="grid gap-x-10 gap-y-6 md:grid-cols-2">
           {TRUST.map((x) => (
-            <li key={x.title} className="flex gap-4">
+            <li key={x.title} className="reveal flex gap-4">
               <x.icon size={28} className="mt-0.5 shrink-0 text-brand-ink" />
               <div>
                 <h3 className="font-bold">{x.title}</h3>
@@ -157,14 +157,14 @@ export default function Home() {
         </ul>
       </section>
 
-      <section className="grid gap-4 border-t border-line pt-8 md:grid-cols-[1fr_21rem] md:items-center">
+      <section className="reveal land-final grid gap-4 md:grid-cols-[1fr_21rem] md:items-center">
         <div>
           <h2 className="page-title">Имрӯз оғоз кунед</h2>
-          <p className="mt-1 text-fg-muted">Ройгон, бо забони тоҷикӣ, русӣ ва англисӣ.</p>
+          <p className="mt-1 text-white/90">Ройгон, бо забони тоҷикӣ, русӣ ва англисӣ.</p>
         </div>
         <div>
-          <Link href="/signup" prefetch className={buttonClass("primary", "min-h-14 text-lg")}>Сабти ном — ройгон</Link>
-          <p className="mt-1 text-center text-sm text-fg-muted">Тренер ҳастед? <Link href="/signup/trainer" className="tap link">Гурӯҳи худро кушоед</Link></p>
+          <Link href="/signup" prefetch className={buttonClass("white", "min-h-14 text-lg")}>Сабти ном — ройгон</Link>
+          <p className="mt-2 text-center text-sm text-white/90">Тренер ҳастед? <Link href="/signup/trainer" className="tap link !text-white">Гурӯҳи худро кушоед</Link></p>
         </div>
       </section>
     </div>
