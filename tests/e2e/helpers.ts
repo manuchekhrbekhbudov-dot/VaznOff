@@ -80,14 +80,8 @@ export async function makeClient(name: string, days: number, startKg: number, lo
   return { id, phone9, name };
 }
 
-/** Имзои аҳд: тугмаро 3 сония пахш карда истодан */
-export async function holdSign(p: Page, ms = 3300) {
-  const b = p.getByRole("button", { name: /Имзо мекунам|Пахш карда истед/ });
-  await b.scrollIntoViewIfNeeded();
-  await p.waitForTimeout(700); // ҳаракати нарми саҳифа
-  const r = (await b.boundingBox())!;
-  await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
-  await p.mouse.down();
-  await p.waitForTimeout(ms);
-  await p.mouse.up();
+/** Имзои аҳд: як пахш ва саволи «Шумо ҷиддӣ ҳастед?» */
+export async function signPledge(p: Page) {
+  await p.getByRole("button", { name: "Имзо мекунам" }).click();
+  await p.getByRole("button", { name: "Ҳа, ҷиддӣ ҳастам" }).click();
 }
