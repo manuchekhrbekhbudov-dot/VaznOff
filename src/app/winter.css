@@ -167,9 +167,9 @@ body:has(.tabbar) .winter-sky canvas { height: calc(100% - 4rem - var(--tabbar))
   .party-card .coin { animation: medal-pop 700ms 260ms var(--ease) backwards; }
   .coin::after { content: ""; position: absolute; inset: 0; transform: translateX(-120%) skewX(-18deg); background: linear-gradient(90deg, transparent 25%, rgb(255 255 255 / 0.5) 50%, transparent 75%); animation: coin-shine 4.2s 700ms ease-in-out 3; }
   .coin-soft::after { content: none; }
-  /* Дар зери экран: қисмҳо ҳангоми поён рафтан мебароянд */
+  /* Дар зери экран: қисмҳо ҳангоми поён рафтан мебароянд. Форма ва майдонҳо не: онҳо набояд зери ангушт лағжанд */
   @supports (animation-timeline: view()) {
-    .animate-page > :not([data-wide]) > :nth-child(n + 6):not(.main-action, .sticky, dialog, :has(.main-action)) { animation: reveal linear backwards; animation-timeline: view(); animation-range: entry 0% entry min(100%, 9rem); }
+    .animate-page > :not([data-wide], form) > :nth-child(n + 6):not(.main-action, .sticky, dialog, form, :has(.main-action, form, input, select, textarea)) { animation: reveal linear backwards; animation-timeline: view(); animation-range: entry 0% entry min(100%, 9rem); }
   }
 }
 @keyframes title-sweep { from { background-position: 100% 0; } }
