@@ -16,6 +16,7 @@ import { DishArt } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
 import { HealthQuestions } from "@/components/HealthQuestions";
 import { MealIcon } from "@/components/MealIcon";
+import { CountUp } from "@/components/Party";
 import { Photo } from "@/components/Photo";
 import { IconChat, IconChevron, IconClock, IconPlus } from "@/components/icons";
 import { AddFood, DishActions, LogActions, type PickFood } from "./FoodForms";
@@ -28,9 +29,10 @@ function Ring({ eaten, target }: { eaten: number; target: number }) {
   const r = 52, c = 2 * Math.PI * r;
   return (
     <svg viewBox="0 0 120 120" className="h-32 w-32 shrink-0 -rotate-90" aria-hidden="true">
+      <defs><linearGradient id="ring-g" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ffe08a" /><stop offset="1" stopColor="#ffa62b" /></linearGradient></defs>
       <circle cx="60" cy="60" r={r} fill="none" stroke="var(--energy-soft)" strokeWidth="13" />
       {eaten > 0 && (
-        <circle cx="60" cy="60" r={r} fill="none" stroke="var(--energy)" strokeWidth="13" strokeLinecap="round"
+        <circle cx="60" cy="60" r={r} fill="none" stroke="url(#ring-g)" strokeWidth="13" strokeLinecap="round" className="ring-fill"
           strokeDasharray={`${c * Math.min(1, eaten / target)} ${c}`} />
       )}
     </svg>
@@ -182,7 +184,7 @@ function Summary({ p, day, isToday, eaten, protein, dinnerLogged }: {
           <div className="relative">
             <Ring eaten={isToday ? eaten : 0} target={t.kcal} />
             <div className="absolute inset-0 grid place-content-center text-center">
-              <p className="num text-3xl leading-none">{isToday ? Math.abs(left) : day.kcal}</p>
+              <p className="num text-3xl leading-none">{isToday ? <CountUp value={Math.abs(left)} from={t.kcal} /> : day.kcal}</p>
               <p className="mt-1 text-xs text-fg-muted">{!isToday ? "ккал дар меню" : left >= 0 ? "ккал монд" : "ккал зиёд"}</p>
             </div>
           </div>

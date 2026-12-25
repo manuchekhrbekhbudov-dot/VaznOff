@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { Alert, Button, buttonClass } from "@/components/ui";
 import { Msg, useAction } from "@/components/useAction";
 import { WeightScale } from "@/components/WeightScale";
+import { fireworks, floatText } from "@/components/fx";
 import { IconBell, IconCheck, IconClose, IconMinus, IconPlus, IconScale } from "@/components/icons";
 import { answerDeload, answerLevelOffer, markNotificationRead } from "@/app/actions/training";
 import { logMenuMeal } from "@/app/actions/food";
@@ -104,7 +105,14 @@ export function WeighButton({ start, now, goal, due, main = false, plain = false
   const open = () => { a.setMsg(null); setText(decFixed(now)); box.current?.showModal(); };
   const save = () => {
     if (!ok || (Math.abs(kg - now) >= ODD_JUMP_KG && !confirm(`Вазни охирин ${dec(now)} кг буд. ${dec(kg)} кг дуруст аст?`))) return;
-    a.run(() => logWeight({ kg: text }), () => box.current?.close());
+    a.run(() => logWeight({ kg: text }), () => {
+      box.current?.close();
+      // ҷашн танҳо вақте ки кам шудани вазн мақсад аст: на барои касе, ки вазнро нигоҳ медорад ё аввал ба духтур меравад
+      const lost = Math.round((now - kg) * 10) / 10;
+      if (keep || plain || lost <= 0 || lost >= ODD_JUMP_KG) return;
+      floatText(document.querySelector(".hero-green .scale-bar"), `−${dec(lost)} кг`);
+      if (kg <= goal) fireworks(9);
+    });
   };
   const id = main ? "weigh-main" : "weigh";
   return (

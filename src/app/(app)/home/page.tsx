@@ -10,6 +10,8 @@ import { Alert, buttonClass } from "@/components/ui";
 import { ExerciseFigure } from "@/components/ExerciseFigure";
 import { PauseOffscreen } from "@/components/PauseOffscreen";
 import { KeepWeek, ReviewAsk } from "@/components/KeepTask";
+import { NewYear } from "@/components/NewYear";
+import { CountUp, Finished } from "@/components/Party";
 import { WeightScale } from "@/components/WeightScale";
 import { DishArt } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
@@ -77,9 +79,8 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   return (
     <div className="space-y-4">
       {hello}
-      {sp.finished && (
-        <Alert tone="success">Офарин! Тренировка тамом шуд.{state.lastFatigueHigh ? " Тренировкаи навбатӣ 20% кӯтоҳтар мешавад." : ""}</Alert>
-      )}
+      {sp.finished && row?.status === "done" && <Finished text={state.lastFatigueHigh ? "Тренировкаи навбатӣ 20% кӯтоҳтар мешавад." : undefined} />}
+      <NewYear />
       {list.length > 0 && (
         <a href="#payomho" className="flex min-h-11 items-center gap-2 rounded-xl bg-info-soft px-3 text-sm font-semibold text-info-ink">
           <IconBell size={18} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{list[0].title}</span>
@@ -151,7 +152,7 @@ function KeepTask({ p, state, scale }: { p: ClientProfile; state: TrainingState;
   return (
     <section aria-labelledby="keep-h" className="card space-y-3 p-4">
       <div className="flex items-center gap-3">
-        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-strong text-white ${reached?.date === state.today ? "medal-pop" : ""}`}><IconTrophy size={24} /></span>
+        <span className={`coin h-11 w-11 ${reached?.date === state.today ? "medal-pop" : ""}`}><IconTrophy size={24} /></span>
         <div className="min-w-0">
           <p className="text-sm text-fg-muted">{weeks ? `Вазнро ${weeks} ҳафта нигоҳ доштед` : reached ? "Табрик! Шумо ба мақсад расидед" : "Вазни шумо дар мақсад аст"}</p>
           <h2 id="keep-h" className="sec-title">Вазифаи нав: вазнро нигоҳ доред</h2>
@@ -230,10 +231,10 @@ function Figure({ slug, still = false }: { slug: string; still?: boolean }) {
 function TodayFood({ day, eaten, target, logged }: { day: DayMenu; eaten: number; target: number; logged: ReadonlySet<Meal> }) {
   const meals = MAIN_MEALS.map((k) => day.meals.find((m) => m.meal === k)).filter((m): m is MenuMeal => !!m && m.kcal > 0);
   return (
-    <section aria-labelledby="fd-h" className="space-y-2.5">
+    <section aria-labelledby="fd-h" className="card card-amber space-y-2.5 p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="fd-h" className="sec-title">Хӯроки имрӯз</h2>
-        <p className="text-sm text-fg-muted"><b className="num text-base text-fg">{eaten}</b> / {target} ккал</p>
+        <p className="text-sm text-fg-muted"><b className="num text-base text-fg"><CountUp value={eaten} /></b> / {target} ккал</p>
       </div>
       <div className="progress-track" role="progressbar" aria-label="Калорияи хӯрдашуда" aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(eaten, target)}>
         <div className="progress-fill is-energy" style={{ width: `${Math.min(100, Math.round((eaten / target) * 100))}%` }} />
@@ -248,7 +249,7 @@ function TodayFood({ day, eaten, target, logged }: { day: DayMenu; eaten: number
                 <Link href={`/food#${m.meal}`} className="block rounded-xl">
                   <span className="relative block">
                     <DishArt slug={m.dish?.slug ?? null} name={name} image={m.dish?.image} parts={m.dish?.ingredients} label={m.dish?.label} eager className={`aspect-square w-full ${done ? "opacity-55" : ""}`} />
-                    {done && <span className="absolute inset-0 grid place-items-center"><span className="grid h-10 w-10 place-items-center rounded-full bg-brand-strong text-white"><IconCheck size={24} strokeWidth={2.6} /></span></span>}
+                    {done && <span className="absolute inset-0 grid place-items-center"><span className="coin h-10 w-10"><IconCheck size={24} strokeWidth={2.6} /></span></span>}
                   </span>
                   <span className="mt-1.5 block text-xs font-medium text-fg-muted">{SHORT_MEAL[m.meal as MainMeal]}{done && <span className="sr-only">: хӯрда шуд</span>}</span>
                   <span className="line-clamp-2 text-[13px] font-semibold leading-tight">{name}</span>
@@ -277,7 +278,7 @@ function MainAction({ step, day, today, p, tomorrow, medical }: {
     const all = step.kind === "done";
     return (
       <p className="flex items-center gap-3 rounded-2xl bg-brand-soft px-4 py-3 text-brand-ink" role="status">
-        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-strong text-white ${all ? "medal-pop" : ""}`}><IconCheck size={24} strokeWidth={2.6} /></span>
+        <span className={`coin h-10 w-10 ${all ? "medal-pop" : ""}`}><IconCheck size={24} strokeWidth={2.6} /></span>
         <span className="text-sm">
           <b className="block text-base">{all ? "Кори имрӯз тамом" : "Ҳоло ҳама кор иҷро шуд"}</b>
           {all ? TOMORROW[tomorrow] : `Навбатӣ: ${SHORT_MEAL[step.meal]}.`}
@@ -346,7 +347,7 @@ function Goal({ p }: { p: ClientProfile }) {
   const lost = round1(p.startKg - p.currentWeight);
   const left = Math.max(0, round1(p.currentWeight - p.goalKg));
   return (
-    <section aria-labelledby="goal-h" className="card space-y-3 p-4">
+    <section aria-labelledby="goal-h" className="card card-mint space-y-3 p-4">
       <h2 id="goal-h" className="sec-title">Мақсад: {dec(p.goalKg)} кг</h2>
       <dl className="grid grid-cols-[auto_auto_auto] gap-3 whitespace-nowrap text-sm">
         <div><dt className="text-fg-muted">Кам шуд</dt><dd className="num text-xl font-bold">{dec(Math.max(0, lost))} кг</dd></div>
@@ -375,7 +376,7 @@ function More({ group, telegram, reviews }: { group: string | null; telegram: bo
       {rows.map((r) => (
         <li key={r.href}>
           <Link href={r.href} className="flex min-h-16 items-center gap-3 py-2.5">
-            <r.icon size={24} className="shrink-0 text-brand-ink" />
+            <span className="coin coin-soft h-10 w-10"><r.icon size={22} /></span>
             <span className="min-w-0 flex-1"><b className="block truncate font-semibold">{r.title}</b><span className="block text-sm text-fg-muted">{r.text}</span></span>
             <IconChevron size={18} className="shrink-0 text-fg-subtle" />
           </Link>

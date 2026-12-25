@@ -220,6 +220,8 @@ async function main() {
 
     // 9. Сабти номи тренер → бе интизори админ фавран тасдиқ мешавад
     const tPhone9 = rand9();
+    // Бот анҷоми аниматсияро интизор намешавад. Бо ҳаракат Playwright то ором шудани форма меистод ва пур кардан ≈ 1,2 сония мегирифт: маҳз ҳадди ҳимоя
+    await p.emulateMedia({ reducedMotion: "reduce" });
     await p.goto(`${BASE}/signup/trainer`);
     await p.locator("#full_name").fill("Тренери Нав");
     await p.locator("#phone").fill(tPhone9);
@@ -233,6 +235,7 @@ async function main() {
     await p.getByRole("button", { name: "Сабти ном" }).click();
     await p.getByText("Форма хеле зуд фиристода шуд").first().waitFor({ timeout: 10000 }).catch(() => {});
     check(await p.getByText("Форма хеле зуд фиристода шуд").first().isVisible(), "Ҳимоя аз бот: фиристодани хеле зуд рад шуд");
+    await p.emulateMedia({ reducedMotion: "no-preference" });
     await p.waitForTimeout(1300);
     await p.getByRole("button", { name: "Сабти ном" }).click();
     await p.waitForURL(`${BASE}/onboarding/welcome`, { timeout: 20000 });

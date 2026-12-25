@@ -4,9 +4,11 @@ import { Suspense } from "react";
 import { DishArt } from "@/components/DishArt";
 import { ExerciseThumb } from "@/components/ExerciseThumb";
 import { HeroStage } from "@/components/HeroStage";
+import { NewYear } from "@/components/NewYear";
 import { QueryNotice } from "@/components/QueryNotice";
 import { Average, ReviewCard } from "@/components/ReviewCard";
 import { WeightChart } from "@/components/WeightChart";
+import { Snow } from "@/components/Winter";
 import { buttonClass } from "@/components/ui";
 import { IconBook, IconChat, IconDoctor, IconLock, IconScale, IconTelegram } from "@/components/icons";
 import { publicReviews } from "@/lib/data/reviews";
@@ -61,6 +63,7 @@ export default function Home() {
       </Suspense>
 
       <section className="land-hero on-green max-md:!-mt-6">
+        <div className="land-winter" aria-hidden="true"><span className="aurora"><i /><i /><i /></span><Snow count={46} /></div>
         <div className="land-text">
           <h1 className="land-title">Вазнро бо машқ ва хӯроки оддӣ кам кунед</h1>
           <p className="mt-2 text-[15px] text-fg-muted min-[380px]:text-base md:mt-4 lg:text-lg">Барои мардон ва занони Тоҷикистон, дар зал ё хона</p>
@@ -72,6 +75,8 @@ export default function Home() {
           <p className="mt-1 text-center text-sm text-fg-muted">Аккаунт доред? <Link href="/login" prefetch className="tap link">Ворид шудан</Link></p>
         </div>
       </section>
+
+      <NewYear className="reveal" />
 
       <section aria-labelledby="day-h" className="space-y-5">
         <header className="max-w-xl">

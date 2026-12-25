@@ -6,9 +6,11 @@ import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import { FIGURE_DEFS } from "@/lib/exercise-figure/model";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, THEME_STORAGE } from "@/i18n/config";
 import { TG_MESSAGES } from "@/i18n/load";
+import { BAR_COLOR, SEASON_JS } from "@/lib/season";
 import { siteUrl } from "@/lib/telegram";
 import { createT } from "@/i18n/translate";
 import "./globals.css";
+import "./winter.css";
 
 // Сарлавҳа ва рақам — Geologica, матн — Onest. cyrillic-ext ҳарфҳои тоҷикӣ (ғ ӣ қ ӯ ҳ ҷ)-ро дар бар мегирад.
 const geologica = Geologica({ variable: "--font-geologica", subsets: ["cyrillic", "cyrillic-ext", "latin"], display: "swap" });
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4f7f3",
+  themeColor: BAR_COLOR.usual[0],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -37,8 +39,9 @@ export const viewport: Viewport = {
 
 // Пеш аз CSS: режимро аз localStorage ё аз танзими система мегузорад — бе дурахш.
 // Агар забон русӣ ё англисӣ бошад, мундариҷа то тарҷума пинҳон мемонад (на зиёда аз 3 сония).
+// data-season: зимистон ва Соли нав (src/lib/season.ts), худаш фаъол ва хомӯш мешавад.
 // data-lite: телефони суст (то 2 ГБ хотира, танҳо Android инро мегӯяд), ба ҷои шиша заминаи якранг.
-const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem("${THEME_STORAGE}");var d=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var t=d?"dark":"light";var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;if(d){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0c1511")}var l=document.cookie.match(/(?:^|; )${LOCALE_COOKIE}=(ru|en)/);if((navigator.deviceMemory||8)<=2)r.dataset.lite="1";if(l){r.dataset.xl="pending";setTimeout(function(){delete r.dataset.xl},3000)}}catch(e){}})();`;
+const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem("${THEME_STORAGE}");var d=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var t=d?"dark":"light";var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;var l=document.cookie.match(/(?:^|; )${LOCALE_COOKIE}=(ru|en)/);if((navigator.deviceMemory||8)<=2)r.dataset.lite="1";var w=${SEASON_JS}(Date.now());if(w)r.dataset.season=w;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",${JSON.stringify(BAR_COLOR)}[w?"winter":"usual"][d?1:0]);if(l){r.dataset.xl="pending";setTimeout(function(){delete r.dataset.xl},3000)}}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
