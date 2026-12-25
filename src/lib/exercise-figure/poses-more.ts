@@ -1,4 +1,4 @@
-import { arms, behindHead, both, bothL, crossed, fr, hipAt, HIPS, legs, lieSide, prone, pushTop, quad, rel, s, sit, sitFr, supine } from "./kit";
+import { arms, both, bothL, crossed, fr, hipAt, HIPS, legs, lieSide, prone, pushTop, quad, rel, s, sit, sitFr, supine } from "./kit";
 import { VIEW, type Figure, type Frame, type Limb } from "./model";
 import { FIGURES } from "./poses";
 

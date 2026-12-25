@@ -466,6 +466,16 @@ a.card, button.card { transition: box-shadow 180ms var(--ease); }
 }
 .tab-chip[aria-current="page"], .tab-chip[aria-pressed="true"], .tab-chip[aria-selected="true"] { color: #fff; background: var(--grad-btn); box-shadow: none; }
 .tab-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* Интихоби асбоб: рӯйхати худи телефон дар намуди чип (16px: iPhone саҳифаро калон намекунад) */
+.pick-chip { position: relative; display: flex; align-items: center; min-width: 0; color: var(--fg-muted); }
+.pick-chip select {
+  appearance: none; min-width: 0; min-height: 2.75rem; padding: 0 2.125rem 0 0.875rem; border-radius: 12px; font-size: 1rem; font-weight: 600; text-overflow: ellipsis;
+  color: inherit; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+}
+.pick-chip select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.pick-chip svg { position: absolute; right: 0.75rem; pointer-events: none; transform: rotate(90deg); }
+.pick-chip.is-on { color: var(--brand-ink); }
+.pick-chip.is-on select { background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand-line); }
 .scroll-row { scrollbar-width: none; }
 .scroll-row::-webkit-scrollbar { display: none; }
 .chip-energy { color: var(--energy-ink); background: var(--energy-soft); }

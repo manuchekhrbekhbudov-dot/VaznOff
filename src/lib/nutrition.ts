@@ -6,6 +6,7 @@
 import type { Sex } from "./health";
 import { KCAL_FLOOR, MEAL_KEYS, type MealKey, type Targets } from "./energy";
 import { heavyReasons, type HeavyReason } from "./heavy";
+import { searchByName } from "./search";
 import { addDays, isoDow } from "./training/plan";
 
 export type Meal = MealKey;
@@ -443,24 +444,5 @@ export function eatingAdvice(o: { eaten: number; target: number; dinnerLogged: b
   return [];
 }
 
-/**
- * Ҷустуҷӯи хӯрок: аввал номҳое, ки бо калимаи ҷустуҷӯ сар мешаванд («ош» → «Оши палав»),
- * баъд калимае дар ном, баъд ҳар ҷои ном, охир номи дигар (русӣ/англисӣ).
- */
-export function searchFoods<T extends { name: string; alt?: string | null }>(foods: T[], query: string, limit = 8): T[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  const rank = (f: T): number => {
-    const name = f.name.toLowerCase();
-    if (name.startsWith(q)) return 0;
-    if (name.split(/[\s(,–-]+/).some((w) => w.startsWith(q))) return 1;
-    if (name.includes(q)) return 2;
-    return (f.alt ?? "").toLowerCase().includes(q) ? 3 : 9;
-  };
-  return foods
-    .map((f, i) => ({ f, i, r: rank(f) }))
-    .filter((x) => x.r < 9)
-    .sort((a, b) => a.r - b.r || a.i - b.i)
-    .slice(0, limit)
-    .map((x) => x.f);
-}
+/** Ҷустуҷӯи хӯрок дар «Чӣ хӯрдед» */
+export const searchFoods = <T extends { name: string; alt?: string | null }>(foods: readonly T[], query: string, limit = 8): T[] => searchByName(foods, query, limit);

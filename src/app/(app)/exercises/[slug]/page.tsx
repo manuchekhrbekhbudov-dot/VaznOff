@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getLibrary, loadTrainingState, todayPlan } from "@/lib/data/training";
 import { createClient } from "@/lib/supabase/server";
-import { EQUIPMENT_LABEL, LEVEL_LABEL, PAIN_LABEL } from "@/lib/labels";
+import { GEAR_LABEL, LEVEL_LABEL, PAIN_LABEL } from "@/lib/labels";
 import { dec, dmy } from "@/lib/format";
 import { workRest } from "@/lib/clock";
 import { activeSeconds, kcalOf } from "@/lib/training/energy";
-import { isStepEachSide } from "@/lib/training/plan";
+import { defaultDose, isStepEachSide } from "@/lib/training/plan";
 import { techniqueSteps } from "@/lib/training/technique";
 import { Alert, Card } from "@/components/ui";
 import { BackLink } from "@/components/BackLink";
@@ -18,7 +18,6 @@ import { FigureZoom } from "@/components/FigureZoom";
 import { IconAlert, IconChevron } from "@/components/icons";
 import { CardioCoach, ExerciseCoach } from "./ExerciseCoach";
 
-const HOLD_SLUGS = new Set(["plank", "side_plank", "wall_sit"]);
 const RATING = { easy: "Осон", ok: "Мӯътадил", hard: "Душвор" } as const;
 
 export async function generateMetadata({ params }: PageProps<"/exercises/[slug]">) {
@@ -39,11 +38,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
     .flatMap((s) => { const ex = lib.exercises.find((x) => x.id === s.substitute_id); return ex ? [{ pain: s.pain, ex }] : []; });
 
   // Давр ва такрор: аз барномаи имрӯзи мизоҷ, агар ин машқ дар он бошад
-  const cardio = e.category === "cardio";
-  let coach = {
-    sets: cardio ? 1 : 3, rest: cardio ? 60 : 75,
-    reps: cardio ? "20 дақиқа" : HOLD_SLUGS.has(e.slug) ? "30–45 с" : e.category === "hiit" ? "30 с кор / 30 с истироҳат" : "10–12",
-  };
+  let coach = defaultDose(e);
   let weightKg = 80;
   let own = false;
   if (user.role === "client") {
@@ -56,9 +51,15 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
       }
     }
   }
-  const each = isStepEachSide(e.slug, coach.reps);
+  const each = isStepEachSide(e, coach.reps);
   const kcal = kcalOf(e.met, weightKg, activeSeconds(coach.sets, coach.reps, each));
   const wr = workRest(coach.reps);
+  // «20 дақиқа» дар як давр — як таймери баръакс
+  const minutes = coach.sets === 1 && !each && /^\d+ дақиқа$/.test(coach.reps) ? parseInt(coach.reps, 10) : null;
+  const unit = wr || coach.reps.endsWith(" с") ? (each && !wr ? "сония, ҳар тараф" : "сония")
+    : coach.reps.endsWith(" дақиқа") ? (each ? "дақиқа, ҳар тараф" : "дақиқа") : each ? "такрор, ҳар тараф" : "такрор";
+  // кашиш ва ҳаракатҳои нишаста: рақами «≈ 1 ккал» чизе намегӯяд, рости гапро менависем
+  const light = e.category === "stretch" || Number(e.met) <= 1;
   const steps = techniqueSteps(e.technique);
 
   // таърихи вазнҳои худи мизоҷ
@@ -87,12 +88,13 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
         <h1 className="page-title">{e.name_tj}</h1>
         {e.muscles && <p className="mt-2">{e.muscles}</p>}
         <p className="mt-3 flex flex-wrap gap-1.5">
-          <span className="chip">{EQUIPMENT_LABEL[e.equipment]}</span>
+          <span className="chip">{GEAR_LABEL[e.equipment]}</span>
           <span className="chip">{LEVEL_LABEL[e.level]}</span>
-          <span className="chip">{wr ? `${coach.sets} давр × ${wr.work} с` : cardio ? coach.reps : `${coach.sets} × ${coach.reps}${each ? " ҳар тараф" : ""}`}</span>
-          {!cardio && <span className="chip">истироҳат {coach.rest === 75 ? "60–90" : wr ? wr.rest : coach.rest} сония</span>}
-          {kcal != null && <span className="chip chip-energy">≈ {kcal} ккал{own ? "" : " барои 80 кг"}</span>}
+          <span className="chip">{wr ? `${coach.sets} давр × ${wr.work} с` : minutes ? coach.reps : `${coach.sets} × ${coach.reps}${each ? " ҳар тараф" : ""}`}</span>
+          {coach.sets > 1 && <span className="chip">истироҳат {coach.rest === 75 ? "60–90" : wr ? wr.rest : coach.rest} сония</span>}
+          {kcal != null && !light && <span className="chip chip-energy">≈ {kcal} ккал{own ? "" : " барои 80 кг"}</span>}
         </p>
+        {light && <p className="mt-3 text-[15px] text-fg-muted">Ин ҳаракат калория қариб намесӯзад: он барои буғум, мушак ва ҳаракати озод муфид аст.</p>}
       </header>
 
       {e.stresses.map((pa) => {
@@ -112,12 +114,13 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
       <Card className="space-y-4">
         <h2 className="sec-title">Чӣ тавр иҷро кардан</h2>
         <ExerciseInfo info={{ steps, muscles: e.muscles, mistake: e.mistake, easy: e.easy_variant, home: e.home_variant }} />
+        {e.source_url && <p className="border-t border-line pt-3 text-sm text-fg-muted">Техника аз рӯи манбаи <a href={e.source_url} target="_blank" rel="noreferrer" className="link">{e.source_name ?? "Манбаъ"}</a></p>}
       </Card>
 
-      {cardio ? <CardioCoach minutes={parseInt(coach.reps, 10) || 20} storeKey={`coach:${e.slug}`} /> : (
-        <ExerciseCoach sets={coach.sets} reps={wr ? `${wr.work}` : coach.reps.replace(/ с$/, "")} restSec={wr ? wr.rest : coach.rest} storeKey={`coach:${e.slug}`}
-          unit={wr || coach.reps.endsWith(" с") ? "сония" : each ? "такрор, ҳар тараф" : "такрор"} />
+      {minutes ? <CardioCoach minutes={minutes} storeKey={`coach:${e.slug}`} /> : (
+        <ExerciseCoach sets={coach.sets} reps={wr ? `${wr.work}` : coach.reps.replace(/ (с|дақиқа)$/, "")} restSec={wr ? wr.rest : coach.rest} storeKey={`coach:${e.slug}`} unit={unit} />
       )}
+      {e.plan_use === "none" && <p className="text-sm text-fg-muted">Ин машқ иловагӣ аст: ба барномаи рӯзонаи шумо худкор намедарояд. Агар дард пайдо шавад, бас кунед ва ба духтур муроҷиат кунед.</p>}
 
       {subs.length > 0 && (
         <section className="space-y-2.5">

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -20,7 +20,7 @@ const exerciseSchema = z.object({
   name_tj: z.string().trim().min(2, "Номро нависед").max(80),
   name_alt: z.string().trim().max(80).optional(),
   muscle_group: z.enum(["legs", "chest", "back", "shoulders", "arms", "core", "full_body"]),
-  category: z.enum(["strength", "core", "cardio", "hiit"]),
+  category: z.enum(["strength", "core", "cardio", "hiit", "stretch", "balance"]),
   equipment: z.enum(["gym", "dumbbell", "kettlebell", "band", "pullup_bar", "rope", "bike", "none"]),
   level: z.enum(["beginner", "intermediate", "advanced"]),
   size: z.enum(["big", "small"]),
@@ -28,6 +28,12 @@ const exerciseSchema = z.object({
   is_core_lift: z.boolean(),
   uses_weight: z.boolean(),
   high_impact: z.boolean(),
+  plan_use: z.enum(["all", "extra", "none"]),
+  each_side: z.boolean(),
+  dose_sets: optionalNumber(1, 10, "Аз 1 то 10 давр"),
+  dose_reps: z.string().trim().regex(/^([0-9]{1,3}(–[0-9]{1,3})?( с| дақиқа)?)?$/, "Масалан: 10–12, 30 с ё 20 дақиқа").optional(),
+  source_name: z.string().trim().max(120).optional(),
+  source_url: z.string().trim().max(500).regex(/^(https:\/\/\S+)?$/, "Пайванд бояд бо https:// оғоз шавад").optional(),
   stresses: z.array(z.enum(["knee", "back", "shoulder"])),
   technique: z.string().trim().min(20, "Техникаро дар 2–3 ҷумла нависед").max(1500),
   video_url: z.string().trim().max(500).optional(),
@@ -60,6 +66,7 @@ async function removeStoredMedia(url: string | null | undefined) {
 }
 
 function refresh(slug?: string) {
+  updateTag("library"); // рӯйхати умумии машқҳо дар хотираи сервер
   revalidatePath("/admin/exercises");
   revalidatePath("/exercises");
   if (slug) revalidatePath(`/exercises/${slug}`);
@@ -75,6 +82,7 @@ export async function saveExercise(id: number | null, input: ExerciseInput): Pro
   const row = {
     ...d, name_alt: d.name_alt || null, video_url: video, met: d.met ?? null, met_code: d.met_code || null,
     muscles: d.muscles || null, mistake: d.mistake || null, easy_variant: d.easy_variant || null, home_variant: d.home_variant || null,
+    dose_sets: d.dose_sets ?? null, dose_reps: d.dose_reps || null, source_name: d.source_name || null, source_url: d.source_url || null,
     // бе манбаъ (MET ва рамзаш) машқ ба мизоҷ нишон дода намешавад
     verified: d.met != null && !!d.met_code,
   };

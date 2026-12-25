@@ -3,7 +3,7 @@
  * Ламсҳо воқеианд (CDP). Худи ларзишро дар компютер санҷидан мумкин нест: танҳо телефони воқеӣ.
  */
 import { chromium, devices, type BrowserContextOptions } from "playwright";
-import { BASE, check, failed, login } from "./helpers";
+import { check, failed, login } from "./helpers";
 
 type Pt = { x: number; y: number };
 

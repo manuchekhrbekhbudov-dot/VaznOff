@@ -69,58 +69,258 @@ PubMed барномаро намегузорад, бинобар ин мақол
 | Кӯҳнавард | 11 | 02214 | High intensity interval exercise, vigorous (burpees, mountain climbers, squat jumps) |
 | Нишасту хез бо ҷаҳиш | 11 | 02214 | High intensity interval exercise, vigorous (burpees, mountain climbers, squat jumps) |
 | Тоб додани гиря | 9,8 | 02058 | Kettlebell swings |
+| Бокс бе ҳариф | 9,3 | 15125 | Boxing, simulated boxing round, exercise |
 | Ба зинапоя тез баромадан | 9,3 | 17134 | Stair climbing, fast pace |
 | Давидан | 8,5 | 12030 | Running, 5.0-5.2 mph (8.0-8.4 km/h) |
 | Ҷаҳиш бо кушодани даст ва по | 7,5 | 02020 | Calisthenics (pushups, pull-ups, jumping jacks), vigorous effort |
+| Футбол | 7 | 15610 | Soccer, casual, general |
 | Роҳгардӣ ба боло | 7 | 17035 | Climbing hills, no load, 6-10% grade, moderate-to-brisk pace |
 | Роҳгардӣ дар тренажёр бо нишеб | 7 | 17035 | Climbing hills, no load, 6-10% grade, moderate-to-brisk pace |
 | Велосипедронӣ | 6,8 | 01020 | Bicycling, 10-11.9 mph (16-19 km/h) |
 | Велотренажёр | 6,8 | 01200 | Bicycling, stationary, general |
+| Нишасту хез бо бардоштани зону | 6,5 | 02057 | Body weight resistance exercises (e.g., squat, lunge, push-up, crunch), high intensity |
+| Давидан ва роҳгардӣ бо навбат | 6 | 12010 | Jog/walk combination (jogging component of less than 10 minutes) |
+| Баскетбол | 6 | 15050 | Basketball, non-game, general |
+| Шиноварӣ | 6 | 18310 | Swimming, leisurely, not lap swimming, general |
+| Зарба ба халтаи боксӣ | 5,8 | 15110 | Boxing, punching bag |
+| Степ-аэробика | 5,5 | 02001 | Aerobic, step, with 4-inch step |
+| Бадминтон | 5,5 | 15030 | Badminton, social singles and doubles, general |
+| Машқ дар об | 5,5 | 18355 | Water aerobics, water calisthenics, general |
+| Сайругашт ба кӯҳ | 5,3 | 17082 | Hiking or walking at a normal pace through fields and hillsides, no load |
 | Эллипсоид | 5 | 02048 | Elliptical trainer, moderate effort |
+| Тягаи классикӣ бо штанга | 5 | 02052 | Resistance (weight) training, squats, deadlift, slow or explosive effort |
+| Тренажёри қаиқронӣ | 5 | 02071 | Rowing, stationary ergometer, general, <100 watts, moderate effort |
+| Рақси миллӣ | 5 | 03033 | Folk dancing, moderate effort |
+| Қадам ба паҳлӯ бо бардоштани даст | 4,8 | 02005 | Aerobic dance, low impact, moderate effort |
+| Рақси аэробӣ | 4,8 | 02005 | Aerobic dance, low impact, moderate effort |
+| Давидан дар ҷой | 4,8 | 12025 | Jogging, in place |
 | Пиёдагардии тез | 4,8 | 17200 | Walking, 3.5-3.9 mph (5.6-6.3 km/h), brisk pace |
+| Роҳгардии тез ва ором | 4,8 | 17200 | Walking, 3.5-3.9 mph (5.6-6.3 km/h), brisk pace |
+| Роҳгардӣ бо ду гантел | 4,5 | 17018 | Carrying 15 – 155 lb (6.8 – 70.4 kg) load (e.g. suitcase, boxes, furniture), level ground or downstairs, slow pace |
+| Роҳгардии скандинавӣ бо асо | 4,3 | 17302 | Walking, for exercise, 2.5 to 3.5 mph (4.0 to 5.6 km/h), with ski poles, Nordic walking, level, moderate pace |
+| Тенниси рӯи миз | 4 | 15660 | Table tennis, ping pong |
+| Волейбол | 4 | 15710 | Volleyball |
+| Роҳгардӣ бо гантел дар як даст | 4 | 17016 | Carrying 5 to 14 lb (2.3 to 6.4 kg) load (e.g. suitcase, boxes, groceries), level ground, moderate pace |
+| Бардоштани зону дар турник | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Баромадан ба зина аз паҳлӯ | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
 | Баромадан ба курсӣ | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Бо дастҳо то планка роҳ рафтан | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Боло шудан ба нӯги як пой | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
 | Выпад | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Выпад ба қафо | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Выпад ба қафо бо тобхӯрӣ | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Выпад ба паҳлӯ | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
 | Кашидан дар турники паст | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Кӯпрук бо як пой | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Қадамзании выпад | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
 | Нишасту хез | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Нишасту хез дар ҳолати қадам | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
 | Отжимание | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
 | Отжимание «пайк» | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
 | Отжимание аз зону | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
 | Отжимание аз курсӣ | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Отжимание бо дастони наздик | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Отжимание бо пойҳо дар курсӣ | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Отжимание дар брус | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Оҳиста фуромадан аз зина | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Планка бо ламси китф | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Роҳгардии хирс | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Сумо бе вазн | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
 | Турник | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Турник бо ёрии дастгоҳ | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Турник бо кафҳо ба худ | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Хамшавӣ аз кос | 3,8 | 02022 | Calisthenics (pushups, sit-ups, pull-ups, lunges), moderate effort |
+| Қадамзанӣ дар ҷой | 3,8 | 02064 | Home exercise, general |
+| Пошна ба пеш | 3,8 | 02064 | Home exercise, general |
+| Пиёдагардии ором | 3,8 | 17190 | Walking, 2.8 to 3.4 mph, level, moderate pace, firm surface |
+| Роҳгардӣ дар тренажёр | 3,8 | 17355 | Walking, treadmill, 3.0 to 3.4 mph (4.8 to 5.5 km/h), 0% grade |
+| Гиперэкстензия | 3,5 | 02030 | Calisthenics, light or moderate effort, general (e.g., back exercises), going up & down from floor |
 | Бардоштани гантел ба паҳлӯ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Бардоштани гантел ба пеш | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Бардоштани дастҳо ба шакли Y | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Бардоштани китф бо гантел | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Баромадан ба курсӣ бо гантел | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Бицепс бо гантел | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Бицепс бо резинка | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Бицепс бо такя ба рон | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Бицепс бо штанга | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Бицепс ва тела додан ба боло | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Бицепс дар блок | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Бицепс дар курсии моил | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Бицепс дар курсии Скотт | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Болғача | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Боло шудан ба нӯги пой бо гантел | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Выпад ба қафо бо гантел | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Выпад бо гантел | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Выпади булғорӣ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Гардиши китф ба берун бо резинка | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Гардиши китф ба дарун бо резинка | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Гардиши китф дар паҳлӯхобида | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Дастгоҳи «бабочка» | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Кашидани блок аз боло ба поён | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Кашидани блок ба сина дар нишаста | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Кашидани блоки боло | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Кашидани блоки поён | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Кашидани гантел бо як даст | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Кашидани гантел дар курсии моил | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Кашидани гантел дар планка | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Кашидани ду гантел дар хамшавӣ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Кашидани резинка | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Кашидани резинка ба паҳлӯ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Кашидани резинка дар хамшавӣ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Кашидани ресмон ба рӯй | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Кашидани штанга дар хамшавӣ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Кӯпрук бо такя ба курсӣ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Кушодани пойҳо дар дастгоҳ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Қадам ба паҳлӯ бо резинка | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Нишасту хез бо гантел | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Нишасту хез бо гантел дар китф | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Нишасту хез бо резинка | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Нишасту хез бо штанга | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Нишасту хез ва тела додан ба боло | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Паҳн кардан дар блок | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Паҳн кардан дар блоки поён | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Паҳн кардани гантел дар хамшавӣ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Паҳн кардани гантел дар хобида | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Паҳн кардани дастҳо бо резинка | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Пой ба қафо дар блок | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Пой ба паҳлӯ бо резинка | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Пуловер бо гантел | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Рост кардани банди даст | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Рост кардани пой дар дастгоҳ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Сумо бо гантел | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тела додан ба боло бо ёрии пой | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тела додан ба боло дар дастгоҳ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Тела додан бо пой дар дастгоҳ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тела додан дар дастгоҳи сина | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Тела додани гантел ба боло | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тела додани гантел дар замин | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тела додани гантел дар курсии моил | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Тела додани гантел дар хобида | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тела додани резинка ба боло | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Тела додани резинка ба пеш | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тела додани резинка бо паҳлӯ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тела додани штанга ба боло | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тела додани штанга бо дастони наздик | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Тела додани штанга дар хобида | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Трицепс аз паси сар | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Трицепс аз паси сар дар блок | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Трицепс бо гантел дар хобида | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Трицепс бо резинка дар хамшавӣ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Трицепс дар блок | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Трицепс дар хамшавӣ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
 | Тяга бо гантел бо пойҳои рост | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тяга бо гиря | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тяга бо як пой | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тягаи руминӣ бо штанга | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Хам кардани банди даст | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Хам кардани пой бо резинка | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Хам кардани пой дар дастгоҳ | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Хам кардани пой дар дастгоҳи нишаста | 3,5 | 02054 | Resistance (weight) training, multiple exercises, 8-15 reps |
+| Тай-чи | 3,3 | 15670 | Tai chi, qi gong, general |
+| Бардоштани дастҳо дар нишаста | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Бардоштани нӯги пой | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Бардоштани пои поён дар паҳлӯхобида | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Бардоштани пои рост дар хобида | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Бардоштани пой дар паҳлӯхобида | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
 | Бардоштани пой дар хобида | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Бардоштани пой дар шикамхобида | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Бардоштани пошна дар нишаста | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
 | Боло шудан ба нӯги по | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
 | Велосипед дар хобида | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Даст ва пойи муқобил дар шикамхобида | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Дастҳо ба шакли I, Y, T дар шикамхобида | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Зону ба дасти муқобил | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Истодан дар як пой | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Истодани пошна ба нӯги пой | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Кранч | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Кранч ба паҳлӯ | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Кранч бо пойҳои боло | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Кранчи баръакс | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
 | Кӯпрук аз кос | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Кӯпрук бо қадамзанӣ | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Қадамзанӣ дар нишаста | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Лағжиш аз рӯи девор | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Лағжонидани дастҳо аз рӯи девор | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Нимнишаст | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
 | Нишаст дар девор | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Отжимание аз девор | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
 | Отжимание аз миз ё курсӣ | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
 | Планка | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Планка аз зону | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
 | Планкаи паҳлӯ | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Планкаи паҳлӯ аз зону | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Пой ба қафо дар истода | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Пой ба қафо дар чор такя | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Пой ба паҳлӯ дар истода | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Пой ба паҳлӯ дар чор такя | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Пошна ба сурин дар истода | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Рост кардани пой дар нишаста | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
 | Саг-парранда | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Садаф | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
 | Супермен | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Тела додан аз дастаки курсӣ | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Тобхӯрии русӣ | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Фишори даст ба зону | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Фишори ду даст ба зонуҳо | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
 | Ҳашароти мурда | 2,8 | 02024 | Calisthenics (sit-ups, abdominal crunches), light effort |
+| Кашидани пошна дар тӯб | 2,8 | 02112 | Therapeutic exercise ball, Fitball exercise |
+| Кранч дар тӯб | 2,8 | 02112 | Therapeutic exercise ball, Fitball exercise |
+| Кӯпрук бо тӯб | 2,8 | 02112 | Therapeutic exercise ball, Fitball exercise |
+| Нишасту хез бо тӯб дар девор | 2,8 | 02112 | Therapeutic exercise ball, Fitball exercise |
+| Нишасту хез аз курсӣ | 2,8 | 02340 | Sit to stand exercise, 6-12 times/min |
+| Бабочка: кашиши дохили рон | 2,3 | 02101 | Stretching, mild |
+| Гардонидани сар | 2,3 | 02101 | Stretching, mild |
+| Гурба ва гов | 2,3 | 02101 | Stretching, mild |
+| Ғелонидани тӯб дар таги пой | 2,3 | 02101 | Stretching, mild |
+| Зону ба сина | 2,3 | 02101 | Stretching, mild |
+| Зонуҳо ба рост ва чап | 2,3 | 02101 | Stretching, mild |
+| Кашиши банди даст | 2,3 | 02101 | Stretching, mild |
+| Кашиши берунии рон | 2,3 | 02101 | Stretching, mild |
+| Кашиши дохили рон ба паҳлӯ | 2,3 | 02101 | Stretching, mild |
+| Кашиши китф аз болои сина | 2,3 | 02101 | Stretching, mild |
+| Кашиши китф бо сачоқ | 2,3 | 02101 | Stretching, mild |
+| Кашиши китф дар паҳлӯхобида | 2,3 | 02101 | Stretching, mild |
+| Кашиши паҳлӯи гардан | 2,3 | 02101 | Stretching, mild |
+| Кашиши пеши кос | 2,3 | 02101 | Stretching, mild |
+| Кашиши пеши рон | 2,3 | 02101 | Stretching, mild |
+| Кашиши пой бо сачоқ | 2,3 | 02101 | Stretching, mild |
+| Кашиши пушт дар нишаста | 2,3 | 02101 | Stretching, mild |
+| Кашиши пушти рон дар истода | 2,3 | 02101 | Stretching, mild |
+| Кашиши пушти рон дар нишаста | 2,3 | 02101 | Stretching, mild |
+| Кашиши пушти рон дар хобида | 2,3 | 02101 | Stretching, mild |
+| Кашиши сина дар назди дар | 2,3 | 02101 | Stretching, mild |
+| Кашиши сина дар нишаста | 2,3 | 02101 | Stretching, mild |
+| Кашиши соқ | 2,3 | 02101 | Stretching, mild |
+| Кашиши соқ бо зонуи хам | 2,3 | 02101 | Stretching, mild |
+| Кашиши сурин, шакли «4» | 2,3 | 02101 | Stretching, mild |
+| Кобра | 2,3 | 02101 | Stretching, mild |
+| Кос ба пошна дар чор такя | 2,3 | 02101 | Stretching, mild |
+| Лағжонидани пошна | 2,3 | 02101 | Stretching, mild |
+| Навиштани ҳарфҳо бо пой | 2,3 | 02101 | Stretching, mild |
+| Наздик кардани кифтакҳо | 2,3 | 02101 | Stretching, mild |
+| Нӯги пой ба худ ва аз худ | 2,3 | 02101 | Stretching, mild |
+| Саг ба поён | 2,3 | 02101 | Stretching, mild |
+| Сӯзан ва ришта | 2,3 | 02101 | Stretching, mild |
+| Тобхӯрии тана дар нишаста | 2,3 | 02101 | Stretching, mild |
+| Фишурдани камар ба замин | 2,3 | 02101 | Stretching, mild |
+| Хамшавӣ ба паҳлӯ | 2,3 | 02101 | Stretching, mild |
+| Ҳарду зону ба сина | 2,3 | 02101 | Stretching, mild |
+| Ҳолати кӯдак | 2,3 | 02101 | Stretching, mild |
+| Чархиши китфҳо | 2,3 | 02101 | Stretching, mild |
+| Ҷамъ кардани сачоқ бо ангуштони пой | 2,3 | 02101 | Stretching, mild |
+| Ҷунбондани дасти овезон | 2,3 | 02101 | Stretching, mild |
+| Қадамҳои салибӣ | 2,3 | 17151 | Walking, less than 2.0 mph, level, strolling, very slow |
+| Роҳгардӣ ба қафо | 2,3 | 17151 | Walking, less than 2.0 mph, level, strolling, very slow |
+| Роҳгардӣ ба паҳлӯ | 2,3 | 17151 | Walking, less than 2.0 mph, level, strolling, very slow |
+| Роҳгардӣ ба шакли «8» | 2,3 | 17151 | Walking, less than 2.0 mph, level, strolling, very slow |
+| Роҳгардӣ дар нӯги пой | 2,3 | 17151 | Walking, less than 2.0 mph, level, strolling, very slow |
+| Роҳгардӣ дар пошна | 2,3 | 17151 | Walking, less than 2.0 mph, level, strolling, very slow |
+| Роҳгардӣ пошна ба нӯги пой | 2,3 | 17151 | Walking, less than 2.0 mph, level, strolling, very slow |
+| Мушакҳои қаъри кос (Кегел) | 1 | 07021 | Sitting quietly, general |
+| Сахт кардани шикам | 1 | 07021 | Sitting quietly, general |
+| Фишурдани мушаки рон | 1 | 07021 | Sitting quietly, general |
+| Фишурдани тӯби хурд | 1 | 07021 | Sitting quietly, general |
 
 ## Маҳсулот (USDA FoodData Central, SR Legacy), барои 100 г
 

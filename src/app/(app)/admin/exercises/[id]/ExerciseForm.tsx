@@ -23,7 +23,9 @@ const EMPTY: ExerciseInput = {
   slug: "", name_tj: "", name_alt: "", muscle_group: "legs", category: "strength", equipment: "none", level: "beginner",
   size: "big", pattern: "other", is_core_lift: false, uses_weight: false, high_impact: false, stresses: [],
   technique: "", video_url: "", active: true, met: "", met_code: "", muscles: "", mistake: "", easy_variant: "", home_variant: "",
+  plan_use: "all", each_side: false, dose_sets: "", dose_reps: "", source_name: "", source_url: "",
 };
+const PLAN_USE = { all: "Бале, дар ҳама ҷо", extra: "Танҳо машқи ёрирасон", none: "Не, танҳо дар китобхона" } as const;
 
 /** Интихоби файл мисли тугма */
 const FILE = "block w-full text-sm text-fg-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-xl file:border-0 file:bg-muted file:px-4 file:font-semibold file:text-fg";
@@ -48,6 +50,8 @@ export function ExerciseForm({ row, all, subs }: {
     uses_weight: row.uses_weight, high_impact: row.high_impact, stresses: row.stresses, technique: row.technique,
     video_url: row.video_url ?? "", active: row.active, met: row.met == null ? "" : String(row.met).replace(".", ","), met_code: row.met_code ?? "",
     muscles: row.muscles ?? "", mistake: row.mistake ?? "", easy_variant: row.easy_variant ?? "", home_variant: row.home_variant ?? "",
+    plan_use: row.plan_use as ExerciseInput["plan_use"], each_side: row.each_side, dose_sets: row.dose_sets == null ? "" : String(row.dose_sets), dose_reps: row.dose_reps ?? "",
+    source_name: row.source_name ?? "", source_url: row.source_url ?? "",
   } : EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<Msg>(null);
@@ -171,7 +175,22 @@ export function ExerciseForm({ row, all, subs }: {
             </Select>
           </Field>
         </div>
+        <Field label="Дар барномаи худкор" htmlFor="ex-plan">
+          <Select id="ex-plan" value={v.plan_use} onChange={(e) => set("plan_use", e.target.value as ExerciseInput["plan_use"])}>
+            {opts(PLAN_USE).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </Select>
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Чанд давр" htmlFor="ex-sets" error={errors.dose_sets}>
+            <Input id="ex-sets" inputMode="numeric" value={String(v.dose_sets ?? "")} onChange={(e) => set("dose_sets", e.target.value)} invalid={!!errors.dose_sets} placeholder="3" />
+          </Field>
+          <Field label="Такрор ё вақт" htmlFor="ex-reps" error={errors.dose_reps}>
+            <Input id="ex-reps" value={v.dose_reps ?? ""} onChange={(e) => set("dose_reps", e.target.value.replace(/-/g, "–"))} invalid={!!errors.dose_reps} placeholder="10–12" />
+          </Field>
+        </div>
+        <p className="text-xs text-fg-subtle">Такрор: 10–12. Вақт: 30 с ё 20 дақиқа. Холӣ монад, қоидаи умумӣ кор мекунад.</p>
         <div className="grid gap-1">
+          <Toggle label="Ҳар пой ё ҳар даст алоҳида" checked={v.each_side} onChange={(x) => set("each_side", x)} />
           <Toggle label="Машқи асосӣ (ҳар ҳафта мемонад)" checked={v.is_core_lift} onChange={(x) => set("is_core_lift", x)} />
           <Toggle label="Бо вазн (вазн пайгирӣ мешавад)" checked={v.uses_weight} onChange={(x) => set("uses_weight", x)} />
           <Toggle label="Ҷаҳишдор / HIIT (барномаи сабук манъ)" checked={v.high_impact} onChange={(x) => set("high_impact", x)} />
@@ -206,6 +225,12 @@ export function ExerciseForm({ row, all, subs }: {
           </Field>
         </div>
         <p className="text-xs text-fg-subtle">MET-ро аз <a href="https://pacompendium.com/adult-compendium/" target="_blank" rel="noreferrer" className="font-semibold text-brand-ink underline">2024 Compendium</a> гиред. Бе MET ва рамз машқ ба мизоҷон нишон дода намешавад.</p>
+        <Field label="Манбаи техника (ихтиёрӣ)" htmlFor="ex-src" error={errors.source_name} hint="Масалан: NHS, машқҳои қувва">
+          <Input id="ex-src" value={v.source_name ?? ""} onChange={(e) => set("source_name", e.target.value)} />
+        </Field>
+        <Field label="Пайванди манбаъ" htmlFor="ex-srcurl" error={errors.source_url}>
+          <Input id="ex-srcurl" value={v.source_url ?? ""} onChange={(e) => set("source_url", e.target.value)} invalid={!!errors.source_url} placeholder="https://" />
+        </Field>
         <Field label="Пайванди видео (ихтиёрӣ)" htmlFor="ex-video" error={errors.video_url} hint="Агар видео дар ҷои дигар бошад">
           <Input id="ex-video" value={v.video_url ?? ""} onChange={(e) => set("video_url", e.target.value)} placeholder="https://" />
         </Field>

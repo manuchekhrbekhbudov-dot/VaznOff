@@ -27,6 +27,16 @@ const load = unstable_cache(async (): Promise<{ mets: MetRow[]; products: Produc
   return { mets, products: fo.data.map((f) => ({ tg: f.name_tj, alt: f.name_alt, kcal: Number(f.kcal_100), ndb: f.usda_ndb, url: f.source_url! })) };
 }, ["public-sources-2"], { revalidate: 3600, tags: ["library"] });
 
+/** Барои русӣ ва англисӣ: номи ҳамаи машқҳо ва хӯрокҳо, [тоҷикӣ, «English / Русский»] */
+const loadNames = unstable_cache(async (): Promise<[string, string | null][]> => {
+  const admin = createAdminClient();
+  const [ex, fo] = await Promise.all([admin.from("exercises").select("name_tj, name_alt").order("id"), admin.from("foods").select("name_tj, name_alt").order("id")]);
+  if (ex.error || fo.error) throw new Error(ex.error?.message ?? fo.error?.message);
+  return [...ex.data, ...fo.data].map((r) => [r.name_tj, r.name_alt]);
+}, ["library-names-1"], { revalidate: 600, tags: ["library"] });
+/** Агар база ҷавоб надиҳад, номҳо тоҷикӣ мемонанд, саҳифа вайрон намешавад */
+export const getLibraryNames = () => loadNames().catch((e: unknown) => { console.error("names:", e instanceof Error ? e.message : e); return []; });
+
 /** Ҷадвалҳои китобхона барои /sources. Агар база ҷавоб надиҳад, саҳифа бе ҷадвал кушода мешавад. */
 export async function getLibrarySources(): Promise<{ mets: MetRow[]; products: ProductRow[] }> {
   try {

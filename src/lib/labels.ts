@@ -5,6 +5,8 @@ export const EQUIPMENT_LABEL = {
   dumbbell: "Гантел", kettlebell: "Гиря", band: "Резинка", pullup_bar: "Турник",
   rope: "Ресмон (скакалка)", bike: "Велосипед", gym: "Зал", none: "Ҳеҷ чиз",
 } as const;
+/** Дар китобхонаи машқҳо: машқ чӣ талаб мекунад */
+export const GEAR_LABEL = { ...EQUIPMENT_LABEL, none: "Бе асбоб" } as const;
 export const HOME_EQUIPMENT = ["dumbbell", "kettlebell", "band", "pullup_bar", "rope", "bike"] as const;
 export type HomeEquipment = (typeof HOME_EQUIPMENT)[number];
 /** Асбобҳои хона барои зан: бе турник ва гиря (дар барнома ва дар интихоб) */

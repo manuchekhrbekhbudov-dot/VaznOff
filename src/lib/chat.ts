@@ -8,6 +8,7 @@ import { bannedLabel, heavyText, isFriedName, isHeavy } from "./heavy";
 import { dec } from "./format";
 import { MEALS, foodHeavyReasons, indexFoods, type FoodRow, type Meal } from "./nutrition";
 import { DOCTOR_FIRST, MIN_AGE, minGoalKg, type MedicalFlag } from "./safety";
+import { fold } from "./search";
 import { RULE_GROUPS, type Source } from "./sources";
 import { SEC_PER_MOVE, kcalOf } from "./training/energy";
 
@@ -44,9 +45,6 @@ export type ChatContext = {
   moves: { name: string; met: number }[];
 };
 
-const SAME: Record<string, string> = { ҳ: "х", қ: "к", ғ: "г", ӯ: "у", ӣ: "и", ҷ: "ч", ё: "е" };
-/** «Ҳӯрам», «хурам», «ХӮРАМ» якхела: бисёриҳо ҳарфҳои ҳ қ ғ ӯ ӣ ҷ-ро наменависанд */
-export const fold = (s: string) => s.toLowerCase().replace(/[ҳқғӯӣҷё]/g, (c) => SAME[c]).replace(/\s+/g, " ").trim();
 /** Реша дар аввали калима (дар матни fold шуда). Ин калимаҳо ба экран намебароянд: scripts/i18n-strings.mjs онҳоро намегирад. */
 const stem = (body: string) => new RegExp(`(?<!\\p{L})(?:${body})`, "u");
 const word = (body: string) => new RegExp(`(?<!\\p{L})(?:${body})(?!\\p{L})`, "u");

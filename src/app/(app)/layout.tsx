@@ -9,7 +9,7 @@ import { getLocale, getMessages, getT } from "@/i18n/server";
 import { mergeMessages } from "@/i18n/merge";
 import { TG_MESSAGES } from "@/i18n/load";
 import { getCurrentUserOrNull, isWoman } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { getLibraryNames } from "@/lib/data/sources";
 
 /** Саҳифаҳои корбари воридшуда: забон аз cookie, корбар аз сессия (динамикӣ) */
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,19 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { description: t("meta.description") };
 }
 
-/** Барои русӣ/англисӣ: номи машқу хӯрок аз name_alt («English / Русский») */
-async function libraryNames(): Promise<[string, string | null][]> {
-  const supabase = await createClient();
-  const [ex, fo] = await Promise.all([
-    supabase.from("exercises").select("name_tj, name_alt"),
-    supabase.from("foods").select("name_tj, name_alt"),
-  ]);
-  return [...(ex.data ?? []), ...(fo.data ?? [])].map((r) => [r.name_tj, r.name_alt]);
-}
-
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const [locale, messages, user] = await Promise.all([getLocale(), getMessages(), getCurrentUserOrNull()]);
-  const [names, woman] = await Promise.all([locale !== "tg" && user ? libraryNames() : [], isWoman(user)]);
+  const [names, woman] = await Promise.all([locale !== "tg" && user ? getLibraryNames() : [], isWoman(user)]);
   const nav = user?.status === "active";
   return (
     <I18nProvider locale={locale} messages={mergeMessages(TG_MESSAGES, messages)}>

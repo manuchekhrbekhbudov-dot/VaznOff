@@ -1,17 +1,19 @@
 import { ALL_FIGURES } from "@/lib/exercise-figure/all";
-import { renderFigure, renderFrame, renderStatic } from "@/lib/exercise-figure/model";
+import { renderFigure, renderFrame, renderStatic, type Figure } from "@/lib/exercise-figure/model";
 
-const cache = new Map<string, { moving: string; still: string }>();
-
-function svgFor(slug: string) {
-  const hit = cache.get(slug);
-  if (hit) return hit;
-  const fig = ALL_FIGURES[slug];
-  if (!fig) return null;
-  const out = { moving: renderFigure(fig), still: renderStatic(fig) };
-  cache.set(slug, out);
-  return out;
+/** Ҳар одамча як бор кашида мешавад */
+function drawn(draw: (fig: Figure) => string) {
+  const cache = new Map<string, string>();
+  return (slug: string): string | null => {
+    const fig = ALL_FIGURES[slug];
+    if (!fig) return null;
+    let svg = cache.get(slug);
+    if (svg === undefined) cache.set(slug, svg = draw(fig));
+    return svg;
+  };
 }
+export const movingSvg = drawn(renderFigure);
+export const stillSvg = drawn(renderStatic);
 
 /** Барои экрани калон: SVG бо суръати дигар ва кадрҳои алоҳида (одамчаҳои ҳозира тағйир намеёбанд) */
 export function figureSvgs(slug: string, slow = 1) {
@@ -20,8 +22,8 @@ export function figureSvgs(slug: string, slow = 1) {
   const n = fig.frames.length;
   const last = n > 2 ? Math.floor(n / 2) : 1;
   return {
-    moving: slow === 1 ? svgFor(slug)!.moving : renderFigure({ ...fig, dur: (fig.dur ?? 1.7 * n) * slow }),
-    still: svgFor(slug)!.still,
+    moving: slow === 1 ? movingSvg(slug)! : renderFigure({ ...fig, dur: (fig.dur ?? 1.7 * n) * slow }),
+    still: stillSvg(slug)!,
     start: renderFrame(fig, 0),
     end: n > 1 && !fig.hold ? renderFrame(fig, last) : null,
   };
@@ -40,22 +42,22 @@ export function ExerciseFigure({ slug, label, className = "", tone = "default", 
   /** Танҳо расми беҳаракат (барои рӯйхатҳои дароз — саҳифа сабук мемонад) */
   still?: boolean;
 }) {
-  const svg = svgFor(slug);
-  if (!svg) return null;
+  const stillFig = stillSvg(slug);
+  if (!stillFig) return null;
   const fill = "h-full w-full [&>svg]:h-full [&>svg]:w-full";
   const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
   // дар болои заминаи сабз: майкаи сафед (рангҳо дар globals.css)
   const cls = tone === "onBrand" ? `fig-on-brand ${className}` : className;
   if (still) return (
     <div {...a11y} className={cls}>
-      <div className={fill} dangerouslySetInnerHTML={{ __html: svg.still }} />
+      <div className={fill} dangerouslySetInnerHTML={{ __html: stillFig }} />
     </div>
   );
   return (
     <div {...a11y} className={cls}>
       {/* SVG-ро худи код месозад (аз маълумоти корбар нест) */}
-      <div className={`${fill} motion-reduce:hidden`} dangerouslySetInnerHTML={{ __html: svg.moving }} />
-      <div className={`${fill} hidden motion-reduce:block`} dangerouslySetInnerHTML={{ __html: svg.still }} />
+      <div className={`${fill} motion-reduce:hidden`} dangerouslySetInnerHTML={{ __html: movingSvg(slug)! }} />
+      <div className={`${fill} hidden motion-reduce:block`} dangerouslySetInnerHTML={{ __html: stillFig }} />
     </div>
   );
 }
