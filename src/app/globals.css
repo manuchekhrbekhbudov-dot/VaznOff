@@ -849,6 +849,7 @@ html[data-xl="pending"] main { visibility: hidden; }
   main#main .land-hero { padding-inline: 12px; }
   main#main .land-cta { margin-inline: -12px; padding-inline: 12px; }
   main#main .main-action::before { inset-inline: -12px; }
+  main#main .deck { margin-inline: -12px; padding-inline: 12px; scroll-padding-inline: 12px; }
   .card.p-5 { padding: 16px; }
 }
 
@@ -882,6 +883,78 @@ html[data-xl="pending"] main { visibility: hidden; }
 .wk-rate:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .wk-rate:disabled { opacity: 0.55; }
 
+/* Картаҳо паҳлӯ ба паҳлӯ (src/components/Deck.tsx): лағжидан ва истодан кори браузер аст */
+.deck {
+  position: relative; display: flex; gap: 0.75rem; margin: 0 -1rem; padding: 0.25rem 1rem 0.75rem; scroll-padding-inline: 1rem;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.deck::-webkit-scrollbar { display: none; }
+.deck > li { position: relative; flex: 0 0 clamp(15.5rem, 77vw, 21rem); scroll-snap-align: start; scroll-snap-stop: always; }
+.deck > :only-child { flex-basis: 100%; }
+.deck-dots { display: flex; align-items: center; gap: 0.4375rem; }
+.deck-dots i { width: 0.5rem; height: 0.5rem; border-radius: 0.25rem; background: var(--line-strong); transition: width 320ms var(--ease), background-color 320ms; }
+.deck-dots[hidden] { display: none; }
+.deck-dots [data-done] { background: var(--brand); }
+.deck-note { display: flex; align-items: center; justify-content: center; gap: 0.375rem; font-size: 0.875rem; font-weight: 600; line-height: 1.3; color: var(--brand-ink); }
+.deck-note svg { flex: none; }
+.deck-dots [data-on] { width: 1.625rem; background: var(--brand); }
+.deck-arrow { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--fg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.deck-arrow:disabled { opacity: 0.4; }
+.deck-arrow:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (min-width: 640px) { .deck { mask-image: linear-gradient(90deg, transparent, #000 1rem calc(100% - 2.5rem), transparent); } }
+
+/* Як карта: расм (ҷои холиро мегирад, то тугмаи ҳамаи картаҳо дар як баландӣ бошад), ном, рақам, тугма */
+.wk-card { display: flex; flex-direction: column; height: 100%; overflow: hidden; outline: none; }
+.wk-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.wk-card:not([data-open]) { opacity: 0.75; transform: scale(0.95); transform-origin: 0 50%; }
+[data-side="before"] .wk-card { transform-origin: 100% 50%; }
+.wk-pic { position: relative; flex: 1 0 clamp(6.5rem, 23dvh - 1.5rem, 10.625rem); overflow: hidden; background: var(--muted); }
+.wk-pic > :is(.wk-fig, .wk-turn, img, video), .wk-turn > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wk-bar { top: 4rem; }
+.wk-deck { scroll-margin-top: 9rem; }
+[data-low] .site-head { position: relative; }
+[data-low] .site-head .garland { display: none; }
+[data-low] .wk-bar { top: 0; }
+[data-low] .wk-deck { scroll-margin-top: 4.5rem; }
+.wk-tag, .wk-how {
+  position: absolute; z-index: 1; display: inline-flex; align-items: center; gap: 0.3125rem; padding: 0.3125rem 0.625rem 0.3125rem 0.5rem; border-radius: 999px;
+  font-size: 0.8125rem; font-weight: 600; line-height: 1.2; color: var(--fg); background: var(--surface); pointer-events: none;
+}
+.wk-tag { left: 0.625rem; top: 0.625rem; }
+/* боло аз рост: дар 69 одамча ин кунҷ аз ҳама холитар аст (дар поён пою сари хобидаро мепӯшид) */
+.wk-how { right: 0.625rem; top: 0.625rem; }
+.wk-pic:not([data-tag]) .wk-how.is-left { right: auto; left: 0.625rem; }
+/* ҳар ду кунҷ навишта дорад: одамча каме поёнтар */
+.wk-pic[data-tag] .fig-comic { padding-top: 1.375rem; }
+.wk-tag svg, .wk-how svg { color: var(--brand-ink); }
+.wk-body { display: grid; gap: 0.625rem; padding: 0.875rem; }
+.wk-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.125rem 0.75rem; min-height: 2.625rem; }
+.wk-num { font-family: var(--font-display); font-size: 2.375rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wk-num small { font-size: 0.42em; font-weight: 600; letter-spacing: 0; color: var(--fg-subtle); }
+.wk-side { flex: 1; min-width: 4.5rem; font-size: 0.875rem; line-height: 1.3; text-align: right; text-wrap: balance; color: var(--fg-muted); }
+.wk-side > :is(span, b) { display: block; }
+.wk-side b { font-weight: 700; color: var(--fg); }
+.btn.wk-go { overflow: hidden; min-height: 3.5rem; border-radius: 17px; font-size: 1.125rem; font-weight: 700; }
+.btn.wk-small { flex: none; min-width: 3.5rem; min-height: 3.5rem; padding-inline: 0.75rem; border-radius: 17px; }
+.wk-skip { font-size: 0.9375rem; }
+/* Вақт: ранги тугма аз рост ба чап холӣ мешавад */
+.wk-drain { position: absolute; inset: 0; background: rgb(4 40 22 / 0.42); transform: scaleX(var(--left)); transform-origin: 0 50%; }
+.btn-secondary > .wk-drain { background: var(--brand-soft); }
+.wk-drain ~ * { position: relative; }
+.wk-rates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.wk-rates .wk-rate { min-height: 4.75rem; padding-inline: 0; font-size: 0.8125rem; background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand-line); }
+.wk-rates .wk-rate small { font-size: 0.6875rem; line-height: 1.15; }
+.wk-weight { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem; }
+.wk-weight > :nth-child(n + 3) { grid-column: 1 / -1; }
+.wk-weight .wk-stepper { min-width: 9.375rem; }
+.wk-weight .wk-stepper button { height: 2.75rem; }
+.wk-weight .wk-stepper input { min-height: 2.75rem; font-size: 1.375rem; }
+.wk-medal {
+  position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 4.75rem; height: 4.75rem; margin: -2.375rem 0 0 -2.375rem;
+  border-radius: 50%; color: #fff; background: var(--brand-strong); box-shadow: 0 0 0 7px rgb(255 255 255 / 0.85), 0 14px 26px -10px rgb(4 48 26 / 0.7);
+}
+.wk-dock { display: grid; gap: 0.75rem; }
+
 /* Қадамҳои техника */
 .wk-steps { counter-reset: wk; display: grid; gap: 0.75rem; }
 .wk-steps li { counter-increment: wk; display: flex; gap: 0.75rem; line-height: 1.45; }
@@ -897,3 +970,4 @@ html[data-xl="pending"] main { visibility: hidden; }
   position: absolute; right: 0.625rem; bottom: 0.625rem; display: grid; place-items: center;
   width: 2.25rem; height: 2.25rem; border-radius: 10px; color: var(--fg); background: var(--surface); pointer-events: none;
 }
+.fig-zoom-hint.is-small { right: 0.375rem; bottom: 0.375rem; width: 1.625rem; height: 1.625rem; border-radius: 8px; }

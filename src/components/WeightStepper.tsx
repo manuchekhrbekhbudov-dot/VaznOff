@@ -10,9 +10,9 @@ import { MAX_KG, MIN_KG, WARNING_TEXT, weightWarning, type Range } from "@/lib/t
 const bump = (e: MouseEvent, up: boolean) => nudge(e.currentTarget.parentElement?.querySelector("input") ?? null, up);
 const parse = (t: string) => Number(t.trim().replace(",", "."));
 
-/** Вазни машқ: [−] 12 кг [+]. Агар аз доираи тавсия хеле зиёд бошад, аввал мепурсад. */
-export function WeightStepper({ name, value, range, perHand, onChange }: {
-  name: string; value: number | null; range: Range | null; perHand: boolean; onChange: (kg: number) => void;
+/** Вазни машқ: [−] 12 кг [+]. Агар аз доираи тавсия хеле зиёд бошад, аввал мепурсад. compact — як сатр, барои картаи машқ. */
+export function WeightStepper({ name, value, range, perHand, compact = false, onChange }: {
+  name: string; value: number | null; range: Range | null; perHand: boolean; compact?: boolean; onChange: (kg: number) => void;
 }) {
   const [text, setText] = useState(value == null ? "" : dec(value));
   const [ask, setAsk] = useState<number | null>(null);
@@ -33,12 +33,12 @@ export function WeightStepper({ name, value, range, perHand, onChange }: {
   };
   const from = kg != null && Number.isFinite(kg) ? kg : range?.min ?? 10;
   return (
-    <div className="space-y-2">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+    <div className={compact ? "wk-weight" : "space-y-2"}>
+      <p className={compact ? "min-w-0 text-sm leading-snug" : "flex flex-wrap items-baseline justify-between gap-x-3 text-sm"}>
         <span className="font-semibold">{perHand ? "Гантел, ҳар даст" : "Вазн"}</span>
-        {range && <span className="text-fg-muted">Тавсия барои шумо: {range.min}–{range.max} кг</span>}
+        {range && <span className={`text-fg-muted ${compact ? "block text-balance text-[13px]" : ""}`}>{compact ? "Тавсия: " : "Тавсия барои шумо: "}{range.min}–{range.max} кг</span>}
       </p>
-      <div className="wk-stepper">
+      <div className={`wk-stepper ${compact ? "is-small" : ""}`}>
         <button type="button" aria-label="Вазнро кам кардан" onClick={(e) => { put(from - 1); bump(e, false); }}><IconMinus size={24} /></button>
         <label>
           <input inputMode="decimal" autoComplete="off" aria-label={`Вазн барои ${name}`} value={text} placeholder="—" size={Math.max(1, text.length)}

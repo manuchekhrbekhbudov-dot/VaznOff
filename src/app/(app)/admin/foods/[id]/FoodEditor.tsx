@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { saveDish, saveProduct, setFoodImage } from "@/app/actions/foods-admin";
 import { Alert, Button, Field, Input, Select, Textarea, buttonClass } from "@/components/ui";
 import { Msg, useAction } from "@/components/useAction";
+import { polaroid } from "@/components/fx";
 import { IconCamera } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/compress-image";
@@ -20,7 +21,7 @@ function Check({ label, hint, checked, onChange }: { label: string; hint?: React
 }
 
 /** Акси воқеӣ: дар телефон фишурда шуда, ба захира меравад */
-function useFoodPhoto(id: number, slug: string) {
+function useFoodPhoto(id: number, slug: string, onSaved?: (photo: Blob) => void) {
   const a = useAction();
   const upload = (file: File) => a.run(async () => {
     if (!file.type.startsWith("image/")) return { ok: false, error: "Файли акс интихоб кунед" };
@@ -30,7 +31,9 @@ function useFoodPhoto(id: number, slug: string) {
       const path = `foods/${slug}-${Date.now()}.${body.type === "image/jpeg" ? "jpg" : "webp"}`;
       const { error } = await media.upload(path, body, { contentType: body.type });
       if (error) return { ok: false, error: "Бор кардан нашуд. Интернетро санҷед." };
-      return await setFoodImage(id, media.getPublicUrl(path).data.publicUrl);
+      const r = await setFoodImage(id, media.getPublicUrl(path).data.publicUrl);
+      if (r.ok) onSaved?.(body);
+      return r;
     } catch {
       return { ok: false, error: "Ин аксро хондан нашуд. Акси дигарро интихоб кунед." };
     }
@@ -40,10 +43,11 @@ function useFoodPhoto(id: number, slug: string) {
 
 /** Акс аз худи рӯйхат, бе кушодани саҳифаи хӯрок */
 export function QuickPhoto({ id, slug, name }: { id: number; slug: string; name: string }) {
-  const { a, upload } = useFoodPhoto(id, slug);
+  const button = useRef<HTMLLabelElement>(null);
+  const { a, upload } = useFoodPhoto(id, slug, (photo) => { if (button.current) polaroid(button.current, URL.createObjectURL(photo), name, "np-h"); });
   return (
     <>
-      <label className={`grid h-12 w-12 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-strong text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand ${a.pending ? "pointer-events-none" : ""}`}>
+      <label ref={button} className={`grid h-12 w-12 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-strong text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand ${a.pending ? "pointer-events-none" : ""}`}>
         {a.pending ? <span className="spinner" aria-hidden="true" /> : <IconCamera size={24} />}
         <input type="file" accept="image/*" className="sr-only" disabled={a.pending} aria-label={`Акс барои ${name}`}
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(f); }} />

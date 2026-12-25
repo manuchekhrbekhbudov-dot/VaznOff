@@ -169,6 +169,28 @@ async function main() {
     await ap.getByRole("heading", { name: /^Акс дорад: 1 аз/ }).waitFor({ timeout: 10000 }).catch(() => {});
     check(await ap.getByRole("heading", { name: /^Акс дорад: 1 аз/ }).isVisible(), "Ҳисоби аксҳо нав шуд");
     if (url) {
+      // 9. Мизоҷ акси админро мебинад, калон мекунад; агар файл набошад, расми кашидашуда меистад
+      const { data: dish } = await admin.from("foods").select("name_tj").eq("on_menu", true).order("id");
+      await visit(np, "/food");
+      const zoom = np.locator("#breakfast .fig-zoom-btn");
+      const eats = (await zoom.getAttribute("aria-label"))!.replace("Калон кардан: ", "");
+      if (dish?.some((d) => d.name_tj === eats)) {
+        await admin.from("foods").update({ image_url: url }).eq("name_tj", eats);
+        await visit(np, "/food");
+        check(await np.locator("#breakfast img.dish-photo:not([data-wait])").waitFor({ timeout: 8000 }).then(() => true, () => false), `Мизоҷ акси воқеиро мебинад: ${eats}`);
+        await zoom.click();
+        const big = np.getByRole("dialog", { name: eats });
+        check(await big.getByRole("img", { name: eats }).isVisible() && await big.getByRole("list", { name: "Таркиб" }).isVisible(), "Акс калон кушода шуд, таркиб дар зераш");
+        await np.waitForTimeout(700);
+        await shot(np, "food-photo-big");
+        await np.keyboard.press("Escape");
+        await big.waitFor({ state: "detached", timeout: 5000 });
+        check(await zoom.evaluate((b) => b === document.activeElement), "Баъди пӯшидан фокус ба ҳамон расм бармегардад");
+        await admin.from("foods").update({ image_url: `${url}-nest` }).eq("name_tj", eats);
+        await visit(np, "/food");
+        check(await np.locator("#breakfast .dish-live .dish-art").waitFor({ timeout: 8000 }).then(() => true, () => false), "Акс бор нашуд: расми кашидашуда ба ҷояш");
+        await admin.from("foods").update({ image_url: null }).eq("name_tj", eats);
+      }
       await admin.from("foods").update({ image_url: null }).eq("name_tj", name);
       await admin.storage.from("exercise-media").remove([url.split("/exercise-media/")[1]]);
     }

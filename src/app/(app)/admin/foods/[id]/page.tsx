@@ -6,7 +6,7 @@ import { heavyText } from "@/lib/heavy";
 import { dec } from "@/lib/format";
 import { Alert } from "@/components/ui";
 import { BackLink } from "@/components/BackLink";
-import { DishArt } from "@/components/DishArt";
+import { LiveDish } from "@/components/DishArt";
 import type { FoodCategory } from "@/lib/food-form";
 import { DishForm, PhotoForm, ProductForm } from "./FoodEditor";
 
@@ -48,7 +48,7 @@ export default async function AdminFood({ params }: PageProps<"/admin/foods/[id]
       {f.is_recipe && (
         <section aria-labelledby="ph-h" className="card space-y-4 p-4">
           <h2 id="ph-h" className="sec-title">Акс</h2>
-          <DishArt slug={f.slug} name={f.name_tj} image={f.image_url} parts={item.ingredients} label={f.portion_label} eager className="mx-auto aspect-square w-full max-w-72" />
+          <LiveDish slug={f.slug} name={f.name_tj} image={f.image_url} parts={item.ingredients} label={f.portion_label} eager className="mx-auto aspect-square w-full max-w-72" />
           <PhotoForm id={f.id} slug={f.slug} has={!!f.image_url} />
         </section>
       )}

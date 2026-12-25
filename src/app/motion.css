@@ -10,6 +10,22 @@
 .steam path { fill: none; stroke: #fff; stroke-width: 4.5; stroke-linecap: round; }
 .steam path:first-child { stroke: rgb(20 60 38 / 0.3); stroke-width: 7.5; }
 
+/* Расми калоншудаи хӯрок: худи расм болои заминаи торик, дар зераш рақамҳо ва таркиб */
+.dish-zoom { position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)); border: 0; color: var(--fg); background: none; overflow: hidden; }
+.dish-zoom[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; }
+.dish-zoom::backdrop { background: rgb(5 18 11 / 0.8); }
+.dish-zoom-pic { flex: none; width: min(100%, 24rem, 46dvh); aspect-ratio: 1; overflow: hidden; border-radius: 28px; transform-origin: 0 0; }
+.dish-zoom-pic .dish-live { width: 100%; height: 100%; border-radius: 28px; }
+.dish-zoom-info { display: grid; gap: 0.875rem; width: min(100%, 24rem); min-height: 0; padding: 1.125rem; border-radius: 24px; background: var(--elevated); overflow-y: auto; overscroll-behavior: contain; }
+[data-away] { visibility: hidden; }
+/* акс ҳанӯз бор мешавад */
+.dish-live > .dish-photo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.dish-live > [data-wait] { opacity: 0; }
+
+.fx-polaroid { position: fixed; z-index: 61; left: 50%; top: 42%; width: 13rem; margin: -8rem 0 0 -6.5rem; padding: 0.625rem 0.625rem 0; border-radius: 10px; color: #10251a; background: #fff; box-shadow: 0 24px 48px -16px rgb(5 30 16 / 0.6); pointer-events: none; }
+.fx-polaroid img { display: block; width: 100%; aspect-ratio: 1; border-radius: 4px; object-fit: cover; }
+.fx-polaroid figcaption { display: grid; place-items: center; min-height: 3.25rem; padding: 0.375rem 0; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; text-align: center; }
+
 /* Моеъ дар дохили ҳалқаи калория: сабзи торик, то рақами сафед болои он хонда шавад */
 .liquid { position: absolute; inset: 15.5px; overflow: hidden; border-radius: 50%; pointer-events: none; }
 .liquid svg { position: absolute; top: var(--lvl); left: 0; width: 200%; height: 112%; fill: rgb(4 48 26 / 0.5); }
@@ -59,6 +75,21 @@
 
   /* ---------- Хӯрок ---------- */
   .dish-live > :first-child { animation: plate 760ms 160ms var(--ease) backwards; }
+  /* акси воқеӣ: аз миёна кушода мешавад, оҳиста ором мегирад, як бор нур мегузарад */
+  .dish-live > .dish-photo { animation: iris 820ms 140ms var(--ease) backwards, settle 4.8s 140ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .dish-live > [data-wait] { animation: none; }
+  .dish-live:has(> .dish-photo)::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-110%); pointer-events: none;
+    background: linear-gradient(105deg, transparent 32%, rgb(255 255 255 / 0.5) 50%, transparent 68%); animation: glint 1s 820ms ease-in-out;
+  }
+  .dish-live:has(> [data-wait])::after { animation: glint 1.3s ease-in-out infinite; }
+  .dish-zoom::backdrop { animation: fade-in 260ms ease-out; }
+  .dish-zoom-info { animation: rise-in 420ms 140ms var(--ease) backwards; }
+  .dish-zoom-pic .dish-live > :first-child { animation: none; }
+  .dish-zoom-pic .dish-live > .dish-photo { animation: drift 7s 480ms ease-in-out 2 alternate; }
+  .dish-zoom-pic .dish-art { animation: plate-turn 1.3s 60ms var(--ease) backwards !important; }
+  .dish-zoom[data-closing] .dish-zoom-info { opacity: 0; transition: opacity 140ms; }
+  .dish-zoom[data-closing]::backdrop { opacity: 0; transition: opacity 260ms; }
   .steam { display: block; }
   .steam g { animation: steam 2.8s 900ms ease-in-out 12; }
   .steam g:nth-child(2) { animation-delay: 1.7s; }
@@ -66,6 +97,16 @@
   .liquid { animation: fade-in 300ms backwards; }
   .liquid svg { animation: liquid-up 1.5s 150ms var(--ease) backwards, liquid-flow 3.4s linear 8; }
   .liquid svg:first-child { animation: liquid-up 1.5s 80ms var(--ease) backwards, liquid-flow 4.6s linear 6 reverse; }
+
+  /* ---------- Картаҳои машқ ---------- */
+  .wk-card { transition: transform 420ms var(--ease), opacity 420ms var(--ease); }
+  .wk-now { animation: from-below 460ms var(--ease) backwards; }
+  .wk-turn { animation: turn-in 460ms var(--ease) backwards; }
+  .wk-drain { transition: transform 260ms linear; }
+  .wk-rates .wk-rate { animation: pop-in 420ms var(--ease) backwards; }
+  .wk-rates > :nth-child(2) { animation-delay: 80ms; } .wk-rates > :nth-child(3) { animation-delay: 160ms; }
+  [data-open] .wk-medal { animation: medal-pop 560ms var(--ease) backwards; }
+  .deck-note { animation: from-below 420ms var(--ease) backwards; }
 
   /* ---------- Кушодан ва пӯшидан ---------- */
   details[open] > :not(summary) { animation: unfold 340ms var(--ease) backwards; }
@@ -93,11 +134,17 @@
 
 :is([data-lite], [data-slow]) :is(.steam g, .liquid svg) { animation-iteration-count: 1; }
 
+@keyframes from-below { from { opacity: 0; transform: translateY(0.75rem); } }
+@keyframes turn-in { from { opacity: 0; transform: translateX(22%); } }
 @keyframes slide-x { from { opacity: 0; transform: translateX(var(--dx, 0)); } }
 @keyframes wave { from { opacity: 1; transform: scale(0.08); } 55% { opacity: 1; } to { opacity: 0; transform: scale(1); } }
 @keyframes bubble { from { opacity: 0; transform: translateY(14px) scale(0.86); } }
 @keyframes grow-y { from { transform: scaleY(0); } }
 @keyframes plate { from { opacity: 0; transform: rotate(-70deg) scale(0.72); } }
+@keyframes plate-turn { from { transform: rotate(-28deg); } }
+@keyframes iris { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(72% at 50% 50%); } }
+@keyframes settle { from { transform: scale(1.32) rotate(-6deg); } }
+@keyframes drift { to { transform: scale(1.09); } }
 @keyframes steam { 0% { opacity: 0; transform: translateY(12px); } 30% { opacity: 0.85; } 65% { opacity: 0.6; } 100% { opacity: 0; transform: translateY(-16px); } }
 @keyframes liquid-up { from { translate: 0 100%; } }
 @keyframes liquid-flow { to { transform: translateX(-50%); } }
@@ -106,4 +153,4 @@
 @keyframes sink { to { transform: translateY(var(--y)); } }
 @keyframes ruler { from { clip-path: var(--cut, inset(0 0 100% 0)); } to { clip-path: inset(0); } }
 @media (forced-colors: active) { .fx-wave, .steam, .liquid { display: none !important; } }
-@media print { .steam, .fx-wave { display: none !important; } }
+@media print { .steam, .fx-wave, .fx-polaroid { display: none !important; } }

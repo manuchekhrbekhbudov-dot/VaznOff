@@ -4,16 +4,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { figureSvgs } from "@/components/ExerciseFigure";
+import { ExerciseInfo, type ExerciseText } from "@/components/ExerciseInfo";
 import { IconClose, IconExpand, IconPause, IconPlay, IconRepeat, IconSlow } from "./icons";
 
 /**
  * Одамчаи хурд → ангушт занед → дар тамоми экран калон: ҳаракат, Ист/Аз нав/Оҳиста,
  * ҳолати аввал ва охир, қадамҳои «Чӣ тавр машқ кунем». Одамчаҳо худашон тағйир намеёбанд.
  */
-export function FigureZoom({ slug, title, steps, href, children, className = "", hint = true }: {
+export function FigureZoom({ slug, title, steps, info, href, children, className = "", hint = true }: {
   slug: string; title: string; steps: string[]; href?: string; children: ReactNode; className?: string;
-  /** Нишони калон кардан дар кунҷ (агар корт аломати худро дошта бошад — false) */
-  hint?: boolean;
+  /** Шарҳи пурра (қадамҳо, хатои маъмул, осонтар, дар хона) ба ҷои steps */
+  info?: ExerciseText;
+  /** Нишони калон кардан дар кунҷ: true — тирчаҳо, матн — «Чӣ тавр?», false — корт аломати худро дорад */
+  hint?: boolean | ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -21,17 +24,17 @@ export function FigureZoom({ slug, title, steps, href, children, className = "",
       {/* Тугма дар болои расм (на дар даруни он), то расм барои экранхон ҳамчун «img» монад */}
       <div className={`relative ${className}`}>
         {children}
-        <button type="button" onClick={() => setOpen(true)} aria-label={`Калон кардан: ${title}`} className="fig-zoom-btn">
-          {hint && <span className="fig-zoom-hint"><IconExpand size={20} /></span>}
+        <button type="button" onClick={() => setOpen(true)} aria-label={typeof hint === "boolean" ? `Калон кардан: ${title}` : `Чӣ тавр иҷро кардан: ${title}`} className="fig-zoom-btn">
+          {hint === true ? <span className="fig-zoom-hint"><IconExpand size={20} /></span> : hint}
         </button>
       </div>
-      {open && <ZoomDialog slug={slug} title={title} steps={steps} href={href} onClose={() => setOpen(false)} />}
+      {open && <ZoomDialog slug={slug} title={title} info={info ?? { steps, muscles: null, mistake: null, easy: null, home: null }} href={href} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function ZoomDialog({ slug, title, steps, href, onClose }: {
-  slug: string; title: string; steps: string[]; href?: string; onClose: () => void;
+function ZoomDialog({ slug, title, info, href, onClose }: {
+  slug: string; title: string; info: ExerciseText; href?: string; onClose: () => void;
 }) {
   const [paused, setPaused] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -93,10 +96,10 @@ function ZoomDialog({ slug, title, steps, href, onClose }: {
           </div>
         )}
 
-        {steps.length > 0 && (
+        {info.steps.length > 0 && (
           <div className="space-y-3">
             <h3 className="sec-title">Чӣ тавр иҷро кардан</h3>
-            <ol className="wk-steps">{steps.map((t) => <li key={t}>{t}</li>)}</ol>
+            <ExerciseInfo info={info} />
           </div>
         )}
         {href && <Link href={href} className="link tap justify-self-center">Батафсил дар бораи машқ</Link>}

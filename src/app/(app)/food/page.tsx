@@ -14,6 +14,7 @@ import {
 } from "@/lib/nutrition";
 import { Alert, buttonClass } from "@/components/ui";
 import { DishArt, LiveDish } from "@/components/DishArt";
+import { DishZoom } from "@/components/DishPhoto";
 import { DoctorFirst } from "@/components/DoctorFirst";
 import { HealthQuestions } from "@/components/HealthQuestions";
 import { MealIcon } from "@/components/MealIcon";
@@ -234,6 +235,7 @@ function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, user
   const isToday = date === today;
   const m = p.medical.length ? null : week.find((d) => d.date === date)?.meals.find((x) => x.meal === meal) ?? null;
   const name = m?.custom?.name ?? m?.dish?.name;
+  const art = { slug: m?.dish?.slug ?? null, name: name ?? "", image: m?.dish?.image, parts: m?.dish?.ingredients, label: m?.dish?.label };
   const options = m && date >= today
     ? swapOptions({ foods, week, date, meal, targets: p.targets, basis: p.weekTargets, seed }).map((o) => ({
       food_id: o.food_id, name: o.name, total: o.total, grams: o.totalGrams, diff: o.total - m.kcal, minutes: o.minutes,
@@ -250,7 +252,12 @@ function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, user
       {m && name && (
         <>
           <div className="flex items-center gap-4">
-            <LiveDish slug={m.dish?.slug ?? null} name={name} image={m.dish?.image} parts={m.dish?.ingredients} label={m.dish?.label} className="h-28 w-28 shrink-0 min-[400px]:h-32 min-[400px]:w-32" />
+            <DishZoom name={name} className="h-28 w-28 shrink-0 min-[400px]:h-32 min-[400px]:w-32"
+              facts={[...(m.kcal > 0 ? [[m.kcal, "ккал"] as const] : []), ...(m.protein > 0 ? [[`${Math.round(m.protein)} г`, "сафеда"] as const] : []), ...(m.dish?.minutes != null ? [[m.dish.minutes, "дақиқа"] as const] : [])]}
+              parts={(m.dish?.ingredients ?? []).map((i) => ({ name: i.name, grams: num(i.grams) }))}
+              big={<LiveDish {...art} eager className="h-full w-full" />}>
+              <LiveDish {...art} className="h-full w-full" />
+            </DishZoom>
             <div className="min-w-0 space-y-1">
               <h3 className="text-lg font-bold leading-snug">{name}</h3>
               <p className="text-sm text-fg-muted">{m.dish?.label ?? `${m.grams} г`}</p>
