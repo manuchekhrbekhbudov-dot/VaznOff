@@ -80,7 +80,8 @@ async function main() {
     // (800 + 1031,25 − 150 − 161) × 1,55 − 500 = 1856,5 → 1860
     check(/1\s?860/.test(food), "Калорияи рӯз бо формулаи зан: 1860 ккал");
     await p.getByText("Норм чӣ тавр ҳисоб шуд?").click();
-    check(await p.getByText(/Ҳеҷ гоҳ аз 1200 ккал кам намешавад/).isVisible(), "Ҳадди поён барои зан 1200 ккал");
+    // рӯйхат бо аниматсия кушода мешавад: дар 1–2 кадри аввал браузер матнро ҳанӯз «пинҳон» мешуморад
+    check(await p.getByText(/Ҳеҷ гоҳ аз 1200 ккал кам намешавад/).waitFor({ timeout: 3000 }).then(() => true, () => false), "Ҳадди поён барои зан 1200 ккал");
     await shot(p, "women-03-food");
     await p.goto(`${BASE}/workout`); await settled(p);
     let f = await figures(p);
