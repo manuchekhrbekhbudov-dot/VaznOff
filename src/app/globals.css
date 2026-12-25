@@ -714,6 +714,7 @@ main:has(.land-hero) { overflow-x: clip; } /* дастҳои кушодаи од
   position: relative; isolation: isolate;
   background: repeating-conic-gradient(from 0deg at 50% 45%, #fff3b0 0deg 9deg, #ffe680 9deg 18deg);
 }
+.lazy-fig > svg { display: block; width: 100%; height: 100%; }
 [data-theme="dark"] .fig-comic { background: repeating-conic-gradient(from 0deg at 50% 45%, #1d3127 0deg 9deg, #17281f 9deg 18deg); }
 /* Одамча дар болои заминаи сабзи бренд: майкаи сафед, то аз замина ҷудо намояд */
 .fig-on-brand {

@@ -17,7 +17,7 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
   const exact = new Map<string, string>();
   // Номи машқ ва хӯрок аз база
   for (const [tg, alt] of names) if (alt) exact.set(norm(tg), libraryName(tg, alt, locale));
-  const patterns: { re: RegExp; order: number[]; names: boolean[]; dst: string; weight: number }[] = [];
+  const patterns: { re: RegExp; order: number[]; names: boolean[]; dst: string; weight: number; len: number }[] = [];
   for (const row of DICT) {
     const src = norm(row[0]);
     const dst = row[col];
@@ -38,10 +38,11 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
       names.push(/(: |«|барои |Акси )$/.test(parts[i - 1]) || /^(-ро|»| \(|, соати )/.test(parts[i + 1] ?? "")
         || (i === 1 && !parts[0] && text.length > 25));
     });
-    patterns.push({ re: new RegExp(`${re}$`, "s"), order, names, dst, weight: text.length });
+    patterns.push({ re: new RegExp(`${re}$`, "s"), order, names, dst, weight: text.length, len: src.length });
   }
-  // Қолиби дарозтар (матни собиттар) аввал санҷида мешавад
-  patterns.sort((a, b) => b.weight - a.weight);
+  // Қолиби дарозтар (матни собиттар) аввал санҷида мешавад; баробар бошанд — он ки фосила дорад:
+  // «{0} с» (сония) пеш аз «{0}с» (соат), вагарна «30 с» ба «30 соат» табдил меёфт
+  patterns.sort((a, b) => b.weight - a.weight || b.len - a.len);
   const unitAlt = Object.keys(UNITS).sort((a, b) => b.length - a.length).map(esc).join("|");
   const portionRe = new RegExp(`^([≈\\d½¼¾×–.,\\s]*)(${unitAlt})(?: \\((\\d+) г\\))?$`);
   const monthRe = new RegExp(`(\\d{1,2}) (${Object.keys(MONTHS).join("|")})(?=$|[\\s,.)·])`, "g");

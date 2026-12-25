@@ -73,7 +73,7 @@ export function LibraryList({ rows, warm }: { rows: Row[]; warm: WarmBlock[] }) 
     <div className="space-y-4">
       <div className="relative">
         <IconSearch size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
-        <Input value={q} onChange={(e) => search(e.target.value)} aria-label="Ҷустуҷӯи машқ" placeholder="Масалан: планка, пресс, squat"
+        <Input value={q} onChange={(e) => search(e.target.value)} aria-label="Ҷустуҷӯи машқ" placeholder="Масалан: планка, squat"
           inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={40} className="pl-11 pr-12"
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
         {q && (

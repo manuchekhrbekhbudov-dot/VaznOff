@@ -489,8 +489,7 @@ describe("китобхонаи калон: 200 машқи нав", () => {
     }
     for (const e of fresh) {
       const own = subs.filter((s) => s.exercise_id === e.id);
-      // машқи барнома ҳамеша иваз дорад; ба кашиш ва машқи иловагӣ танҳо ҳангоми дард лозим аст
-      if (e.plan_use !== "none") expect(own.length, e.slug).toBeGreaterThan(0);
+      expect(own.length, e.slug).toBeGreaterThan(0);
       for (const pain of e.stresses) expect(own.some((s) => s.pain === pain), `${e.slug}: дарди ${pain}`).toBe(true);
     }
   });

@@ -1434,7 +1434,7 @@ export const DICT: readonly Row[] = [
   ["машқ бо техника, хатои маъмул ва варианти хона", "упр. с техникой, частой ошибкой и домашним вариантом", "exercises with technique, a common mistake and a home version"],
   // src/app/(app)/exercises/LibraryList.tsx, src/lib/training/sections.ts
   ["Ҷустуҷӯи машқ", "Поиск упражнения", "Search exercises"],
-  ["Масалан: планка, пресс, squat", "Например: планка, пресс, присед", "E.g. plank, abs, squat"],
+  ["Масалан: планка, squat", "Например: планка, пресс", "E.g. plank, squat"],
   ["Ҷустуҷӯро тоза кардан", "Очистить поиск", "Clear the search"],
   ["Бахшҳои машқ", "Разделы упражнений", "Exercise sections"],
   ["Мувозинат", "Равновесие", "Balance"],

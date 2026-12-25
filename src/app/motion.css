@@ -94,6 +94,7 @@
   }
   .dish-live:has(> [data-wait])::after { animation: glint 1.3s ease-in-out infinite; }
   .dish-zoom::backdrop { animation: fade-in 260ms ease-out; }
+  .lazy-fig > svg { animation: fade-in 260ms ease-out; }
   .dish-zoom-info { animation: rise-in 420ms 140ms var(--ease) backwards; }
   .dish-zoom-pic .dish-live > :first-child { animation: none; }
   .dish-zoom-pic .dish-live > .dish-photo { animation: dish-drift 7s 480ms ease-in-out 2 alternate; }
