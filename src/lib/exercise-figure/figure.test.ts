@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../training/__fixtures__/library.json";
 import { FIGURE_DEFS, renderFigure, renderStatic } from "./model";
-import { FIGURES } from "./poses";
+import { ALL_FIGURES as FIGURES } from "./all";
 
 const slugs = (fixture.exercises as { slug: string }[]).map((e) => e.slug);
 
@@ -38,7 +38,9 @@ describe("расмҳои машқ", () => {
       const svg = renderFigure(fig), uses = [...svg.matchAll(/<use class="fw" href="#([^"]+)"/g)].map((m) => m[1]);
       expect(uses.length, slug).toBeGreaterThan(15);
       expect(uses.filter((x) => !ids.has(x)), slug).toEqual([]);
-      expect(svg.match(/<g class="fm">/g)!.length, slug).toBe(uses.length);
+      // сари ба паҳлӯ гардонидашуда (look) дар худи расм навишта мешавад, на аз FIGURE_DEFS
+      const inline = svg.match(/<g class="fw">/g)?.length ?? 0;
+      expect(svg.match(/<g class="fm">/g)!.length, slug).toBe(uses.length + inline);
     }
   });
 });

@@ -1,12 +1,12 @@
+import { ALL_FIGURES } from "@/lib/exercise-figure/all";
 import { renderFigure, renderFrame, renderStatic } from "@/lib/exercise-figure/model";
-import { FIGURES } from "@/lib/exercise-figure/poses";
 
 const cache = new Map<string, { moving: string; still: string }>();
 
 function svgFor(slug: string) {
   const hit = cache.get(slug);
   if (hit) return hit;
-  const fig = FIGURES[slug];
+  const fig = ALL_FIGURES[slug];
   if (!fig) return null;
   const out = { moving: renderFigure(fig), still: renderStatic(fig) };
   cache.set(slug, out);
@@ -15,7 +15,7 @@ function svgFor(slug: string) {
 
 /** Барои экрани калон: SVG бо суръати дигар ва кадрҳои алоҳида (одамчаҳои ҳозира тағйир намеёбанд) */
 export function figureSvgs(slug: string, slow = 1) {
-  const fig = FIGURES[slug];
+  const fig = ALL_FIGURES[slug];
   if (!fig) return null;
   const n = fig.frames.length;
   const last = n > 2 ? Math.floor(n / 2) : 1;
@@ -28,7 +28,7 @@ export function figureSvgs(slug: string, slow = 1) {
 }
 
 export function hasExerciseFigure(slug: string) {
-  return slug in FIGURES;
+  return slug in ALL_FIGURES;
 }
 
 /**

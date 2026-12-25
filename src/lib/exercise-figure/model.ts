@@ -6,6 +6,7 @@
  * Кунҷҳо (дараҷа), ҳамаашон мутлақ: 0 = рост ба поён, 90 = ба пеш (дар экран ба рост),
  * 180 = рост ба боло, -90 = ба қафо. Тана — самти «кос → китф» (180 = рост истода).
  */
+import { drawGear, gearBounds, gearInHand, packOnBack, type Gear } from "./gear";
 
 export type Limb = [upper: number, lower: number];
 export type LimbKey = "armN" | "armF" | "legN" | "legF";
@@ -28,22 +29,32 @@ export type Frame = {
   fix?: JointName;
   ground?: Ground;
   lift?: number;
+  /** Дарозии намоёни узв: 1 = пурра, 0.4 = қисман ба тарафи бинанда, манфӣ = ба тарафи муқобил */
+  len?: Partial<Record<LimbKey, [upper: number, lower: number]>>;
+  /** Ҷойи китфҳо: [ба боло, ба пеш] */
+  shrug?: [up: number, fwd: number];
+  /** Хамии банди даст (дараҷа, нисбат ба соид) */
+  wrist?: number;
+  /** Пушт (аз паҳлӯ): 1 = кӯз ба боло, -1 = шикам ба поён */
+  hump?: number;
+  /** Рӯй (рӯ ба рӯ): 1 = ба рости экран, -1 = ба чап нигоҳ мекунад */
+  look?: number;
 };
 
 export type Prop =
   | { t: "db"; at: "N" | "F" | "both"; look?: "plate" | "rod" | "front" }
   | { t: "plate"; at: "wN" | "sh" }
-  | { t: "band"; from: [number, number] | "tN"; both?: boolean }
+  | { t: "band"; from: [number, number] | "tN"; both?: boolean; at?: JointName }
   | { t: "bandBetween" }
   | { t: "bench"; under: JointName[]; minW?: number }
-  | { t: "box"; under: JointName }
+  | { t: "box"; under: JointName; w?: number; dx?: number }
   | { t: "bar"; low?: boolean }
-  | { t: "wall"; front?: boolean }
-  | { t: "cable"; to: [number, number] }
+  | { t: "wall"; front?: boolean; gap?: number }
+  | { t: "cable"; to: [number, number]; at?: JointName; both?: boolean }
   | { t: "footplate"; angle: number }
   | { t: "seat"; under: JointName; back?: number }
   | { t: "bike" }
-  | { t: "treadmill" }
+  | { t: "treadmill"; flat?: boolean }
   /** Гиря дар даст (ҳарду даст як гиряро медоранд) */
   | { t: "kettlebell" }
   /** Ресмон: дар кадри аввал зери пой, дар нимаи давр болои сар (намои рӯ ба рӯ) */
@@ -51,9 +62,10 @@ export type Prop =
   /** Зинапоя, ки зери пой ба поён меравад (кадрҳо: N пеш → N миёна → F пеш → F миёна) */
   | { t: "stairs" }
   /** Роҳ: 0 — ҳамвор, 10 — ба боло. Хатчаҳо ба қафо мераванд */
-  | { t: "road"; deg: number }
+  | { t: "road"; deg: number; back?: boolean }
   | { t: "elliptical" }
-  | { t: "bicycle" };
+  | { t: "bicycle" }
+  | Gear;
 
 export type Figure = {
   view?: "side" | "front";
@@ -66,13 +78,21 @@ export type Figure = {
   pause?: number;
   fix?: JointName;
   ground?: Ground;
+  /** Узвҳое, ки ба тарафи бинанда ҳаракат мекунанд: нуқтаҳо рост мераванд, дарозии намоён тағйир меёбад */
+  proj?: LimbKey[];
+  /** Намои рӯ ба рӯ: дасту пой дар пеши тана (нишаста, дастҳо дар пеши сина) */
+  top?: boolean;
+  /** Намо аз қафо: рӯй намоён нест */
+  fromBack?: boolean;
+  /** Узвҳо пурра чарх мезананд (шиноварӣ): кунҷ ҳамеша бо роҳи кӯтоҳтарин меравад */
+  spin?: boolean;
 };
 
 export const L = { torso: 46, neck: 5, headR: 9, upper: 25, fore: 23, thigh: 33, shin: 32, foot: 10, shW: 12, hipW: 7 };
 export const VIEW = { w: 240, h: 180, ground: 168, bar: 10 };
 
 type P = [number, number];
-type Pose = Record<JointName, P>;
+export type Pose = Record<JointName, P>;
 const JOINTS: JointName[] = ["hip", "sh", "head", "eN", "wN", "eF", "wF", "kN", "aN", "tN", "kF", "aF", "tF"];
 const R: Record<JointName, number> = { hip: 6, sh: 6, head: L.headR, eN: 3.7, eF: 3.7, wN: 3.2, wF: 3.2, kN: 4.5, kF: 4.5, aN: 3.7, aF: 3.7, tN: 2.7, tF: 2.7 };
 const LIMB_JOINTS: Record<LimbKey, JointName[]> = { armN: ["eN", "wN"], armF: ["eF", "wF"], legN: ["kN", "aN", "tN"], legF: ["kF", "aF", "tF"] };
@@ -95,6 +115,8 @@ function footAngle(shin: number, given: number | undefined, front: boolean) {
 const sideOff = (torso: number, w: number): P => [-w * Math.cos(rad(torso)), w * Math.sin(rad(torso))];
 
 type Roots = { shN: P; shF: P; hipN: P; hipF: P };
+const lenOf = (f: Frame, l: LimbKey, i: 0 | 1) => f.len?.[l]?.[i] ?? 1;
+const LIMBS: LimbKey[] = ["armN", "armF", "legN", "legF"];
 
 function fk(f: Frame, front: boolean): { pose: Pose; roots: Roots } {
   const hip: P = [0, 0];
@@ -102,14 +124,16 @@ function fk(f: Frame, front: boolean): { pose: Pose; roots: Roots } {
   const head = add(sh, f.head ?? f.torso, L.neck + L.headR);
   const m = (a: number) => (front ? -a : a);
   const so = sideOff(f.torso, L.shW), ho = sideOff(f.torso, L.hipW);
-  const shN: P = front ? [sh[0] + so[0], sh[1] + so[1]] : sh;
-  const shF: P = front ? [sh[0] - so[0], sh[1] - so[1]] : sh;
+  // китфҳо метавонанд каме боло ё пеш раванд (танҳо решаи даст, на худи тана)
+  const root = f.shrug ? add(add(sh, f.torso, f.shrug[0]), f.torso - 90, f.shrug[1]) : sh;
+  const shN: P = front ? [root[0] + so[0], root[1] + so[1]] : root;
+  const shF: P = front ? [root[0] - so[0], root[1] - so[1]] : root;
   const hipN: P = front ? ho : hip;
   const hipF: P = front ? [-ho[0], -ho[1]] : hip;
-  const eN = add(shN, f.armN[0], L.upper), wN = add(eN, f.armN[1], L.fore);
-  const eF = add(shF, m(f.armF[0]), L.upper), wF = add(eF, m(f.armF[1]), L.fore);
-  const kN = add(hipN, f.legN[0], L.thigh), aN = add(kN, f.legN[1], L.shin);
-  const kF = add(hipF, m(f.legF[0]), L.thigh), aF = add(kF, m(f.legF[1]), L.shin);
+  const eN = add(shN, f.armN[0], L.upper * lenOf(f, "armN", 0)), wN = add(eN, f.armN[1], L.fore * lenOf(f, "armN", 1));
+  const eF = add(shF, m(f.armF[0]), L.upper * lenOf(f, "armF", 0)), wF = add(eF, m(f.armF[1]), L.fore * lenOf(f, "armF", 1));
+  const kN = add(hipN, f.legN[0], L.thigh * lenOf(f, "legN", 0)), aN = add(kN, f.legN[1], L.shin * lenOf(f, "legN", 1));
+  const kF = add(hipF, m(f.legF[0]), L.thigh * lenOf(f, "legF", 0)), aF = add(kF, m(f.legF[1]), L.shin * lenOf(f, "legF", 1));
   const tN: P = front ? [aN[0] + 4, aN[1] + 1] : add(aN, footAngle(f.legN[1], f.footN, false), L.foot);
   const tF: P = front ? [aF[0] - 4, aF[1] + 1] : add(aF, footAngle(f.legF[1], f.footF, false), L.foot);
   return { pose: { hip, sh, head, eN, wN, eF, wF, kN, aN, tN, kF, aF, tF }, roots: { shN, shF, hipN, hipF } };
@@ -123,13 +147,41 @@ function shiftPose(p: Pose, dx: number, dy: number): Pose {
 
 function lerpFrame(a: Frame, b: Frame, k: number, front: boolean): Frame {
   const ml = (x: Limb, y: Limb): Limb => [lerp(x[0], y[0], k), lerp(x[1], y[1], k)];
+  const more: Partial<Frame> = {};
+  if (a.len || b.len) {
+    more.len = {};
+    for (const l of LIMBS) if (a.len?.[l] || b.len?.[l]) more.len[l] = [lerp(lenOf(a, l, 0), lenOf(b, l, 0), k), lerp(lenOf(a, l, 1), lenOf(b, l, 1), k)];
+  }
+  if (a.shrug || b.shrug) more.shrug = [lerp(a.shrug?.[0] ?? 0, b.shrug?.[0] ?? 0, k), lerp(a.shrug?.[1] ?? 0, b.shrug?.[1] ?? 0, k)];
+  for (const x of ["wrist", "hump", "look"] as const) if (a[x] !== undefined || b[x] !== undefined) more[x] = lerp(a[x] ?? 0, b[x] ?? 0, k);
   return {
+    ...more,
     torso: lerp(a.torso, b.torso, k), head: lerp(a.head ?? a.torso, b.head ?? b.torso, k),
     armN: ml(a.armN, b.armN), armF: ml(a.armF, b.armF), legN: ml(a.legN, b.legN), legF: ml(a.legF, b.legF),
     footN: lerp(footAngle(a.legN[1], a.footN, front), footAngle(b.legN[1], b.footN, front), k),
     footF: lerp(footAngle(a.legF[1], a.footF, front), footAngle(b.legF[1], b.footF, front), k),
     reach: lerpReach(a.reach, b.reach, k),
   };
+}
+
+/** Ҳамон ҳолат, вале кунҷи узвҳо ба кадри пешина наздиктарин (гардиши пурра бе баргаштан) */
+function unwind(f: Frame, prev: Frame): Frame {
+  const o = { ...f };
+  for (const l of LIMBS) o[l] = [near(f[l][0], prev[l][0]), near(f[l][1], prev[l][1])];
+  return o;
+}
+
+/** Проексия: нӯги ҳар қисми узв рост мехазад, кунҷ ва дарозии намоён аз ҳамин ҳисоб мешавад (ба кадри пешина наздиктар) */
+function lerpProj(l: LimbKey, a: Frame, b: Frame, k: number, prev: Frame): { ang: Limb; len: [number, number] } {
+  const ang: Limb = [0, 0], len: [number, number] = [1, 1];
+  for (const i of [0, 1] as const) {
+    const p = dir(a[l][i]), q = dir(b[l][i]), la = lenOf(a, l, i), lb = lenOf(b, l, i);
+    const x = lerp(p[0] * la, q[0] * lb, k), y = lerp(p[1] * la, q[1] * lb, k);
+    const m = Math.hypot(x, y), hint = prev[l][i];
+    const one = m < 0.02 ? hint : near(angleOf(x, y), hint), two = near(one + 180, hint);
+    if (Math.abs(two - hint) < Math.abs(one - hint)) { ang[i] = two; len[i] = -m; } else { ang[i] = one; len[i] = m; }
+  }
+  return { ang, len };
 }
 
 function lerpReach(a: Frame["reach"], b: Frame["reach"], k: number): Frame["reach"] {
@@ -203,7 +255,8 @@ function solve(
     const root: P = [root0[0] + offX, root0[1] + offY];
     const hint = f[limb];
     const worldHint: Limb = isF ? [mir(hint[0]), mir(hint[1])] : hint;
-    const sol = isArm ? ik(root, target, L.upper, L.fore, worldHint) : ik(root, target, L.thigh, L.shin, worldHint);
+    const l1 = (isArm ? L.upper : L.thigh) * Math.abs(lenOf(f, limb, 0)), l2 = (isArm ? L.fore : L.shin) * Math.abs(lenOf(f, limb, 1));
+    const sol = ik(root, target, l1, l2, worldHint);
     g[limb] = isF ? [mir(sol[0]), mir(sol[1])] : sol;
   }
   const again = fk(g, front);
@@ -251,9 +304,16 @@ function build(fig: Figure): Ctx {
       const J = fixOf(j);
       const limbs = Array.from(new Set([...keepOf(i), ...keepOf(j)]));
       const keep = limbs.map((limb) => ({ limb, target: defining(limb, i).pose[LIMB_END[limb]] }));
+      let prev = keys[i].frame;
       for (let q = 1; q < STEPS; q++) {
         const k = ease(q / STEPS);
-        const f = lerpFrame(keys[i].frame, keys[j].frame, k, front);
+        const f = lerpFrame(keys[i].frame, fig.spin ? unwind(keys[j].frame, keys[i].frame) : keys[j].frame, k, front);
+        for (const l of fig.proj ?? []) {
+          const r = lerpProj(l, keys[i].frame, keys[j].frame, k, prev);
+          f[l] = r.ang;
+          f.len = { ...f.len, [l]: r.len };
+        }
+        prev = f;
         const lift = lerp(fig.frames[i].lift ?? 0, fig.frames[j].lift ?? 0, k);
         const s = solve(front, f, { joint: J, ref: keys[i].pose[J][0] }, (p, e) =>
           lerp(groundOff(p, ruleOf(i), e, propY, 0), groundOff(p, ruleOf(j), e, propY, 0), k) - lift, keep);
@@ -261,6 +321,7 @@ function build(fig: Figure): Ctx {
       }
     }
     samples.push({ t: 1, frame: keys[0].frame, pose: keys[0].pose });
+    if (fig.spin) for (let i = 1; i < samples.length; i++) samples[i].frame = unwind(samples[i].frame, samples[i - 1].frame);
   } else {
     samples.push({ t: 0, frame: keys[0].frame, pose: keys[0].pose });
   }
@@ -399,16 +460,16 @@ const part = {
       path("M -9.6 40 C -8.8 44 -7 46.6 -4.6 47.6", S(v("top3"), 1.4)) +
       path(PELVIS_SIDE, F(v("short"))) + path("M -0.8 12 L 0.8 12 L 0.8 -7.4 L -0.8 -7.4 Z", Fn(v("stripe"))),
   /** Сар бо сарбанд (y: 0 = гардан, рӯй ба −x дар намои паҳлу) */
-  head: (front: boolean) => {
+  head: (front: boolean, face = (x: string) => x) => {
     let s = path(limbD(8.5, front ? 4.2 : 3.9, front ? 3.9 : 3.6), F(v("skin2")));
     if (front) {
       s += path(EARS, F(v("skin2"))) + path(ellD(0, 14, 8, 9.4), F(v("skin"))) +
         path("M -7.9 11 C -6.8 6.8 -3.6 4.7 0 4.7 C 3.6 4.7 6.8 6.8 7.9 11 C 6 9 4 8.2 0 8.4 C -4 8.2 -6 9 -7.9 11 Z", Fn(v("skin2"), 0.45)) +
         path("M -8.4 15.4 C -9.2 22 -4.5 24.9 0 24.9 C 4.5 24.9 9.2 22 8.4 15.4 C 6 19.6 -6 19.6 -8.4 15.4 Z", Fn(v("hair"))) +
-        path(ellD(-3, 15, 2.1, 2.5), "fill:#fff") + path(ellD(3, 15, 2.1, 2.5), "fill:#fff") +
+        face(path(ellD(-3, 15, 2.1, 2.5), "fill:#fff") + path(ellD(3, 15, 2.1, 2.5), "fill:#fff") +
         path(circD(-2.6, 14.8, 1.05), Fn(v("eye"))) + path(circD(2.6, 14.8, 1.05), Fn(v("eye"))) +
         path("M -5.2 17.6 L -1.2 18.4 M 5.2 17.6 L 1.2 18.4", S(v("hair"), 1.3)) +
-        path("M -1.8 9 C -0.6 8.2 0.6 8.2 1.8 9", S(v("skin2"), 0.8)) +
+        path("M -1.8 9 C -0.6 8.2 0.6 8.2 1.8 9", S(v("skin2"), 0.8))) +
         path("M -8.3 17 L 8.3 17 L 7.5 20.2 L -7.5 20.2 Z", F(v("band"))) + path("M -8.1 18.2 L 8.1 18.2 L 7.9 19 L -7.9 19 Z", Fn(v("top")));
     } else {
       s += path(ellD(0.6, 14, 8.2, 9.4), F(v("skin"))) + path("M -7.5 12 L -10.3 14.6 L -7.3 16 Z", F(v("skin"))) +
@@ -470,16 +531,16 @@ const womanPart = {
     : path(W_PELVIS_SIDE, F(v("short"))) + path(W_TORSO_SIDE, F(v("top"))) +
       path("M 7.8 2.5 C 5 12 4.8 20 6.8 29 C 8.2 35 8.6 42 6 46.6 C 5 47.8 4 48.4 2.8 48.8 C 5 43 5 36 3.4 29 C 1.8 20 2 12 4 2.5 Z", Fn(v("top2"))) +
       path("M -10 33.6 C -8.6 31 -6.6 30 -4.2 30.4", S(v("top2"), 0.9)) + path("M -8 2.5 L 7.8 2.5 L 7.2 4.6 L -7.6 4.6 Z", Fn(v("top2"))),
-  head: (front: boolean) => {
+  head: (front: boolean, face = (x: string) => x) => {
     const neck = path(limbD(8.5, 3.4, 3.1), F(v("skin2")));
     const lash = `;stroke:${v("ink")}`;
     if (front) return path("M 4 20 C 11.5 21 14.4 14 12.6 6.4 C 12 3.4 9.6 2.6 9.2 5 C 9.8 10 8.4 14 5 16 Z", F(v("hair"))) + neck +
       path(ellD(0, 14, 7.5, 9.2), F(v("skin"))) +
       path("M -7.8 11.4 C -10.4 21 -5.4 25.6 0 25.6 C 5.4 25.6 10.4 21 7.8 11.4 C 7.4 16 4.4 19.2 -1.6 20 C -5 19.4 -7.2 16 -7.8 11.4 Z", F(v("hair"))) +
-      path(ellD(-3, 13.6, 1.9, 2.4), "fill:#fff") + path(ellD(3, 13.6, 1.9, 2.4), "fill:#fff") +
+      face(path(ellD(-3, 13.6, 1.9, 2.4), "fill:#fff") + path(ellD(3, 13.6, 1.9, 2.4), "fill:#fff") +
       path(circD(-2.7, 13.4, 1.15), Fn(v("eye"))) + path(circD(2.7, 13.4, 1.15), Fn(v("eye"))) +
       path("M -5.6 14.8 C -4.4 16.4 -2 16.4 -1 15 M 5.6 14.8 C 4.4 16.4 2 16.4 1 15", `fill:none;stroke-width:1;stroke-linecap:round${lash}`) +
-      path("M -1.9 8.6 C -0.6 7.6 0.6 7.6 1.9 8.6", S("#c2514f", 1.2)) +
+      path("M -1.9 8.6 C -0.6 7.6 0.6 7.6 1.9 8.6", S("#c2514f", 1.2))) +
       path("M -7.9 17.6 C -4 20.6 4 20.6 7.9 17.6 L 7.4 20.2 C 4 23 -4 23 -7.4 20.2 Z", F(v("band")));
     return path("M 7.2 21 C 14 23.4 17.6 17 16 9.4 C 15.4 5.6 13.4 1.6 11.4 2.6 C 11.6 7.4 12.4 12 7.6 15.6 Z", F(v("hair"))) + neck +
       path(ellD(0.4, 14, 7.8, 9.2), F(v("skin"))) + path("M -7 11.8 L -9.2 13.6 L -6.9 15 Z", F(v("skin"))) +
@@ -511,6 +572,11 @@ export const FIGURE_DEFS =
   WOMAN_DEFS + `</defs></svg>`;
 
 type Mode = { animate: true } | { animate: false; frame: number };
+
+/** Барои санҷиш: ҷойи ҳамаи буғумҳо дар ҳамаи лаҳзаҳои ҳаракат (y-и поёни буғум, бо ғафсии он) */
+export function figureTrack(fig: Figure): { pose: Pose; low: number }[] {
+  return build(fig).samples.map(({ pose }) => ({ pose, low: Math.max(...JOINTS.map((j) => pose[j][1] + R[j])) }));
+}
 
 /** Барои санҷиш: як кадри алоҳида */
 export function renderFrame(fig: Figure, frame: number): string {
@@ -576,6 +642,16 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
     return `<line ${p.attrs} ${q.attrs} ${sk(color, w)}>${p.el}${q.el}</line>`;
   };
 
+  /** Роҳи худи ашё (тӯб): нуқта барои ҳар кадр, байни онҳо бо ҳамон ритми ҳаракат */
+  const track = (pts: P[], content: string) => {
+    if (!animate) return `<g transform="translate(${fmt(pts[mode.animate ? 0 : mode.frame][0])} ${fmt(pts[mode.animate ? 0 : mode.frame][1])})">${content}</g>`;
+    const vals = ctx.samples.map((_, i) => {
+      const a = pts[Math.floor(i / STEPS) % ctx.n], b = pts[(Math.floor(i / STEPS) + 1) % ctx.n], k = ease((i % STEPS) / STEPS);
+      return `${fmt(lerp(a[0], b[0], k))} ${fmt(lerp(a[1], b[1], k))}`;
+    });
+    return `<g transform="translate(${vals[0]})">${anim("transform", "translate", vals)}${content}</g>`;
+  };
+
   const props = fig.props ?? [];
   const ring = `<circle cx="0" cy="0" r="16" style="fill:none;stroke:${C.iron};stroke-width:6"/><circle cx="0" cy="0" r="3" ${fl(C.iron)}/>`;
   const hand = (side: "N" | "F") => {
@@ -588,45 +664,87 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
         else s += `<rect x="-11" y="-1.5" width="22" height="4" rx="2" ${fl(C.eq)}/><rect x="-14" y="-5.5" width="7" height="12" rx="2.4" ${fl(C.iron)}/><rect x="7" y="-5.5" width="7" height="12" rx="2.4" ${fl(C.iron)}/>`;
       }
       if (pr.t === "plate" && pr.at === "wN" && side === "N") s += ring;
+      if (side === "N" && pr.t === "racket") s += gearInHand(pr, C);
       if (pr.t === "kettlebell" && side === "N") s += `<ellipse cx="0" cy="5.5" rx="5.6" ry="5.4" style="fill:none;stroke:${C.iron};stroke-width:3"/><circle cx="0" cy="16" r="9" ${fl(C.iron)}/><circle cx="0" cy="16" r="4.4" style="fill:none;stroke:${C.acc};stroke-width:1.6"/>`;
     }
     return s;
   };
 
+  // Дарозии намоёни узв: агар ягон кадр «len» надошта бошад, расм айнан мисли пештара мемонад
+  const lens = (l: LimbKey, i: 0 | 1) => (animate ? ctx.samples.map((x) => lenOf(x.frame, l, i)) : [lenOf(key.frame, l, i)]);
+  const short = (l: LimbKey) => ctx.samples.some((x) => x.frame.len?.[l]);
+  const same = (v: number[]) => v.every((x) => Math.abs(x - v[0]) < 0.004);
+  const f2 = (x: number) => String(Math.round(x * 1000) / 1000);
+  /** Худи қисми узв, кӯтоҳ карда */
+  const squash = (l: LimbKey, i: 0 | 1, content: string) => {
+    if (!short(l)) return content;
+    const v = lens(l, i);
+    return `<g transform="scale(1 ${f2(v[0])})">${same(v) ? "" : anim("transform", "scale", v.map((x) => `1 ${f2(x)}`))}${content}</g>`;
+  };
+  /** Қисми оянда аз нӯги узв сар мешавад */
+  const tip = (l: LimbKey, i: 0 | 1, len: number, content: string) => {
+    if (!short(l)) return `<g transform="translate(0 ${len})">${content}</g>`;
+    const v = lens(l, i);
+    return `<g transform="translate(0 ${fmt(len * v[0])})">${same(v) ? "" : anim("transform", "translate", v.map((x) => `0 ${fmt(len * x)}`))}${content}</g>`;
+  };
+  const wrists = ctx.samples.some((x) => x.frame.wrist !== undefined);
+
   const arm = (side: "N" | "F", far: boolean) => {
     const g = (f: Frame) => (side === "N" ? f.armN : f.armF);
     const m = side === "N" ? (x: number) => x : mir;
     const p: Part = { front, far, side };
+    const l: LimbKey = side === "N" ? "armN" : "armF";
+    const fist = limb("hand", p) + hand(side);
+    // банди даст хам мешавад: каф каме дарозтар кашида мешавад, то ҳаракаташ намоён бошад
+    const palm = wrists ? rot((f) => f.wrist ?? 0, path(limbD(7, 3, 3.2), F(c(p, "skin2"))) + `<g transform="translate(0 6.5)">${fist}</g>`) : fist;
     return rot((f) => m(g(f)[0]) - f.torso,
-      limb("upperArm", p) + limb("shoulder", p) +
-      `<g transform="translate(0 ${L.upper})">` +
-      rot((f) => m(g(f)[1]) - m(g(f)[0]), limb("foreArm", p) + `<g transform="translate(0 ${L.fore})">${limb("hand", p)}${hand(side)}</g>`) +
-      limb("elbow", p) +
-      `</g>`);
+      squash(l, 0, limb("upperArm", p) + limb("shoulder", p)) +
+      tip(l, 0, L.upper,
+        rot((f) => m(g(f)[1]) - m(g(f)[0]), squash(l, 1, limb("foreArm", p)) + tip(l, 1, L.fore, palm)) +
+        limb("elbow", p)));
   };
   const leg = (side: "N" | "F", far: boolean) => {
     const g = (f: Frame) => (side === "N" ? f.legN : f.legF);
     const m = side === "N" ? (x: number) => x : mir;
     const foot = (f: Frame) => (side === "N" ? f.footN : f.footF) ?? footAngle(g(f)[1], undefined, front);
     const p: Part = { front, far, side };
+    const l: LimbKey = side === "N" ? "legN" : "legF";
     return rot((f) => m(g(f)[0]),
-      limb("thigh", p) +
-      `<g transform="translate(0 ${L.thigh})">` +
-      rot((f) => m(g(f)[1]) - m(g(f)[0]),
-        limb("shin", p) +
-        `<g transform="translate(0 ${L.shin})">` +
-        (front ? part.foot(p) : rot((f) => foot(f) - m(g(f)[1]), part.foot(p))) +
-        `</g>`) +
-      limb("knee", p) +
-      `</g>`);
+      squash(l, 0, limb("thigh", p)) +
+      tip(l, 0, L.thigh,
+        rot((f) => m(g(f)[1]) - m(g(f)[0]),
+          squash(l, 1, limb("shin", p)) +
+          tip(l, 1, L.shin, front ? part.foot(p) : rot((f) => foot(f) - m(g(f)[1]), part.foot(p)))) +
+        limb("knee", p)));
   };
 
   const shX = front ? L.shW : 0;
   // тана 180° гардонида шудааст → дар фазои маҳаллии тана x чаппа аст
-  const armNode = (side: "N" | "F", far: boolean) =>
-    `<g transform="translate(${front ? (side === "N" ? -shX : shX) : 0} ${L.torso})">${arm(side, far)}</g>`;
-  const onBack = props.some((p) => p.t === "plate" && p.at === "sh") ? `<g transform="translate(9 ${L.torso - 1})"><circle cx="0" cy="0" r="13" style="fill:none;stroke:${C.iron};stroke-width:5"/><circle cx="0" cy="0" r="3" ${fl(C.iron)}/></g>` : "";
-  const headEl = rot((f) => (f.head ?? f.torso) - f.torso, `<g transform="translate(0 -1)">${trunk("head", front)}</g>`);
+  const shrugs = ctx.samples.some((x) => x.frame.shrug);
+  const armNode = (side: "N" | "F", far: boolean) => {
+    const x = front ? (side === "N" ? -shX : shX) : 0;
+    if (!shrugs) return `<g transform="translate(${x} ${L.torso})">${arm(side, far)}</g>`;
+    const at = (f: Frame) => `${fmt(x - (f.shrug?.[1] ?? 0))} ${fmt(L.torso + (f.shrug?.[0] ?? 0))}`;
+    return `<g transform="translate(${at(animate ? ctx.samples[0].frame : key.frame)})">${animate ? anim("transform", "translate", ctx.samples.map((q) => at(q.frame))) : ""}${arm(side, far)}</g>`;
+  };
+  const pack = props.some((p) => p.t === "pack") ? packOnBack(C) : "";
+  const onBack = pack + (props.some((p) => p.t === "plate" && p.at === "sh") ? `<g transform="translate(9 ${L.torso - 1})"><circle cx="0" cy="0" r="13" style="fill:none;stroke:${C.iron};stroke-width:5"/><circle cx="0" cy="0" r="3" ${fl(C.iron)}/></g>` : "");
+  // намо аз қафо: рӯйро мӯй мепӯшонад
+  const nape = fig.fromBack ? path(ellD(0, 14.6, 8.4, 9.9), F(v("hair"))) + path("M -8.3 17 L 8.3 17 L 7.5 20.2 L -7.5 20.2 Z", F(v("band"))) : "";
+  /** Чизе, ки байни кадрҳо танҳо ҷой ё андозааш тағйир меёбад */
+  const shift = (type: "translate" | "scale", get: (f: Frame) => string, content: string) => {
+    const vals = animate ? ctx.samples.map((x) => get(x.frame)) : [get(key.frame)];
+    return `<g transform="${type}(${vals[0]})">${vals.every((x) => x === vals[0]) ? "" : anim("transform", type, vals)}${content}</g>`;
+  };
+  // сар ба рост/чап: танҳо чашму даҳон мелағжанд (дар фазои тана x чаппа аст)
+  const face = (content: string) => shift("translate", (f) => `${fmt(-3.6 * (f.look ?? 0))} 0`, content);
+  const headArt = front && ctx.samples.some((x) => x.frame.look !== undefined)
+    ? `<g class="fm">${part.head(true, face)}</g><g class="fw">${womanPart.head(true, face)}</g>` : trunk("head", front);
+  const headEl = rot((f) => (f.head ?? f.torso) - f.torso, `<g transform="translate(0 -1)">${headArt}${nape}</g>`);
+  // пушти кӯз (гурба) ва шикам ба поён (гов): аз паси тана мебарояд
+  const spine = ctx.samples.some((x) => x.frame.hump !== undefined)
+    ? shift("scale", (f) => `${f2(Math.max(0.05, f.hump ?? 0))} 1`, path("M 0 3 C 23 8 24 38 2 48 Z", F(v("top2")))) +
+      shift("scale", (f) => `${f2(Math.max(0.05, -(f.hump ?? 0)))} 1`, path("M 0 4 C -21 8 -21 34 0 44 Z", F(v("top")))) : "";
   const headNode = `<g transform="translate(0 ${L.torso})">${headEl}</g>`;
 
   // дар намои паҳлу тарафи дур торик аст; дар намои рӯ ба рӯ ҳарду якхела
@@ -640,7 +758,9 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
   };
   const T = (content: string) => rot((f) => f.torso, content);
   // тартиб: дасти дур, пойи дур, сар, тана, пойи наздик, дасти наздик
-  const body = T(armNode("F", far)) + legAt("F", far) + T(headNode + trunk("torso", front) + onBack) + legAt("N", false) + T(armNode("N", false));
+  const body = fig.top
+    ? T(headNode + spine + trunk("torso", front) + onBack) + legAt("F", far) + legAt("N", false) + T(armNode("F", far)) + T(armNode("N", false))
+    : T(armNode("F", far)) + legAt("F", far) + T(headNode + spine + trunk("torso", front) + onBack) + legAt("N", false) + T(armNode("N", false));
   const root = move((p) => p.hip, body);
   // сояи зери пой
   const onRoad = props.some((p) => p.t === "road" || p.t === "stairs");
@@ -664,8 +784,8 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
         break;
       }
       case "box": {
-        const x = k0[pr.under][0] + 3, top = ctx.propY;
-        back += `<rect x="${fmt(x - 22)}" y="${fmt(top)}" width="44" height="${fmt(G - top + 1)}" rx="4" ${fl(C.eq)}/>`;
+        const x = k0[pr.under][0] + 3 + (pr.dx ?? 0), top = ctx.propY, w = pr.w ?? 44;
+        back += `<rect x="${fmt(x - w / 2)}" y="${fmt(top)}" width="${w}" height="${fmt(G - top + 1)}" rx="4" ${fl(C.eq)}/>`;
         break;
       }
       case "bar": {
@@ -683,7 +803,7 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
           back += `<rect x="${fmt(x)}" y="12" width="9" height="${G - 12}" rx="2" ${fl(C.eq)}/>`;
           break;
         }
-        const x = Math.min(k0.hip[0], k0.sh[0]) - 8;
+        const x = Math.min(k0.hip[0], k0.sh[0]) - 8 - (pr.gap ?? 0);
         back += `<rect x="${fmt(x - 9)}" y="12" width="9" height="${G - 12}" rx="2" ${fl(C.eq)}/>`;
         break;
       }
@@ -693,8 +813,9 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
           if (pr.both) back += link((p) => [p.aF[0] + 3, p.aF[1] + 3], (p) => p.wF, C.acc, 3);
         } else {
           const a: P = [k0.sh[0] + pr.from[0], k0.sh[1] + pr.from[1]];
+          const end = pr.at ?? "wN";
           back += `<line x1="${fmt(a[0])}" y1="${fmt(a[1] - 9)}" x2="${fmt(a[0])}" y2="${fmt(a[1] + 9)}" ${sk(C.eq, 6)}/>`;
-          fore += link(() => a, (p) => p.wN, C.acc, 3);
+          fore += link(() => a, (p) => p[end], C.acc, 3);
           if (pr.both) back += link(() => a, (p) => p.wF, C.acc, 3);
         }
         break;
@@ -705,7 +826,13 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
       case "cable": {
         const a: P = [k0.sh[0] + pr.to[0], k0.sh[1] + pr.to[1]];
         back += `<circle cx="${fmt(a[0])}" cy="${fmt(a[1])}" r="6" style="fill:none;stroke:${C.eq};stroke-width:3"/>`;
-        back += link(() => a, (p) => p.wN, C.eq, 2);
+        const end = pr.at ?? "wN";
+        back += link(() => a, (p) => p[end], C.eq, 2);
+        if (pr.both) {
+          // ду блок аз ду тараф (намои рӯ ба рӯ)
+          const b: P = [k0.sh[0] - pr.to[0], a[1]];
+          back += `<circle cx="${fmt(b[0])}" cy="${fmt(b[1])}" r="6" style="fill:none;stroke:${C.eq};stroke-width:3"/>` + link(() => b, (p) => p.wF, C.eq, 2);
+        }
         break;
       }
       case "footplate": {
@@ -741,7 +868,7 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
       case "treadmill": {
         const a = k0.aN, w = k0.wN;
         const x1 = a[0] - 62, x2 = a[0] + 58;
-        back += `<line x1="${fmt(x1)}" y1="${G - 4}" x2="${fmt(x2)}" y2="${G - 16}" ${sk(C.eq, 7)}/>` +
+        back += `<line x1="${fmt(x1)}" y1="${pr.flat ? G + 1 : G - 4}" x2="${fmt(x2)}" y2="${pr.flat ? G + 1 : G - 16}" ${sk(C.eq, 7)}/>` +
           `<line x1="${fmt(x2 - 2)}" y1="${G - 16}" x2="${fmt(x2 + 4)}" y2="${fmt(w[1] - 4)}" ${sk(C.eq, 5)}/>` +
           `<line x1="${fmt(x2 + 4)}" y1="${fmt(w[1] - 4)}" x2="${fmt(x2 - 22)}" y2="${fmt(w[1] - 4)}" ${sk(C.eq, 4)}/>`;
         break;
@@ -777,7 +904,7 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
         const y = (px: number) => fmt(G - (px - x) * k);
         back += `<path d="M ${fmt(x - 300)} ${y(x - 300)} L ${fmt(x + 300)} ${y(x + 300)} L ${fmt(x + 300)} ${G + 120} L ${fmt(x - 300)} ${G + 120} Z" ${fl(C.eq)}/>` +
           `<line x1="${fmt(x - 300)}" y1="${fmt(G + 300 * k + 5.5)}" x2="${fmt(x + 300)}" y2="${fmt(G - 300 * k + 5.5)}" stroke-dasharray="14 16" style="stroke:${C.bg};stroke-width:2.2" stroke-linecap="round">` +
-          `${animate ? `<animate attributeName="stroke-dashoffset" values="0;90" dur="${dur}" repeatCount="indefinite"/>` : ""}</line>`;
+          `${animate ? `<animate attributeName="stroke-dashoffset" values="${pr.back ? "90;0" : "0;90"}" dur="${dur}" repeatCount="indefinite"/>` : ""}</line>`;
         break;
       }
       case "elliptical": {
@@ -807,7 +934,12 @@ function renderBody(ctx: Ctx, mode: Mode, inner = false, under = ""): string {
         fore += link(() => crank, (p) => [p.aN[0] + 4, p.aN[1] + 5], C.iron, 3);
         break;
       }
-      default: break;
+      case "db": case "plate": case "kettlebell": break;
+      default: {
+        const g = drawGear(pr, { front, animate, G, k0, keys: ctx.keys.map((k) => k.pose), C, fmt, sk, fl, link, move, track });
+        back += g.back ?? "";
+        fore += g.fore ?? "";
+      }
     }
   }
   if (inner) return `${back}${root}${fore}`;
@@ -833,9 +965,9 @@ function bounds(ctx: Ctx) {
         const w = Math.max(Math.max(...xs) - Math.min(...xs) + 20, pr.minW ?? 30); ext(c - w / 2, ctx.propY); ext(c + w / 2, G); break; }
       case "box": ext(k0[pr.under][0] - 19, ctx.propY); ext(k0[pr.under][0] + 25, G); break;
       case "bar": { const w = k0.wN; ext(w[0] - 48, pr.low ? w[1] : VIEW.bar - 8); ext(w[0] + 48, pr.low ? w[1] : VIEW.bar); break; }
-      case "wall": ext(Math.min(k0.hip[0], k0.sh[0]) - 18, 12); break;
+      case "wall": ext(Math.min(k0.hip[0], k0.sh[0]) - 18 - (pr.gap ?? 0), 12); break;
       case "band": if (Array.isArray(pr.from)) ext(k0.sh[0] + pr.from[0], k0.sh[1] + pr.from[1], 10); break;
-      case "cable": ext(k0.sh[0] + pr.to[0], k0.sh[1] + pr.to[1], 8); break;
+      case "cable": ext(k0.sh[0] + pr.to[0], k0.sh[1] + pr.to[1], 8); if (pr.both) ext(k0.sh[0] - pr.to[0], k0.sh[1] + pr.to[1], 8); break;
       case "footplate": for (const smp of ctx.samples) ext(smp.pose.aN[0], smp.pose.aN[1], 24); break;
       case "seat": { const p = k0[pr.under]; ext(p[0] - 18, p[1]); ext(p[0] + 22, G);
         if (pr.back !== undefined) { const d = dir(pr.back); ext(p[0] - 10 + d[0] * 56, p[1] + R[pr.under] + d[1] * 56); } break; }
@@ -844,7 +976,8 @@ function bounds(ctx: Ctx) {
       case "rope": ext(k0.head[0], Math.min(...ctx.keys.map((k) => k.pose.head[1])) - 26); break;
       case "elliptical": ext(k0.hip[0] - 58, G); ext(k0.hip[0] + 56, G); break;
       case "bicycle": ext(k0.hip[0] - 47, G); ext(k0.wN[0] + 36, G); break;
-      default: break;
+      case "db": case "bandBetween": case "kettlebell": case "stairs": case "road": break;
+      default: gearBounds(pr, { k0, keys: ctx.keys.map((k) => k.pose), samples: ctx.samples.map((x) => x.pose), G, front: ctx.front }, ext);
     }
   }
   y1 = Math.min(y1, VIEW.ground + 4);
