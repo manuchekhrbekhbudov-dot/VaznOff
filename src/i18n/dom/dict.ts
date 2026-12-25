@@ -914,6 +914,7 @@ export const DICT: readonly Row[] = [
   // src/lib/antispam.ts
   ["Хатогӣ рух дод. Саҳифаро нав кунед ва боз кӯшиш кунед.", "Произошла ошибка. Обновите страницу и попробуйте снова.", "Something went wrong. Refresh the page and try again."],
   ["Форма хеле зуд фиристода шуд. Каме сабр кунед ва боз пахш кунед.", "Форма отправлена слишком быстро. Подождите немного и нажмите снова.", "The form was sent too fast. Wait a moment and press again."],
+  ["Ҳоло якбора бисёр одам сабт мешавад. Як дақиқа сабр кунед ва боз пахш кунед.", "Сейчас одновременно регистрируется много людей. Подождите минуту и нажмите снова.", "Many people are signing up right now. Wait a minute and press again."],
   ["Аз ин шабака аккаунтҳои зиёд сохта шуд. Як соат баъд боз кӯшиш кунед.", "С этой сети создано много аккаунтов. Попробуйте через час.", "Too many accounts were created from this network. Try again in an hour."],
   // src/lib/data/places.ts
   ["Рӯйхати шаҳру залҳо бор нашуд", "Не удалось загрузить список городов и залов", "Couldn't load the list of cities and gyms"],
