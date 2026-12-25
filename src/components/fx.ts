@@ -1,11 +1,12 @@
 /**
  * Барф, мушак ва барфакҳои хурд: ҳамааш дар canvas, бе китобхона. Ҳеҷ кадом ламсро намегирад.
- * Бо «ҳаракати кам» ва дар телефони суст (data-lite, data-slow) ҳеҷ чиз иҷро намешавад.
+ * Бо «ҳаракати кам» ва дар телефони бо хотираи кам (data-lite) ҳеҷ чиз иҷро намешавад.
+ * Агар саҳифа суст равад (data-slow), барфи доимӣ меистад, вале мушаки кӯтоҳ мемонад.
  */
 const root = () => document.documentElement;
-export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || root().dataset.lite === "1" || root().dataset.slow === "1";
+export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || root().dataset.lite === "1";
 
-/** Телефон ба ҳаракатҳо намерасад (< 26 кадр дар сония): барф ва дурахшро хомӯш мекунем. iPhone хотираи худро намегӯяд, пас танҳо чен кардан мумкин аст. */
+/** Телефон ба ҳаракатҳо намерасад (< 22 кадр дар сония): барф ва дурахшро хомӯш мекунем. iPhone хотираи худро намегӯяд, пас танҳо чен кардан мумкин аст. */
 export function watchSpeed(): () => void {
   let raf = 0;
   const wait = setTimeout(() => {
@@ -15,7 +16,7 @@ export function watchSpeed(): () => void {
       n++;
       if (t - t0 < 1500) raf = requestAnimationFrame(count);
       // саҳифаи пинҳон кадр намедиҳад: он вақт хулоса намебарорем
-      else if (t - t0 < 2500 && n / ((t - t0) / 1000) < 26) root().dataset.slow = "1";
+      else if (t - t0 < 2500 && n / ((t - t0) / 1000) < 22) root().dataset.slow = "1";
     });
   }, 2000);
   return () => { clearTimeout(wait); cancelAnimationFrame(raf); };
@@ -67,7 +68,7 @@ function fit(c: HTMLCanvasElement) {
  */
 export function snowfall(c: HTMLCanvasElement, o: { count: number; seconds?: number; shade?: boolean; big?: number; under?: Element | null }): () => void {
   const g = c.getContext("2d");
-  if (!g || calm()) return () => { /* */ };
+  if (!g || calm() || root().dataset.slow) return () => { /* */ };
   let { dpr, w, h } = fit(c), raf = 0, last = 0, age = 0, seen = true, covered = false;
   const big = o.big ?? 15;
   const kinds = [[2.6, false], [4, false], [6, false], [big * 0.7, true], [big, true]] as const;
