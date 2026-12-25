@@ -35,6 +35,8 @@ export type FoodRow = {
   verified?: boolean; on_menu?: boolean; fried?: boolean;
   fiber_100?: number | null; sugar_100?: number | null; sodium_mg_100?: number | null;
   raw_factor?: number | null; raw_label?: string | null;
+  /** душанбее, ки аз он таом ба менюи худкор медарояд; холӣ = аз аввал */
+  menu_from?: string | null;
   cook_minutes?: number | null; steps?: string[] | null; image_url?: string | null;
   parts?: RecipePart[];
 };
@@ -125,10 +127,13 @@ export function foodHeavyReasons(f: FoodRow, kcal: number, grams: number, dayKca
   }, dayKcal);
 }
 
-/** Хӯрокҳое, ки ба меню дохил шуда метавонанд */
-export function menuPool(foods: readonly FoodRow[], meal?: Meal): FoodRow[] {
+/**
+ * Хӯрокҳое, ки ба меню дохил шуда метавонанд. Бо `monday` — танҳо онҳое, ки то ин ҳафта дар меню буданд:
+ * таоми нав аз душанбеи оянда медарояд, то менюи ҳафтае, ки барояш бозор шудааст, иваз нашавад.
+ */
+export function menuPool(foods: readonly FoodRow[], meal?: Meal, monday?: string): FoodRow[] {
   return foods.filter((f) => f.on_menu && f.verified !== false && f.kcal_100 != null && n(f.kcal_100) > 0
-    && (!meal || f.meal_tags.includes(meal)));
+    && (!meal || f.meal_tags.includes(meal)) && (!monday || !f.menu_from || f.menu_from <= monday));
 }
 
 // ---------------------------------------------------------------- порция барои норми вақти хӯрок
@@ -178,10 +183,11 @@ export function fitMeal(dish: FoodRow, target: number, meal: Meal, index: FoodIn
  * Андозаи табақ барои мизоҷ. Одатан табақ то 1,4 баробар калон мешавад. Агар бо ин сафеда аз
  * 1,6 г/кг гузарад (мизоҷи сабуктар ва фаъол), табақ хурдтар мемонад ва боқимондаро себ, гречка
  * ё картошка пур мекунад. Барои нормаи хеле калон (аз 2400 ккал) иловаҳо калонтар мешаванд.
+ * Аз рӯи таомҳои ҳамон ҳафта (`monday`) ҳисоб мешавад: таоми нав порцияи ин ҳафтаро дигар намекунад.
  */
-export function fitFor(foods: readonly FoodRow[], targets: Targets, index = indexFoods(foods)): Fit {
+export function fitFor(foods: readonly FoodRow[], targets: Targets, index = indexFoods(foods), monday?: string): Fit {
   const side = Math.max(1, Math.round((targets.kcal / 2400) * 10) / 10);
-  const pools = MEALS.map((meal) => ({ meal, pool: menuPool(foods, meal) })).filter((x) => x.pool.length);
+  const pools = MEALS.map((meal) => ({ meal, pool: menuPool(foods, meal, monday) })).filter((x) => x.pool.length);
   let fit: Fit = { comfort: 1.4, side };
   for (const comfort of [1.4, 1.35, 1.3, 1.25, 1.2, 1.15, 1.1, 1.05, 1, 0.95, 0.9]) {
     fit = { comfort, side };
@@ -293,10 +299,10 @@ export function buildWeekMenu(o: {
   const index = indexFoods(o.foods);
   const monday = mondayOf(o.date);
   const basis = o.basis ?? o.targets;
-  const fit = fitFor(o.foods, basis, index);
+  const fit = fitFor(o.foods, basis, index, monday);
   const orders = Object.fromEntries(MEALS.map((meal) => [
     meal,
-    weekOrder(menuPool(o.foods, meal), meal, monday, o.seed)
+    weekOrder(menuPool(o.foods, meal, monday), meal, monday, o.seed)
       .map((f) => candidate(f, basis.meals[meal], meal, index, basis.kcal, fit)).filter((c): c is Cand => !!c),
   ])) as Record<Meal, Cand[]>;
   const used = new Set<number>(), again = new Set<number>();
@@ -382,13 +388,13 @@ export type SwapOption = MenuItem & { total: number; totalGrams: number };
 
 /**
  * «Иваз кардан»: хӯрокҳои дигари ҳамон вақт, фарқи калория то 10 %, дар ҳафта на зиёда аз 2 бор,
- * на вазнин. Аввал онҳое, ки ин ҳафта ҳоло набуданд.
+ * на вазнин. Аввал онҳое, ки ин ҳафта ҳоло набуданд. Таоми нав дар ин ҷо дарҳол ҳаст.
  */
 export function swapOptions(o: {
   foods: readonly FoodRow[]; week: readonly DayMenu[]; date: string; meal: Meal; targets: Targets; basis?: Targets; seed: string; max?: number;
 }): SwapOption[] {
   const index = indexFoods(o.foods);
-  const fit = fitFor(o.foods, o.basis ?? o.targets, index);
+  const fit = fitFor(o.foods, o.basis ?? o.targets, index, mondayOf(o.date));
   const now = o.week.find((d) => d.date === o.date)?.meals.find((m) => m.meal === o.meal);
   if (!now || !now.kcal) return [];
   // хӯроки худи тренер метавонад аз ҳиссаи ин вақт камтар ё бештар бошад: ивазҳо ба он баробар мешаванд

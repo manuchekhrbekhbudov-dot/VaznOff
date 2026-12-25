@@ -13,8 +13,8 @@ const targets = dailyTargets(base);
 const build = (o: Partial<Parameters<typeof buildWeekMenu>[0]> = {}) => buildWeekMenu({ foods, date: "2026-12-23", targets, seed: "client-a", ...o });
 
 describe("базаи хӯрок", () => {
-  it("камаш 45 хӯрок: 15 наҳорӣ, 15 нисфирӯзӣ, 15 шом (ва газакҳо)", () => {
-    expect(MEALS.map((m) => menuPool(foods, m).length)).toEqual([15, 15, 15, 8]);
+  it("100 хӯроки меню: 25 наҳорӣ, 30 нисфирӯзӣ, 30 шом, 15 газак", () => {
+    expect(MEALS.map((m) => menuPool(foods, m).length)).toEqual([25, 30, 30, 15]);
   });
   it("ҳар хӯрок: грамм, таркиб, қадамҳо, то 30 дақиқа, манбаъ санҷида", () => {
     for (const f of menuPool(foods)) {
@@ -37,6 +37,21 @@ describe("базаи хӯрок", () => {
       const item = makeItem(f, 1, index);
       expect(item.protein, f.name_tj).toBeGreaterThanOrEqual(15);
       expect(item.produce, f.name_tj).toBeGreaterThanOrEqual(80);
+    }
+  });
+  it("намаки як хӯрок то 1,8 г (газак то 1 г), бе шакар, асал ва равғани маска", () => {
+    for (const f of menuPool(foods)) {
+      const item = makeItem(f, 1, index), slugs = item.ingredients.map((i) => i.slug);
+      expect(item.salt, f.name_tj).toBeLessThanOrEqual(f.meal_tags.includes("snack") ? 1 : 1.8);
+      for (const x of ["sugar", "honey", "butter"]) expect(slugs, f.name_tj).not.toContain(x);
+    }
+  });
+  it("мағз дар номи таом навишта шудааст: касе, ки аллергия дорад, дарҳол мебинад", () => {
+    const NUTS: Record<string, RegExp> = { walnuts: /чормағз/i, almonds: /бодом/i, peanuts: /арахис|чинак/i, hazelnuts: /финдиқ|фундук/i };
+    for (const f of menuPool(foods)) for (const p of f.parts!) {
+      const nut = NUTS[index.get(p.food_id)!.slug];
+      if (nut) expect(f.name_tj).toMatch(nut);
+      else expect(index.get(p.food_id)!.category, `${f.name_tj}: мағзи нав`).not.toBe("nuts");
     }
   });
   it("маҳсулоти қимат ва ҳаром нест", () => {
@@ -79,14 +94,25 @@ describe("менюи ҳафта", () => {
       expect(d.protein, d.date).toBeGreaterThanOrEqual(t.proteinMin);
     }
   });
-  // Порсия бояд ба меъда ғунҷад: дар рӯз то 1,45 г барои ҳар ккал (шӯрбо обаш низ ҳисоб)
+  // WHO «Healthy diet»: чарб то 30% калория; нахҳо аз 25 г дар рӯз
+  it.each(PEOPLE)("$sex, $weightKg кг, $age сола: чарб дар ҳафта то 30% калория, нахҳо аз 25 г дар рӯз", (p) => {
+    const t = dailyTargets(p);
+    for (const seed of ["a", "b", "c", "d"]) {
+      const items = build({ targets: t, seed }).flatMap((d) => d.meals.flatMap((m) => [m.dish!, ...m.sides]));
+      const sum = (key: "kcal" | "fat" | "fiber") => items.reduce((s, i) => s + i[key], 0);
+      expect((sum("fat") * 9) / sum("kcal"), seed).toBeLessThanOrEqual(0.3);
+      expect(sum("fiber") / 7, seed).toBeGreaterThanOrEqual(25);
+    }
+  });
+  // Порсия бояд ба меъда ғунҷад: дар ҳафта миёна то 1,2 г барои ҳар ккал (2000 ккал ≈ 2,4 кг бо оби шӯрбо).
+  // Нормаи хеле калон (одами 160–200 кг) бо себ ва картошка пур мешавад, онҳо вазнинтаранд: то 1,35 г.
   it.each(PEOPLE)("$sex, $weightKg кг, $age сола: порсияҳо воқеӣ, на кило-кило", (p) => {
     const t = dailyTargets(p);
     for (const seed of ["a", "b", "c", "d"]) {
       const days = build({ targets: t, seed });
       for (const d of days) for (const m of d.meals) expect(m.grams / m.target, `${d.date} ${m.dish!.name}: ${m.grams} г`).toBeLessThan(1.75);
       const total = days.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.grams, 0), 0) / days.length;
-      expect(total / t.kcal, `${Math.round(total)} г дар рӯз`).toBeLessThan(1.3);
+      expect(total / t.kcal, `${Math.round(total)} г дар рӯз`).toBeLessThan(t.kcal > 3000 ? 1.35 : 1.2);
     }
   });
   it("ҳамон мизоҷ — ҳамон меню; мизоҷи дигар ё ҳафтаи дигар — менюи дигар", () => {
@@ -100,6 +126,23 @@ describe("менюи ҳафта", () => {
     const next = build({ targets: now, basis: targets });
     expect(next.map((d) => d.meals.map((m) => m.dish!.slug))).toEqual(week.map((d) => d.meals.map((m) => m.dish!.slug)));
     expect(next[0].kcal).toBeLessThan(week[0].kcal);
+  });
+  it("таоми нав танҳо аз душанбеи худ ба менюи худкор медарояд: менюи ин ҳафта айнан мемонад", () => {
+    const old = new Set(MEALS.flatMap((m) => menuPool(foods, m).slice(0, 14).map((f) => f.id)));
+    const before = foods.filter((f) => !f.on_menu || old.has(f.id));
+    // 14 таоми «кӯҳна» аз ҳар вақт, боқимонда аз 28 декабр
+    const after = foods.map((f) => (f.on_menu && !old.has(f.id) ? { ...f, menu_from: "2026-12-28" } : f));
+    for (const seed of ["a", "b", "c"]) {
+      expect(build({ foods: after, seed })).toEqual(build({ foods: before, seed }));
+      const next = build({ foods: after, seed, date: "2026-12-30" });
+      expect(next).toEqual(build({ seed, date: "2026-12-30" }));
+      expect(next.some((d) => d.meals.some((m) => !old.has(m.dish!.food_id)))).toBe(true);
+    }
+    // дар «Иваз кардан» дарҳол ҳаст, бо ҳамон порцияи ҳафта
+    const now = build({ foods: after });
+    const swaps = swapOptions({ foods: after, week: now, date: "2026-12-23", meal: "lunch", targets, seed: "client-a", max: Infinity });
+    expect(swaps.some((o) => !old.has(o.food_id))).toBe(true);
+    for (const o of swaps) expect(Math.abs(o.total - now[2].meals[1].kcal) / now[2].meals[1].kcal).toBeLessThanOrEqual(0.1);
   });
   it("дар базаи холӣ ё бе хӯроки санҷидашуда вайрон намешавад", () => {
     expect(build({ foods: [] })[0].meals[0].dish).toBeNull();

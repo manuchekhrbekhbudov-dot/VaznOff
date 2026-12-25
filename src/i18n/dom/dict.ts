@@ -1926,6 +1926,7 @@ export const DICT: readonly Row[] = [
   ["Акс илова шуд. Тренер онро мебинад.", "Фото добавлено. Тренер его увидит.", "Photo added. Your trainer will see it."],
   // src/app/actions/foods-admin.ts
   ["Ин маҳсулот дар {0} таом аст: рақамҳо ва манбаъ бояд пурра бошанд ва онро пинҳон кардан мумкин нест", "Этот продукт входит в блюда ({0}): числа и источник должны быть полными, скрыть его нельзя", "This product is used in dishes ({0}): its numbers and source must be complete and it cannot be hidden"],
+  ["Нигоҳ дошта шуд. Ба менюи худкор аз душанбе медарояд, дар «Иваз кардан» ҳозир ҳаст.", "Сохранено. В автоматическое меню попадёт с понедельника, в «Заменить» есть уже сейчас.", "Saved. It joins the automatic menu from Monday; under “Swap” it is available now."],
   ["Нигоҳ дошта шуд. Бе рақам ва манбаъ ба мизоҷон нишон дода намешавад.", "Сохранено. Без чисел и источника клиентам не показывается.", "Saved. Without numbers and a source it is not shown to clients."],
   ["Рақам ё манбаъи таркибаш пурра нест: ба меню намедарояд", "Числа или источник состава неполные: в меню не попадает", "The ingredients lack numbers or a source: it cannot go on the menu"],
   ["Хӯроки вазнин, ба меню намедарояд: {0}", "Тяжёлое блюдо, в меню не попадает: {0}", "Heavy dish, it cannot go on the menu: {0}"],

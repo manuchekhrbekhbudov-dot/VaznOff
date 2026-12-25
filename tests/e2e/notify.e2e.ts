@@ -6,7 +6,7 @@
 import { createDecipheriv, createECDH, hkdfSync, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { Client } from "pg";
-import { chromium, devices, type BrowserContext, type Page } from "playwright";
+import { chromium, devices, type BrowserContext, type Locator, type Page } from "playwright";
 import { BASE, admin, check, day, failed, login, logout, makeClient, settled, shot, unfold } from "./helpers";
 
 const ORIGIN = "http://127.0.0.1:8097";
@@ -154,45 +154,59 @@ async function main() {
     await visit(np, "/progress");
     check(!(await np.getByRole("button", { name: "Натиҷаро ба дӯстон нишон додан" }).isVisible()), "−3 кг дар 2 рӯз ба расм намеравад");
 
-    // 8. Админ аксро аз худи рӯйхат мегузорад
+    // 8. Админ аксро аз худи рӯйхат мегузорад. Рӯйхати хӯрокҳо дар хотираи сервер аст, бинобар ин ҳама тағйир аз худи сайт
     const ap = watch(await (await browser.newContext(phone)).newPage());
     await login(ap, "900000003");
     await ap.waitForURL(/\/admin/);
     await visit(ap, "/admin/foods?f=nophoto");
+    const dishRow = async (dish: string) => (await admin.from("foods").select("id, image_url").eq("name_tj", dish).single()).data!;
+    /** Акс аз рӯйхати «Бе акс»; пайванди акс аз база */
+    const put = async (input: Locator, dish: string) => {
+      await input.setInputFiles("public/icons/icon-512.png");
+      for (let i = 0; i < 30; i++) { await ap.waitForTimeout(300); const { image_url } = await dishRow(dish); if (image_url) return image_url; }
+      return null;
+    };
+    /** «Аксро нест кардан» дар саҳифаи худи хӯрок: файл ҳам нест мешавад */
+    const drop = async (dish: string) => {
+      await visit(ap, `/admin/foods/${(await dishRow(dish)).id}`);
+      await ap.getByRole("button", { name: "Аксро нест кардан" }).click();
+      await ap.getByRole("button", { name: "Аксро нест кардан" }).waitFor({ state: "detached", timeout: 10000 });
+      return (await dishRow(dish)).image_url === null;
+    };
     const input = ap.locator("main li input[type=file]").first();
     const name = (await input.getAttribute("aria-label"))!.replace("Акс барои ", "");
     await shot(ap, "food-photos");
-    await input.setInputFiles("public/icons/icon-512.png");
-    let url: string | null = null;
-    for (let i = 0; i < 30 && !url; i++) { await ap.waitForTimeout(300); url = (await admin.from("foods").select("image_url").eq("name_tj", name).single()).data?.image_url ?? null; }
+    const url = await put(input, name);
     check(!!url && (await fetch(url)).ok, `Акс аз рӯйхат гузошта шуд: ${name}`);
     await ap.getByRole("heading", { name: /^Акс дорад: 1 аз/ }).waitFor({ timeout: 10000 }).catch(() => {});
     check(await ap.getByRole("heading", { name: /^Акс дорад: 1 аз/ }).isVisible(), "Ҳисоби аксҳо нав шуд");
     if (url) {
       // 9. Мизоҷ акси админро мебинад, калон мекунад; агар файл набошад, расми кашидашуда меистад
-      const { data: dish } = await admin.from("foods").select("name_tj").eq("on_menu", true).order("id");
       await visit(np, "/food");
       const zoom = np.locator("#breakfast .fig-zoom-btn");
       const eats = (await zoom.getAttribute("aria-label"))!.replace("Калон кардан: ", "");
-      if (dish?.some((d) => d.name_tj === eats)) {
-        await admin.from("foods").update({ image_url: url }).eq("name_tj", eats);
-        await visit(np, "/food");
-        check(await np.locator("#breakfast img.dish-photo:not([data-wait])").waitFor({ timeout: 8000 }).then(() => true, () => false), `Мизоҷ акси воқеиро мебинад: ${eats}`);
-        await zoom.click();
-        const big = np.getByRole("dialog", { name: eats });
-        check(await big.getByRole("img", { name: eats }).isVisible() && await big.getByRole("list", { name: "Таркиб" }).isVisible(), "Акс калон кушода шуд, таркиб дар зераш");
-        await np.waitForTimeout(700);
-        await shot(np, "food-photo-big");
-        await np.keyboard.press("Escape");
-        await big.waitFor({ state: "detached", timeout: 5000 });
-        check(await zoom.evaluate((b) => b === document.activeElement), "Баъди пӯшидан фокус ба ҳамон расм бармегардад");
-        await admin.from("foods").update({ image_url: `${url}-nest` }).eq("name_tj", eats);
-        await visit(np, "/food");
-        check(await np.locator("#breakfast .dish-live .dish-art").waitFor({ timeout: 8000 }).then(() => true, () => false), "Акс бор нашуд: расми кашидашуда ба ҷояш");
-        await admin.from("foods").update({ image_url: null }).eq("name_tj", eats);
+      if (eats !== name) {
+        await visit(ap, "/admin/foods?f=nophoto");
+        check(!!(await put(ap.getByLabel(`Акс барои ${eats}`, { exact: true }), eats)), `Акс барои таоми мизоҷ: ${eats}`);
       }
-      await admin.from("foods").update({ image_url: null }).eq("name_tj", name);
-      await admin.storage.from("exercise-media").remove([url.split("/exercise-media/")[1]]);
+      await visit(np, "/food");
+      check(await np.locator("#breakfast img.dish-photo:not([data-wait])").waitFor({ timeout: 8000 }).then(() => true, () => false), `Мизоҷ акси воқеиро мебинад: ${eats}`);
+      await zoom.click();
+      const big = np.getByRole("dialog", { name: eats });
+      check(await big.getByRole("img", { name: eats }).isVisible() && await big.getByRole("list", { name: "Таркиб" }).isVisible(), "Акс калон кушода шуд, таркиб дар зераш");
+      await np.waitForTimeout(700);
+      await shot(np, "food-photo-big");
+      await np.keyboard.press("Escape");
+      await big.waitFor({ state: "detached", timeout: 5000 });
+      check(await zoom.evaluate((b) => b === document.activeElement), "Баъди пӯшидан фокус ба ҳамон расм бармегардад");
+      await np.route(/\/exercise-media\//, (r) => r.abort());
+      await visit(np, "/food");
+      check(await np.locator("#breakfast .dish-live .dish-art").waitFor({ timeout: 8000 }).then(() => true, () => false), "Акс бор нашуд: расми кашидашуда ба ҷояш");
+      await np.unroute(/\/exercise-media\//);
+      check(await drop(eats) && (eats === name || await drop(name)), "Админ аксҳоро нест кард");
+      await visit(np, "/food");
+      check(await np.locator("#breakfast .dish-live .dish-art").waitFor({ timeout: 8000 }).then(() => true, () => false)
+        && await np.locator("#breakfast img.dish-photo").count() === 0, "Баъди нест кардани акс мизоҷ дарҳол расми кашидашударо мебинад");
     }
     check(errors.length === 0, `Хатоҳои JavaScript: ${errors.length ? errors.join(" | ") : "нест"}`);
   } finally {

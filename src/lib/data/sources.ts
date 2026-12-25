@@ -1,6 +1,8 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
+import { inMemory } from "../memo";
 import { createAdminClient } from "../supabase/admin";
+import { LIBRARY_CACHE } from "./library";
 
 /** alt = «English / Русский»: барои саҳифаи русӣ ва англисӣ */
 export type LibraryName = { tg: string; alt: string | null };
@@ -33,9 +35,10 @@ const loadNames = unstable_cache(async (): Promise<[string, string | null][]> =>
   const [ex, fo] = await Promise.all([admin.from("exercises").select("name_tj, name_alt").order("id"), admin.from("foods").select("name_tj, name_alt").order("id")]);
   if (ex.error || fo.error) throw new Error(ex.error?.message ?? fo.error?.message);
   return [...ex.data, ...fo.data].map((r) => [r.name_tj, r.name_alt]);
-}, ["library-names-1"], { revalidate: 600, tags: ["library"] });
+}, ["library-names-1"], LIBRARY_CACHE);
+const names = inMemory(loadNames);
 /** Агар база ҷавоб надиҳад, номҳо тоҷикӣ мемонанд, саҳифа вайрон намешавад */
-export const getLibraryNames = () => loadNames().catch((e: unknown) => { console.error("names:", e instanceof Error ? e.message : e); return []; });
+export const getLibraryNames = () => names().catch((e: unknown) => { console.error("names:", e instanceof Error ? e.message : e); return []; });
 
 /** Ҷадвалҳои китобхона барои /sources. Агар база ҷавоб надиҳад, саҳифа бе ҷадвал кушода мешавад. */
 export async function getLibrarySources(): Promise<{ mets: MetRow[]; products: ProductRow[] }> {

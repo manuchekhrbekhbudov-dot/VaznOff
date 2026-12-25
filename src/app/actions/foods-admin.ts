@@ -5,9 +5,12 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAllFoods } from "@/lib/data/foods";
+import { libraryChanged } from "@/lib/data/library";
 import { dishSchema, productSchema, productVerified, type DishInput, type ProductInput } from "@/lib/food-form";
 import { heavyText } from "@/lib/heavy";
-import { foodHeavyReasons, indexFoods } from "@/lib/nutrition";
+import { todayISO } from "@/lib/health";
+import { foodHeavyReasons, indexFoods, mondayOf } from "@/lib/nutrition";
+import { addDays } from "@/lib/training/plan";
 import { fieldErrors } from "@/lib/validation";
 import type { ActionResult } from "./account";
 
@@ -35,6 +38,7 @@ export async function saveProduct(id: number | null, input: ProductInput): Promi
     ? await supabase.from("foods").update(row).eq("id", id).eq("is_recipe", false).select("id").single()
     : await supabase.from("foods").insert({ ...row, slug: `p_${randomUUID().slice(0, 8)}` }).select("id").single();
   if (error) return FAIL;
+  libraryChanged();
   return {
     ok: true, data: { id: String(data.id) },
     message: verified ? "Нигоҳ дошта шуд" : "Нигоҳ дошта шуд. Бе рақам ва манбаъ ба мизоҷон нишон дода намешавад.",
@@ -58,8 +62,12 @@ export async function saveDish(id: number, input: DishInput): Promise<ActionResu
     if (why.length) return { ok: false, error: `Хӯроки вазнин, ба меню намедарояд: ${heavyText(why)}` };
     if (!d.steps.length || !d.cook_minutes) return { ok: false, error: "Барои меню вақт ва қадамҳои пухтан лозим" };
   }
-  const { error } = await (await createClient()).from("foods").update({ ...d, name_alt: d.name_alt || null }).eq("id", id);
-  return error ? FAIL : { ok: true, message: "Нигоҳ дошта шуд" };
+  // таоми нав ба менюи худкор аз душанбеи оянда медарояд: барои ин ҳафта мардум аллакай бозор кардаанд
+  const next = d.on_menu && !food.on_menu && "menu_from" in food ? addDays(mondayOf(todayISO()), 7) : null;
+  const { error } = await (await createClient()).from("foods").update({ ...d, name_alt: d.name_alt || null, ...(next && { menu_from: next }) }).eq("id", id);
+  if (error) return FAIL;
+  libraryChanged();
+  return { ok: true, message: next ? "Нигоҳ дошта шуд. Ба менюи худкор аз душанбе медарояд, дар «Иваз кардан» ҳозир ҳаст." : "Нигоҳ дошта шуд" };
 }
 
 /** Акси воқеӣ: танҳо файли худи захира (дар браузер фишурда шуда). null — акс нест мешавад, расм бармегардад. */
@@ -70,6 +78,7 @@ export async function setFoodImage(id: number, url: string | null): Promise<Acti
   const { data: old } = await supabase.from("foods").select("image_url").eq("id", id).single();
   const { error } = await supabase.from("foods").update({ image_url: url }).eq("id", id);
   if (error) return FAIL;
+  libraryChanged();
   if (old?.image_url && old.image_url !== url && old.image_url.startsWith(MEDIA())) {
     await createAdminClient().storage.from("exercise-media").remove([old.image_url.slice(MEDIA().length)]);
   }

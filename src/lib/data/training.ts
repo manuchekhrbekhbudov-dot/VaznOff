@@ -8,15 +8,17 @@ import {
   addDays, buildDayPlan, daysBetween, mustNotJump, weekKinds, type DayPlan, type LibExercise, type LibSubstitute,
   type Pain, type StoredWeight, type TrainingProfile, type Equipment,
 } from "../training/plan";
+import { inMemory } from "../memo";
 import { healthUnknown, medicalFlags } from "../safety";
+import { LIBRARY_CACHE, light } from "./library";
 import { checkStage, isStopped, levelOfferAfter, shouldOfferDeload, lastMissed, weekMarks } from "../training/progress";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 /**
  * Китобхонаи машқҳо барои ҳама якхела аст, бинобар ин дар хотираи сервер мемонад: вагарна ҳар саҳифа
- * 250 КБ аз база мегирифт. Дар он ҳеҷ чизи корбарон нест. Админ чизеро иваз кунад — updateTag("library"),
- * баъди миграция — худаш дар давоми 10 дақиқа.
+ * садҳо КБ аз база мегирифт. Дар он ҳеҷ чизи корбарон нест. Админ чизеро иваз кунад — libraryChanged(),
+ * баъди миграция — худаш дар давоми 20 дақиқа.
  */
 const loadLibrary = unstable_cache(async () => {
   const admin = createAdminClient();
@@ -28,10 +30,10 @@ const loadLibrary = unstable_cache(async () => {
   // хато дар хотира нигоҳ дошта намешавад
   if (ex.error || subs.error) throw new Error(ex.error?.message ?? subs.error?.message);
   // машқи бе манбаъ (verified = false) ба мизоҷ нишон дода намешавад; RLS ҳам ҳаминро мекунад
-  const exercises = ex.data.filter((e) => e.verified !== false).map((e) => ({ ...e, met: e.met == null ? null : Number(e.met) }));
+  const exercises = ex.data.filter((e) => e.verified !== false).map((e) => light({ ...e, met: e.met == null ? null : Number(e.met) }));
   return { exercises: exercises as (LibExercise & { technique: string })[], substitutes: subs.data as LibSubstitute[] };
-}, ["library-1"], { revalidate: 600, tags: ["library"] });
-export const getLibrary = cache(loadLibrary);
+}, ["library-2"], LIBRARY_CACHE);
+export const getLibrary = cache(inMemory(loadLibrary));
 
 /** Ҳамаи маълумоте, ки барои тренировкаи мизоҷ лозим аст */
 export async function loadTrainingState(userId: string, supabase?: Supabase) {

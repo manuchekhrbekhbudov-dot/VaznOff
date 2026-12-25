@@ -1,10 +1,11 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { libraryChanged } from "@/lib/data/library";
 import { fieldErrors } from "@/lib/validation";
 import type { ActionResult } from "./account";
 
@@ -66,7 +67,7 @@ async function removeStoredMedia(url: string | null | undefined) {
 }
 
 function refresh(slug?: string) {
-  updateTag("library"); // рӯйхати умумии машқҳо дар хотираи сервер
+  libraryChanged(); // рӯйхати умумии машқҳо дар хотираи сервер
   revalidatePath("/admin/exercises");
   revalidatePath("/exercises");
   if (slug) revalidatePath(`/exercises/${slug}`);
