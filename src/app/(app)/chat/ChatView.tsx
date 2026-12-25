@@ -51,7 +51,7 @@ export function ChatView({ userId, adminUrl }: { userId: string; adminUrl: strin
         <ol role="log" aria-live="polite" aria-label="Савол ва ҷавобҳо" className="space-y-8">
           {items.map((x, i) => (
             <li key={x.id} ref={i === items.length - 1 ? last : undefined} className="scroll-mt-20 space-y-3">
-              <p translate="no" className="ml-auto w-fit max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-brand-soft px-4 py-2.5 font-medium text-brand-ink">{x.q}</p>
+              <p translate="no" className="bubble-out ml-auto w-fit max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-brand-soft px-4 py-2.5 font-medium text-brand-ink">{x.q}</p>
               {x.a ? <AnswerView a={x.a} adminUrl={adminUrl} />
                 : x.error ? (
                   <div className="space-y-2">
@@ -84,7 +84,7 @@ function Examples({ ask, short = false, asked = [] }: { ask: (q: string) => void
   return (
     <section aria-labelledby="ex-h" className="space-y-1">
       <h2 id="ex-h" className={short ? "text-sm font-medium text-fg-muted" : "sec-title"}>{short ? "Боз пурсед" : "Масалан"}</h2>
-      <ul className="divide-y divide-line">
+      <ul className="cascade divide-y divide-line">
         {list.map((q) => (
           <li key={q}>
             <button type="button" onClick={() => ask(q)} className="flex min-h-13 w-full items-center justify-between gap-3 py-2 text-left font-semibold">
@@ -114,7 +114,7 @@ function AnswerView({ a, adminUrl }: { a: Answer; adminUrl: string }) {
   const [lead, ...rest] = a.text.slice(0, cut);
   const lost = a.topic === "unknown" || a.topic === "blocked";
   return (
-    <div className="space-y-3">
+    <div className="cascade space-y-3">
       <p className="text-lg font-semibold leading-snug">{lead}</p>
       {rest.map((t) => <p key={t}>{t}</p>)}
       {a.rows && a.rows.length > 0 && (

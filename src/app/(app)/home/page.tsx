@@ -13,7 +13,7 @@ import { KeepWeek, ReviewAsk } from "@/components/KeepTask";
 import { NewYear } from "@/components/NewYear";
 import { CountUp, Finished } from "@/components/Party";
 import { WeightScale } from "@/components/WeightScale";
-import { DishArt } from "@/components/DishArt";
+import { LiveDish } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
 import { HealthQuestions } from "@/components/HealthQuestions";
 import { MARK_LABEL, MARK_STYLE } from "@/components/day-mark";
@@ -240,7 +240,7 @@ function TodayFood({ day, eaten, target, logged }: { day: DayMenu; eaten: number
         <div className="progress-fill is-energy" style={{ width: `${Math.min(100, Math.round((eaten / target) * 100))}%` }} />
       </div>
       {meals.length ? (
-        <ul className="grid grid-cols-3 gap-2.5">
+        <ul className="cascade grid grid-cols-3 gap-2.5">
           {meals.map((m) => {
             const name = m.custom?.name ?? m.dish?.name ?? "";
             const done = logged.has(m.meal);
@@ -248,7 +248,7 @@ function TodayFood({ day, eaten, target, logged }: { day: DayMenu; eaten: number
               <li key={m.meal}>
                 <Link href={`/food#${m.meal}`} className="block rounded-xl">
                   <span className="relative block">
-                    <DishArt slug={m.dish?.slug ?? null} name={name} image={m.dish?.image} parts={m.dish?.ingredients} label={m.dish?.label} eager className={`aspect-square w-full ${done ? "opacity-55" : ""}`} />
+                    <LiveDish slug={m.dish?.slug ?? null} name={name} image={m.dish?.image} parts={m.dish?.ingredients} label={m.dish?.label} eager dim={done} className="aspect-square w-full" />
                     {done && <span className="absolute inset-0 grid place-items-center"><span className="coin h-10 w-10"><IconCheck size={24} strokeWidth={2.6} /></span></span>}
                   </span>
                   <span className="mt-1.5 block text-xs font-medium text-fg-muted">{SHORT_MEAL[m.meal as MainMeal]}{done && <span className="sr-only">: хӯрда шуд</span>}</span>
@@ -309,7 +309,7 @@ function Week({ state, gym }: { state: TrainingState; gym: string | null }) {
   return (
     <section aria-labelledby="week-h" className="space-y-3">
       <h2 id="week-h" className="sec-title">Ин ҳафта</h2>
-      <ol className="grid grid-cols-7 gap-1.5">
+      <ol className="cascade grid grid-cols-7 gap-1.5">
         {state.week.map((d) => {
           const I = d.mark === "done" ? IconCheck : KIND_ICON[d.kind];
           return (

@@ -243,6 +243,12 @@ function porridge(o: ArtInput): ArtInput {
   return { ...o, parts: [{ slug: "oats_cooked", grams: g("oats_dry") + g("water") }, ...o.parts.filter((p) => p.slug !== "oats_dry" && p.slug !== "water")] };
 }
 
+/** Шӯрбо ё шавла дар коса: гарм аст, болояш буғ мебарояд (қурутоб хунук аст) */
+export function steams(o: { label?: string | null; parts?: readonly ArtPart[] }): boolean {
+  const water = o.parts?.find((p) => p.slug === "water")?.grams ?? 0;
+  return water >= 120 && /коса/.test(o.label ?? "") && !o.parts!.some((p) => p.slug === "qurut");
+}
+
 /** `prefix` — танҳо вақте SVG дохили саҳифа гузошта мешавад: id-ҳои ду расм якхела нашаванд */
 export function dishSvg(input: ArtInput, prefix = ""): string {
   const o = porridge(input);

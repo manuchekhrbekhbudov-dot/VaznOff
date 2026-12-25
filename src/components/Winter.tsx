@@ -2,10 +2,13 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { snowfall, sparkle, watchSpeed } from "./fx";
+import { snowfall, sparkle, watchSpeed, wave } from "./fx";
 
 /** Ҳангоми машқ ҳеҷ чиз набояд диққатро гирад: он ҷо барф нест */
 const quiet = (path: string) => path === "/workout" || path.startsWith("/exercises/");
+
+/** Чизҳое, ки аз пахш мавҷ медиҳанд */
+const PRESS = ":is(.btn, .tab-chip, .sheet-step, .day-tab, .wk-stepper button):not(:disabled, [aria-disabled=\"true\"]), a.card, button.card, [role=\"radio\"], [role=\"checkbox\"], summary";
 
 /** Паси ҳамаи саҳифаҳо: дурахши шимолӣ ва барф. Танҳо дар зимистон намоён аст (data-season, layout.tsx). */
 export function WinterSky() {
@@ -21,12 +24,12 @@ export function WinterSky() {
 
   useEffect(() => (document.documentElement.dataset.season ? watchSpeed() : undefined), []);
 
-  // пахши тугмаи асосӣ: барфакҳо аз зери ангушт
+  // пахш: мавҷ аз ҷои ангушт; дар тугмаи асосӣ барфакҳо ҳам (ҳангоми машқ танҳо мавҷ)
   useEffect(() => {
-    if (still) return;
     const tap = (e: PointerEvent) => {
-      const b = (e.target as Element).closest?.(".btn-primary:not(:disabled), .btn-white, .tab");
-      if (b) sparkle(e.clientX, e.clientY);
+      const at = e.target as Element, b = at.closest?.(PRESS);
+      if (b && e.button === 0) wave(b, e.clientX, e.clientY);
+      if (!still && at.closest?.(".btn-primary:not(:disabled), .btn-white, .tab")) sparkle(e.clientX, e.clientY);
     };
     document.addEventListener("pointerdown", tap, { passive: true });
     return () => document.removeEventListener("pointerdown", tap);

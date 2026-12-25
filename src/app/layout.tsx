@@ -11,6 +11,7 @@ import { siteUrl } from "@/lib/telegram";
 import { createT } from "@/i18n/translate";
 import "./globals.css";
 import "./winter.css";
+import "./motion.css";
 
 // Сарлавҳа ва рақам — Geologica, матн — Onest. cyrillic-ext ҳарфҳои тоҷикӣ (ғ ӣ қ ӯ ҳ ҷ)-ро дар бар мегирад.
 const geologica = Geologica({ variable: "--font-geologica", subsets: ["cyrillic", "cyrillic-ext", "latin"], display: "swap" });

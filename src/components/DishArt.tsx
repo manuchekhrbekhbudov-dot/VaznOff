@@ -1,6 +1,20 @@
-import { dishSvg, type ArtPart } from "@/lib/dish-art";
+import { dishSvg, steams, type ArtPart } from "@/lib/dish-art";
 import { DISH_ART_FILES, DISH_ART_VERSION } from "@/lib/dish-art-files";
 import { IconFood } from "./icons";
+
+/** Табақ чарх зада ба ҷояш меистад, болои хӯроки гарм буғ мебарояд. Ҳангоми «Иваз кардан» табақи нав ҳам чарх мезанад. */
+export function LiveDish({ className = "", dim = false, ...art }: Parameters<typeof DishArt>[0] & { dim?: boolean }) {
+  return (
+    <span key={art.slug ?? art.name} className={`dish-live ${dim ? "opacity-55" : ""} ${className}`}>
+      <DishArt {...art} className="h-full w-full" />
+      {!dim && steams(art) && (
+        <svg viewBox="0 0 100 100" aria-hidden="true" className="steam">
+          {["M36 58c-7-8 7-14 0-23s6-13 1-21", "M51 54c-7-8 7-14 0-23s6-13 1-21", "M66 58c-7-8 7-14 0-23s6-13 1-21"].map((d) => <g key={d}><path d={d} /><path d={d} /></g>)}
+        </svg>
+      )}
+    </span>
+  );
+}
 
 /**
  * Акси воқеии хӯрок (агар админ бор карда бошад), вагарна расм дар услуби одамча.

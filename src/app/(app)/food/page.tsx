@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -12,7 +13,7 @@ import {
   MEALS, MEAL_LABEL, PRODUCE_MIN_G, SALT_MAX_G, eatingAdvice, mondayOf, swapOptions, type DayMenu, type FoodRow, type Meal, type MenuMeal,
 } from "@/lib/nutrition";
 import { Alert, buttonClass } from "@/components/ui";
-import { DishArt } from "@/components/DishArt";
+import { DishArt, LiveDish } from "@/components/DishArt";
 import { DoctorFirst } from "@/components/DoctorFirst";
 import { HealthQuestions } from "@/components/HealthQuestions";
 import { MealIcon } from "@/components/MealIcon";
@@ -39,6 +40,16 @@ function Ring({ eaten, target }: { eaten: number; target: number }) {
   );
 }
 
+/** Дар дохили ҳалқа: моеъ то андозаи хӯрдашуда боло меравад ва мавҷ мезанад */
+function Liquid({ part }: { part: number }) {
+  return (
+    <span aria-hidden="true" className="liquid" style={{ "--lvl": `${Math.round((1 - part) * 100)}%` } as CSSProperties}>
+      <svg viewBox="0 0 200 110" preserveAspectRatio="none"><path d="M0 8Q25 0 50 8T100 8 150 8 200 8V110H0Z" /></svg>
+      <svg viewBox="0 0 200 110" preserveAspectRatio="none"><path d="M0 8Q25 0 50 8T100 8 150 8 200 8V110H0Z" /></svg>
+    </span>
+  );
+}
+
 function Meter({ label, value, unit, goal, ok }: { label: string; value: string; unit: string; goal: string; ok: boolean }) {
   return (
     <div className="min-w-0">
@@ -51,7 +62,7 @@ function Meter({ label, value, unit, goal, ok }: { label: string; value: string;
 
 function DayTabs({ week, day, today }: { week: DayMenu[]; day: string; today: string }) {
   return (
-    <nav aria-label="Рӯзҳои ҳафта" className="grid grid-cols-7 gap-0.5 min-[400px]:gap-1">
+    <nav aria-label="Рӯзҳои ҳафта" className="cascade grid grid-cols-7 gap-0.5 min-[400px]:gap-1">
       {week.map((d) => {
         const active = d.date === day;
         return (
@@ -183,6 +194,7 @@ function Summary({ p, day, isToday, eaten, protein, dinnerLogged }: {
         <div className="flex items-center gap-5">
           <div className="relative">
             <Ring eaten={isToday ? eaten : 0} target={t.kcal} />
+            {isToday && eaten > 0 && <Liquid part={Math.min(1, eaten / t.kcal)} />}
             <div className="absolute inset-0 grid place-content-center text-center">
               <p className="num text-3xl leading-none">{isToday ? <CountUp value={Math.abs(left)} from={t.kcal} /> : day.kcal}</p>
               <p className="mt-1 text-xs text-fg-muted">{!isToday ? "ккал дар меню" : left >= 0 ? "ккал монд" : "ккал зиёд"}</p>
@@ -238,7 +250,7 @@ function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, user
       {m && name && (
         <>
           <div className="flex items-center gap-4">
-            <DishArt slug={m.dish?.slug ?? null} name={name} image={m.dish?.image} parts={m.dish?.ingredients} label={m.dish?.label} className="h-28 w-28 shrink-0 min-[400px]:h-32 min-[400px]:w-32" />
+            <LiveDish slug={m.dish?.slug ?? null} name={name} image={m.dish?.image} parts={m.dish?.ingredients} label={m.dish?.label} className="h-28 w-28 shrink-0 min-[400px]:h-32 min-[400px]:w-32" />
             <div className="min-w-0 space-y-1">
               <h3 className="text-lg font-bold leading-snug">{name}</h3>
               <p className="text-sm text-fg-muted">{m.dish?.label ?? `${m.grams} г`}</p>
@@ -252,7 +264,7 @@ function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, user
           {m.source === "trainer" && (
             <p className="flex gap-2 rounded-lg bg-info-soft px-3 py-2 text-sm text-info-ink"><IconChat size={18} className="mt-0.5 shrink-0" /><span>Инро тренер пешниҳод кард{m.note ? `: ${m.note}` : "."}</span></p>
           )}
-          <DishActions date={date} meal={meal} canLog={isToday} logged={logs.some((l) => l.from_menu)} canReset={m.source !== "auto" && date >= today} options={options} />
+          <DishActions key={date} date={date} meal={meal} canLog={isToday} logged={logs.some((l) => l.from_menu)} canReset={m.source !== "auto" && date >= today} options={options} />
           <Recipe m={m} />
         </>
       )}

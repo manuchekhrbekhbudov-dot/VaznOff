@@ -37,7 +37,7 @@ export function DishActions({ date, meal, canLog, logged, canReset, options }: {
       {open && (
         <div id={listId} className="space-y-2 rounded-2xl bg-muted p-3">
           <p className="text-sm text-fg-muted">Қариб ҳамон калория (фарқ то 10%). Як хӯрок дар ҳафта на зиёда аз 2 бор.</p>
-          <ul className="space-y-2">
+          <ul className="cascade space-y-2">
             {options.map((o) => (
               <li key={o.food_id}>
                 <button type="button" disabled={a.pending} onClick={() => a.run(() => swapMenuDish({ date, meal, food_id: o.food_id }), () => setOpen(false))}

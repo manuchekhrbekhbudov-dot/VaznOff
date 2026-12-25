@@ -33,7 +33,7 @@ export function DayBars({ title, days }: { title: string; days: { day: string; n
           onPointerMove={(e) => move(e.clientX)} onPointerDown={(e) => move(e.clientX)} onPointerLeave={() => setAt(null)}>
           {days.map((d, i) => (
             <span key={d.day} className="flex h-full flex-1 items-end px-px">
-              <span className={`w-full rounded-t-[4px] ${at === i ? "bg-brand-strong" : "bg-brand"}`} style={{ height: `${(d.n / max) * 100}%` }} />
+              <span className={`bar-grow w-full rounded-t-[4px] ${at === i ? "bg-brand-strong" : "bg-brand"}`} style={{ height: `${(d.n / max) * 100}%`, animationDelay: `${i * 14}ms` }} />
             </span>
           ))}
         </div>

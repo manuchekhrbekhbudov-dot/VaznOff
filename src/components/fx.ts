@@ -214,6 +214,45 @@ export function fireworks(shots = 6) {
   wake(s);
 }
 
+/** Мавҷ аз ҷои ангушт дар дохили тугма ё карта. Қабати алоҳида болои саҳифа: худи тугма тағйир намеёбад */
+export function wave(el: Element, x: number, y: number) {
+  if (calm()) return;
+  const r = el.getBoundingClientRect(), box = document.createElement("span"), dot = document.createElement("i");
+  if (r.width < 24 || r.height < 24) return;
+  const far = Math.hypot(Math.max(x - r.left, r.right - x), Math.max(y - r.top, r.bottom - y));
+  box.className = "fx-wave";
+  box.setAttribute("aria-hidden", "true");
+  box.dataset.on = el.matches(".btn-primary, .btn-danger, .day-on") ? "dark" : "light";
+  Object.assign(box.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: getComputedStyle(el).borderRadius });
+  Object.assign(dot.style, { left: `${x - r.left - far}px`, top: `${y - r.top - far}px`, width: `${far * 2}px`, height: `${far * 2}px` });
+  box.append(dot);
+  // равзанаи кушода болотар аз саҳифа аст: мавҷ бояд дар дохили он бошад
+  (el.closest("dialog[open]") ?? document.body).append(box);
+  const gone = () => { box.remove(); removeEventListener("scroll", gone, true); };
+  addEventListener("scroll", gone, { capture: true, passive: true });
+  dot.addEventListener("animationend", gone);
+  setTimeout(gone, 900);
+}
+
+/** Барф аз шохаҳои арча мерезад */
+export function shedSnow(el: Element, n = 22) {
+  if (calm()) return;
+  const s = open();
+  if (!s) return;
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const k = Math.random(), half = (0.12 + k * 0.36) * r.width;
+    s.bits.push({ x: r.left + r.width / 2 + rnd(-half, half), y: r.top + (0.15 + k * 0.7) * r.height, vx: rnd(-70, 70), vy: rnd(-60, 30), life: rnd(0.9, 1.7), age: 0, size: i % 3 ? rnd(3, 6) : rnd(9, 14), color: "#ffffff", flake: i % 3 === 0, rot: rnd(0, 3), g: 260, trail: false });
+  }
+  wake(s);
+}
+
+/** Рақам дар майдон ба тарафи тағйир меҷаҳад: зиёд ба боло, кам ба поён */
+export function nudge(el: Element | null, up: boolean) {
+  if (!el || calm()) return;
+  el.animate([{ transform: "none" }, { transform: `translateY(${up ? -5 : 5}px)`, offset: 0.35 }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+}
+
 /** Матни кӯтоҳ, ки аз болои элемент мехезад: «−0,6 кг» */
 export function floatText(el: Element | null, text: string) {
   if (!el || calm()) return;

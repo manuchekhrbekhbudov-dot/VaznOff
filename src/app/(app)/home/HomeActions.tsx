@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { Alert, Button, buttonClass } from "@/components/ui";
 import { Msg, useAction } from "@/components/useAction";
 import { WeightScale } from "@/components/WeightScale";
-import { fireworks, floatText } from "@/components/fx";
+import { fireworks, floatText, nudge } from "@/components/fx";
 import { IconBell, IconCheck, IconClose, IconMinus, IconPlus, IconScale } from "@/components/icons";
 import { answerDeload, answerLevelOffer, markNotificationRead } from "@/app/actions/training";
 import { logMenuMeal } from "@/app/actions/food";
@@ -53,7 +53,7 @@ export function DeloadOffer() {
 export function NotificationItem({ id, title, body }: { id: number; title: string; body: string | null }) {
   const [pending, start] = useTransition();
   return (
-    <li className="flex items-start gap-3 py-2.5">
+    <li data-leaving={pending || undefined} className="note-row flex items-start gap-3 py-2.5">
       <IconBell size={20} className="mt-0.5 shrink-0 text-brand-ink" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold leading-snug">{title}</p>
@@ -98,10 +98,13 @@ export function WeighButton({ start, now, goal, due, main = false, plain = false
   const [text, setText] = useState(() => decFixed(now));
   const kg = parseKg(text);
   const ok = Number.isFinite(kg) && kg >= 30 && kg <= 300;
-  const step = (d: number) => setText((t) => {
-    const v = parseKg(t);
-    return decFixed(Math.min(300, Math.max(30, Math.round(((Number.isFinite(v) ? v : now) + d) * 10) / 10)));
-  });
+  const step = (d: number) => {
+    setText((t) => {
+      const v = parseKg(t);
+      return decFixed(Math.min(300, Math.max(30, Math.round(((Number.isFinite(v) ? v : now) + d) * 10) / 10)));
+    });
+    nudge(box.current?.querySelector(".sheet-num") ?? null, d > 0);
+  };
   const open = () => { a.setMsg(null); setText(decFixed(now)); box.current?.showModal(); };
   const save = () => {
     if (!ok || (Math.abs(kg - now) >= ODD_JUMP_KG && !confirm(`Вазни охирин ${dec(now)} кг буд. ${dec(kg)} кг дуруст аст?`))) return;

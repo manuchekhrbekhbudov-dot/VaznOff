@@ -70,7 +70,7 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
             <h2 id={`wb-${b.title}`} className="sec-title">{b.title}</h2>
             <p className="text-sm text-fg-muted">{b.note}</p>
           </div>
-          <ul className="card divide-y divide-line">
+          <ul className="cascade card divide-y divide-line">
             {b.moves.map((m) => (
               <li key={m.slug}>
                 {/* тамоми сатр тугма аст: ангушт занед — одамча калон мешавад */}
@@ -87,7 +87,7 @@ export default async function ExercisesPage({ searchParams }: PageProps<"/exerci
         </section>
       ))}
       {list.length > 0 && (
-        <ul className="card divide-y divide-line">
+        <ul key={g ?? "all"} className="cascade card divide-y divide-line">
           {list.map((e) => (
             <li key={e.id}>
               <Link href={`/exercises/${e.slug}`} className="flex items-center gap-3 p-2.5 pr-3.5">

@@ -26,7 +26,7 @@ export const IconShield = ({ size, ...p }: IconProps) => (
   <svg {...base(size)} {...p}><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6z" /><path className="ic-line" pathLength={1} d="m9 12 2 2 4-4" /></svg>
 );
 export const IconCheck = ({ size, ...p }: IconProps) => (
-  <svg {...base(size)} {...p}><path d="M5 12.5 10 17.5 19 7" /></svg>
+  <svg {...base(size)} {...p}><path className="ic-check" pathLength="1" d="M5 12.5 10 17.5 19 7" /></svg>
 );
 export const IconArrowRight = ({ size, ...p }: IconProps) => (
   <svg {...base(size)} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
