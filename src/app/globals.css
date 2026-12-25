@@ -836,7 +836,7 @@ main:has(.land-hero) { overflow-x: clip; } /* дастҳои кушодаи од
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes float { from { transform: translateY(3px); } to { transform: translateY(-5px); } }
-@keyframes reveal { from { opacity: 0; transform: translateY(28px) scale(0.985); } }
+@keyframes reveal { from { opacity: 0; transform: perspective(60rem) rotateX(-10deg) translateY(36px) scale(0.97); } }
 }
 
 /* Русӣ/англисӣ: то тарҷумаи саҳифа мундариҷа пинҳон (DomTranslator онро мекушояд) */

@@ -62,7 +62,7 @@ function ZoomDialog({ slug, title, info, href, onClose }: {
 
   if (!svgs) return null;
   return createPortal(
-    <dialog ref={box} aria-label={title} className="sheet" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+    <dialog ref={box} aria-label={title} className="sheet" onClose={() => setTimeout(onClose, 230)} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
       <div className="sheet-body">
         <div className="flex items-start gap-3">
           <h2 className="ex-name min-w-0 flex-1 pt-1.5 font-display text-xl font-bold leading-tight">{title}</h2>
