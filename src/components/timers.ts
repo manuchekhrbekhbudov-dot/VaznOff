@@ -175,5 +175,7 @@ export function useIntervals(segs: readonly Segment[], storeKey: string) {
     pause: () => commit(runPause(st, Date.now())),
     reset: () => commit(runIdle),
     skip: () => { const t = Date.now(); const n = runSkip(segs, st, t); commit(n.base >= totalMs ? { base: totalMs, at: null } : n); },
+    /** Ба аввали порчаи i (масалан ҳаракати навбатии гармкунӣ); равон бошад, равон мемонад */
+    go: (i: number) => commit({ base: segs.slice(0, i).reduce((n, s) => n + s.ms, 0), at: running ? Date.now() : null }),
   };
 }

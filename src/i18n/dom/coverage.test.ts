@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { uiStrings } from "../../../scripts/i18n-strings.mjs";
 import { DICT } from "./dict";
 import { makeTranslator } from "./engine";
+import { COOLDOWN_STEPS, warmupSteps, type Pain } from "@/lib/training/plan";
 
 describe("луғати тарҷумаи интерфейс", () => {
   const have = new Set(DICT.map((r) => r[0].replace(/\s+/g, " ").trim()));
@@ -18,6 +19,15 @@ describe("луғати тарҷумаи интерфейс", () => {
       expect(ph(ru), tg).toBe(ph(tg));
       expect(ph(en), tg).toBe(ph(tg));
     }
+  });
+
+  it("ҳаракатҳои гармкунӣ ва кашиш: ном ва «чанд дақиқа» ҷудо-ҷудо тарҷума доранд", () => {
+    const pains: Pain[][] = [[], ["knee"]];
+    const lines = [...pains.flatMap((pain_areas) => [warmupSteps({ pain_areas }), warmupSteps({ pain_areas }, true)]).flat(), ...COOLDOWN_STEPS];
+    const parts = [...new Set(lines.flatMap((l) => l.split(" — ")))].filter((x) => !/^[\d ×]+$/.test(x));
+    const ru = makeTranslator("ru");
+    const en = makeTranslator("en");
+    expect(parts.filter((x) => !ru(x) || !en(x))).toEqual([]);
   });
 
   it("матни аллакай тарҷумашуда дубора иваз намешавад", () => {

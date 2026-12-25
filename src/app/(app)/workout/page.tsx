@@ -115,9 +115,8 @@ export default async function WorkoutPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="page-title">{plan.title}</h1>
-      <WorkoutView workoutId={row.id} sections={plan.sections} logged={logged} subs={subs} testWeek={state.weightTestActive} info={info} />
+    <div>
+      <WorkoutView workoutId={row.id} title={plan.title} sections={plan.sections} logged={logged} subs={subs} testWeek={state.weightTestActive} info={info} />
     </div>
   );
 }

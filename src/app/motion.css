@@ -98,6 +98,16 @@
   .liquid svg { animation: liquid-up 1.5s 150ms var(--ease) backwards, liquid-flow 3.4s linear 8; }
   .liquid svg:first-child { animation: liquid-up 1.5s 80ms var(--ease) backwards, liquid-flow 4.6s linear 6 reverse; }
 
+  /* ---------- Картаҳои машқ ---------- */
+  .wk-card { transition: transform 420ms var(--ease), opacity 420ms var(--ease); }
+  .wk-now { animation: from-below 460ms var(--ease) backwards; }
+  .wk-turn { animation: turn-in 460ms var(--ease) backwards; }
+  .wk-drain { transition: transform 260ms linear; }
+  .wk-rates .wk-rate { animation: pop-in 420ms var(--ease) backwards; }
+  .wk-rates > :nth-child(2) { animation-delay: 80ms; } .wk-rates > :nth-child(3) { animation-delay: 160ms; }
+  [data-open] .wk-medal { animation: medal-pop 560ms var(--ease) backwards; }
+  .deck-note { animation: from-below 420ms var(--ease) backwards; }
+
   /* ---------- Кушодан ва пӯшидан ---------- */
   details[open] > :not(summary) { animation: unfold 340ms var(--ease) backwards; }
   @supports (interpolate-size: allow-keywords) and selector(::details-content) {
@@ -124,6 +134,8 @@
 
 :is([data-lite], [data-slow]) :is(.steam g, .liquid svg) { animation-iteration-count: 1; }
 
+@keyframes from-below { from { opacity: 0; transform: translateY(0.75rem); } }
+@keyframes turn-in { from { opacity: 0; transform: translateX(22%); } }
 @keyframes slide-x { from { opacity: 0; transform: translateX(var(--dx, 0)); } }
 @keyframes wave { from { opacity: 1; transform: scale(0.08); } 55% { opacity: 1; } to { opacity: 0; transform: scale(1); } }
 @keyframes bubble { from { opacity: 0; transform: translateY(14px) scale(0.86); } }

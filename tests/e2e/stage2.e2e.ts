@@ -55,15 +55,41 @@ async function main() {
     check((await p.locator("[data-exercise]").count()) === rows, `Ҳамаи ${rows} машқи нақша дар тренировка ҳастанд`);
     await shot(p, "stage2-02-workout");
 
-    // Гармкунӣ: ҳамаи ҳаракатҳоро мегузаронем
+    // Картаҳо: хурд (на тамоми экран), тугмаи асосӣ бе лағжондан намоён, бо ангушт ба паҳлу мегузаранд
+    const open = p.locator("article[data-open]");
+    const size = await open.evaluate((e) => {
+      const r = e.getBoundingClientRect(), b = e.querySelector(".wk-go")!.getBoundingClientRect(), bar = document.querySelector(".tabbar-glass")!.getBoundingClientRect();
+      return { share: r.height / innerHeight, free: bar.top - b.bottom };
+    });
+    check(size.share < 0.6 && size.free > 0, `Карта ${Math.round(size.share * 100)}% экран, тугма бе лағжондан намоён (${Math.round(size.free)} пиксел болотар аз меню)`);
+    const cdp = await ctx.newCDPSession(p);
+    const swipe = async (from: number, to: number) => {
+      const y = (await open.boundingBox())!.y + 60, at = (x: number) => ({ touchPoints: [{ x, y }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", ...at(from) });
+      for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", ...at(from + ((to - from) * i) / 8) }); await p.waitForTimeout(18); }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await p.waitForTimeout(800);
+    };
+    const place = () => p.locator(".deck").evaluate((d) => [...d.children].findIndex((c) => c.querySelector("article[data-open]")));
+    await swipe(330, 90);
+    const right = await place();
+    await swipe(90, 330);
+    check(right === 1 && (await place()) === 0, "Ангушт ба чап: картаи навбатӣ, ба рост: бозгашт");
+
+    // Гармкунӣ: ҳамаи ҳаракатҳоро мегузаронем, баъд худаш ба машқи якум мегузарад
     for (let i = 0; i < 20 && !(await p.locator("article[data-open][data-exercise]").count()); i++) {
-      await p.getByRole("button", { name: /^(Гузаштан|Ба машқҳо)$/ }).first().click();
+      await open.getByRole("button", { name: /^(Гузаштан|Ба машқҳо)$/ }).click({ timeout: 2000 }).catch(() => {});
       await p.waitForTimeout(150);
     }
     const card = p.locator("article[data-open][data-exercise]");
     await card.waitFor();
+    check((await place()) === 1, "Баъди гармкунӣ худаш ба машқи якум гузашт");
     check(await card.getByRole("img", { name: /^Намунаи машқ: / }).isVisible(), "Машқ одамчаи намуна дорад");
-    check(await card.getByText(/Тавсия барои шумо: \d+–\d+ кг/).isVisible(), "Диапазони тавсияшуда дар паҳлӯ");
+    check(await card.getByText(/Тавсия: \d+–\d+ кг/).isVisible(), "Диапазони тавсияшуда дар паҳлӯ");
+    await card.getByRole("button", { name: /^Чӣ тавр иҷро кардан: / }).click();
+    const how = p.locator("dialog[open]");
+    check(await how.getByText("Чӣ тавр иҷро кардан").isVisible() && (await how.locator("ol li").count()) >= 2, "«Чӣ тавр?»: одамчаи калон ва қадамҳо");
+    await p.keyboard.press("Escape");
     const slug = await card.getAttribute("data-exercise");
     // Ҳангоми scroll тугмаи калони давр аз зери панели болоӣ мегузарад, на аз болои он
     const covered = await p.getByRole("button", { name: "Ҳолам бад шуд" }).evaluate(async (b) => {
@@ -91,38 +117,54 @@ async function main() {
     const startW = Number((await card.getByLabel(/Вазн барои/).inputValue()).replace(",", "."));
 
     // Давр → истироҳат (таймер худ сар мешавад) → давр
-    await card.getByRole("button", { name: "Давраи 1 тамом" }).click();
+    const did = card.getByRole("button", { name: "Кардам", exact: true });
+    await did.click();
     await p.waitForTimeout(2200);
     const t = (await card.getByRole("timer").getAttribute("aria-label")) ?? "";
     check(/1:1[0-3]$/.test(t), `Таймери истироҳат кор мекунад (${t})`);
     await shot(p, "stage2-02b-rest");
     await card.getByRole("button", { name: "Гузаштан" }).click();
-    await card.getByRole("button", { name: "Давраи 2 тамом" }).click();
+    check(await card.getByText("давраи 2 аз 3").isVisible(), "Баъди истироҳат: давраи 2 аз 3");
+    await did.click();
     await card.getByRole("button", { name: "Гузаштан" }).click();
-    await card.getByRole("button", { name: "Давраи охирин тамом" }).click();
+    await did.click();
 
+    // Playwright тугмаи ҷунбондаро такрор мекунад ва худаш картаҳоро мелағжонад: аввал тамом шудани аниматсияро интизор мешавем
+    const rate = async (label: string) => {
+      await card.locator(".wk-rates").evaluate((e) => Promise.allSettled(e.getAnimations({ subtree: true }).map((a) => a.finished)));
+      await card.getByRole("button", { name: label }).click();
+    };
     // «Осон» → вазн +2
-    await card.getByRole("button", { name: "Осон" }).click();
+    await rate("Осон");
     await p.locator(`[data-exercise="${slug}"]`).getByText(/Иҷро шуд/).waitFor();
     const { data: w } = await admin.from("exercise_weights").select("weight_kg").eq("client_id", clientId).eq("exercise_id", ex!.id).single();
     check(Number(w?.weight_kg) === startW + 2, `«Осон» → вазн ${startW} → ${w?.weight_kg} кг (+2, машқи калон)`);
 
-    // Машқи дуюм → «Душвор»
-    await card.getByRole("button", { name: "Иҷро кардам" }).click();
-    await card.getByRole("button", { name: "Душвор" }).click();
+    // Худаш ба картаи навбатӣ мегузарад, маслиҳат дар зери карта аст ва онро намепӯшад
+    const nextCard = p.locator(`article[data-open][data-exercise]:not([data-exercise="${slug}"])`);
+    await nextCard.waitFor({ timeout: 8000 });
+    const tip = await p.locator(".deck-note").evaluate((n) => ({ text: n.textContent, under: n.getBoundingClientRect().top >= document.querySelector("article[data-open]")!.getBoundingClientRect().bottom }));
+    check(tip.under && /Дафъаи навбатӣ: \d+ кг/.test(tip.text ?? ""), `Маслиҳат зери карта: «${tip.text?.trim()}»`);
+
+    // Машқи дуюм, якбора → «Душвор»
+    const second = await card.getAttribute("data-exercise");
+    await p.getByRole("button", { name: "Ҳамаашро кардам" }).click();
+    await rate("Душвор");
     await p.getByText(/Иҷро шуд: 2 аз/).waitFor();
+    await p.locator(`article[data-open][data-exercise]:not([data-exercise="${second}"])`).waitFor({ timeout: 8000 });
 
     // Машқи сеюмро иваз мекунем (аввалин машқе, ки ивазкунанда дорад)
-    const oldName = await card.locator("h3").textContent();
-    await card.getByRole("button", { name: "Иваз кардан" }).click();
-    await card.locator("[data-sub]").first().click();
+    const oldName = await card.locator("h2").textContent();
+    await p.getByRole("button", { name: "Иваз кардан", exact: true }).click();
+    await p.locator("[data-sub]").first().click();
     await card.getByText(/Ба ҷои «/).waitFor();
-    const newName = await card.locator("h3").textContent();
+    const newName = await card.locator("h2").textContent();
     check(newName !== oldName, `Машқ иваз шуд: ${oldName} → ${newName}`);
 
-    // Кардио — бе савол
-    await p.getByRole("button", { name: /^Кушодан: / }).last().click();
-    await card.getByRole("button", { name: /Иҷро кардам/ }).first().click();
+    // Кардио — бе савол. Он пеш аз картаи охирин (кашиш) аст.
+    await p.locator(".deck > li").nth(-2).getByRole("button", { name: /^Кушодан: / }).evaluate((b) => (b as HTMLElement).click());
+    await card.getByRole("timer", { name: /20:00$/ }).waitFor();
+    await p.getByRole("button", { name: "Иҷро кардам" }).click();
     await p.getByText(/Иҷро шуд: 3 аз/).waitFor({ timeout: 8000 }).catch(() => {});
     check(await p.getByText(/Иҷро шуд: 3 аз/).isVisible(), "Ҳисоби иҷро: 3 машқ");
 
