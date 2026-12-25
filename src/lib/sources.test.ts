@@ -9,7 +9,7 @@ const all = RULE_GROUPS.flatMap((g) => g.rules);
 
 describe("ҳар рақам манбаъ дорад", () => {
   it("ҳар қоида: линки https ба манбаи илмӣ ё расмӣ", () => {
-    const OK = /^https:\/\/([a-z.-]+\.)?(nih\.gov|who\.int|cdc\.gov|usda\.gov|fao\.org|acsm\.org|heart\.org|pacompendium\.com|doi\.org|nice\.org\.uk|wiley\.com|jamanetwork\.com|gov\.uk|smartraveller\.gov\.au)\//;
+    const OK = /^https:\/\/([a-z.-]+\.)?(nih\.gov|who\.int|cdc\.gov|usda\.gov|fao\.org|acsm\.org|heart\.org|pacompendium\.com|doi\.org|nice\.org\.uk|wiley\.com|jamanetwork\.com|gov\.uk|nhs\.uk|smartraveller\.gov\.au)\//;
     for (const r of all) {
       expect(r.sources.length, r.what).toBeGreaterThan(0);
       for (const s of r.sources) expect(s.url, `${r.what}: ${s.name}`).toMatch(OK);

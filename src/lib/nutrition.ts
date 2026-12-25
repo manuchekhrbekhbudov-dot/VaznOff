@@ -119,6 +119,12 @@ export function makeItem(f: FoodRow, mult: number, index: FoodIndex): MenuItem {
   };
 }
 
+/** Як таом дар ҳафта чанд бор: одатан 2. Ҷигар танҳо 1 бор, чун витамини A дар он хеле зиёд аст (NHS). */
+export function weeklyLimit(f: FoodRow, index: FoodIndex): number {
+  const liver = [f.slug, ...(f.parts ?? []).map((p) => index.get(p.food_id)?.slug ?? "")].some((s) => s.includes("liver"));
+  return liver ? 1 : WEEKLY_LIMIT;
+}
+
 /** Санҷиши хӯроки база дар андозаи додашуда */
 export function foodHeavyReasons(f: FoodRow, kcal: number, grams: number, dayKcal: number, index: FoodIndex): HeavyReason[] {
   return heavyReasons({
@@ -330,7 +336,7 @@ export function buildWeekMenu(o: {
     if (short(set, basis)) {
       set = repairDay(set, options, basis);
       // охири ҳафта хӯрокҳои серсафеда тамом шуда метавонанд: он гоҳ як хӯрок бори дуюм меояд (WEEKLY_LIMIT)
-      if (short(set, basis)) set = repairDay(set, Object.fromEntries(MEALS.map((m) => [m, orders[m].filter((c) => !again.has(c.food.id))])) as Record<Meal, Cand[]>, basis);
+      if (short(set, basis)) set = repairDay(set, Object.fromEntries(MEALS.map((m) => [m, orders[m].filter((c) => !again.has(c.food.id) && !(used.has(c.food.id) && weeklyLimit(c.food, index) === 1))])) as Record<Meal, Cand[]>, basis);
     }
     for (const c of Object.values(set)) (used.has(c.food.id) ? again : used).add(c.food.id);
 
@@ -387,7 +393,7 @@ export function timesInWeek(week: readonly DayMenu[], foodId: number, except?: {
 export type SwapOption = MenuItem & { total: number; totalGrams: number };
 
 /**
- * «Иваз кардан»: хӯрокҳои дигари ҳамон вақт, фарқи калория то 10 %, дар ҳафта на зиёда аз 2 бор,
+ * «Иваз кардан»: хӯрокҳои дигари ҳамон вақт, фарқи калория то 10 %, дар ҳафта на зиёда аз 2 бор (ҷигар 1),
  * на вазнин. Аввал онҳое, ки ин ҳафта ҳоло набуданд. Таоми нав дар ин ҷо дарҳол ҳаст.
  */
 export function swapOptions(o: {
@@ -402,7 +408,7 @@ export function swapOptions(o: {
   return menuPool(o.foods, o.meal)
     .filter((f) => f.id !== now.dish?.food_id)
     .map((f) => ({ f, times: timesInWeek(o.week, f.id, { date: o.date, meal: o.meal }) }))
-    .filter((x) => x.times < WEEKLY_LIMIT)
+    .filter((x) => x.times < weeklyLimit(x.f, index))
     .flatMap(({ f, times }) => {
       const m = fitMeal(f, aim, o.meal, index, fit);
       const all = [m.dish, ...m.sides];

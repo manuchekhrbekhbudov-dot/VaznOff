@@ -11,7 +11,7 @@ import { notify, notifyWeight } from "@/lib/data/notify";
 import { todayISO } from "@/lib/health";
 import { heavyReasons, heavyText } from "@/lib/heavy";
 import { formatISODateTj } from "@/lib/labels";
-import { MEALS, MEAL_LABEL, WEEKLY_LIMIT, buildWeekMenu, foodHeavyReasons, indexFoods, mondayOf, timesInWeek, type Meal, type MenuPick } from "@/lib/nutrition";
+import { MEALS, MEAL_LABEL, buildWeekMenu, foodHeavyReasons, indexFoods, mondayOf, timesInWeek, weeklyLimit, type Meal, type MenuPick } from "@/lib/nutrition";
 import { addDays } from "@/lib/training/plan";
 import { fieldErrors } from "@/lib/validation";
 import type { ActionResult } from "./account";
@@ -180,8 +180,9 @@ export async function suggestFood(clientId: string, input: z.input<typeof sugges
   if (v.food_id != null) {
     const food = foods.find((f) => f.id === v.food_id);
     if (!food || food.kcal_100 == null) return { ok: false, error: "Ин хӯрок ёфт нашуд" };
-    if (timesInWeek(week, food.id, { date: v.date, meal: v.meal }) >= WEEKLY_LIMIT) {
-      return { ok: false, error: `«${food.name_tj}» дар ин ҳафта аллакай ${WEEKLY_LIMIT} бор ҳаст. Хӯроки дигарро интихоб кунед.` };
+    const limit = weeklyLimit(food, indexFoods(foods));
+    if (timesInWeek(week, food.id, { date: v.date, meal: v.meal }) >= limit) {
+      return { ok: false, error: `«${food.name_tj}» дар ин ҳафта аллакай ${limit} бор ҳаст. Хӯроки дигарро интихоб кунед.` };
     }
     // ҳамон порцияе, ки мизоҷ мебинад: бо грамми тренер ё аз рӯи норма
     const pick: MenuPick = { date: v.date, meal: v.meal, food_id: food.id, custom_name: null, custom_kcal: null, grams: v.grams ?? null, set_by: "trainer", note: null };

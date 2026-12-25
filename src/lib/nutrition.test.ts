@@ -3,7 +3,7 @@ import foodsJson from "../../tests/fixtures/foods.json";
 import { dailyTargets } from "./energy";
 import {
   MEALS, PRODUCE_MIN_G, SALT_MAX_G, SWAP_COUNT, WEEKLY_LIMIT, buildWeekMenu, countText, eatingAdvice, indexFoods, makeItem, menuPool, multText,
-  searchFoods, swapOptions, timesInWeek, type FoodRow, type MenuPick,
+  searchFoods, swapOptions, timesInWeek, weeklyLimit, type FoodRow, type MenuPick,
 } from "./nutrition";
 
 const foods = foodsJson as unknown as FoodRow[];
@@ -70,6 +70,23 @@ describe("менюи ҳафта", () => {
     const ids = week.flatMap((d) => d.meals.map((m) => m.dish!.food_id));
     for (const id of ids) expect(timesInWeek(week, id)).toBeLessThanOrEqual(WEEKLY_LIMIT);
     expect(new Set(ids).size).toBeGreaterThanOrEqual(25);
+  });
+  it("ҷигар дар ҳафта танҳо як бор: на меню, на «Иваз кардан» бори дуюм намедиҳад", () => {
+    const liver = foods.find((f) => f.slug === "ln_liver_buckwheat")!;
+    expect(weeklyLimit(liver, index)).toBe(1);
+    expect(weeklyLimit(foods.find((f) => f.slug === "ln_borsch_beef")!, index)).toBe(WEEKLY_LIMIT);
+    const lunch = (date: string): MenuPick => ({ date, meal: "lunch", food_id: liver.id, custom_name: null, custom_kcal: null, grams: null, set_by: "client", note: null });
+    const offered = (w: typeof week) => swapOptions({ foods, week: w, date: "2026-12-23", meal: "lunch", targets, seed: "client-a", max: Infinity }).some((x) => x.food_id === liver.id);
+    let seen = 0;
+    for (let i = 0; i < 30; i++) {
+      const w = build({ seed: `jigar-${i}` });
+      expect(timesInWeek(w, liver.id)).toBeLessThanOrEqual(1);
+      seen += timesInWeek(w, liver.id);
+    }
+    expect(seen).toBeGreaterThan(0);
+    const without = build({ foods: foods.filter((f) => f.id !== liver.id) });
+    expect(offered(without)).toBe(true);
+    expect(offered(build({ foods: foods.map((f) => (f.id === liver.id ? { ...f, menu_from: "2027-01-04" } : f)), picks: [lunch("2026-12-21")] }))).toBe(false);
   });
   // вазнҳои гуногун: хурд, миёна, хеле калон
   const PEOPLE = [
