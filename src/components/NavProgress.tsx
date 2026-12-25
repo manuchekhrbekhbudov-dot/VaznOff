@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { forgetSide, navSide, rememberSide } from "@/lib/nav-dir";
 
 /**
  * Хати сабзи тунук дар болои экран: ҳамон лаҳзае, ки корбар ба пайванд (link) зер мекунад, пайдо мешавад
@@ -24,13 +25,16 @@ export function NavProgress() {
       const url = new URL(a.href, location.href);
       if (url.origin !== location.origin) return;
       if (url.pathname === location.pathname && url.search === location.search) return; // ҳамон саҳифа ё #
+      const tabs = Array.from(document.querySelectorAll(".tabbar a"), (x) => x.getAttribute("href") ?? "");
+      rememberSide(url.pathname, navSide(location.pathname, url.pathname, tabs));
       setStartedAt(`${location.pathname}?${new URLSearchParams(location.search).toString()}`);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setStartedAt(null), 15000); // эҳтиёт: ҳеҷ гоҳ абадӣ намемонад
     };
     // capture: Link-и Next.js худаш preventDefault мекунад, бинобар ин клик пеш аз он гирифта мешавад
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    addEventListener("popstate", forgetSide);
+    return () => { document.removeEventListener("click", onClick, true); removeEventListener("popstate", forgetSide); };
   }, []);
 
   return (

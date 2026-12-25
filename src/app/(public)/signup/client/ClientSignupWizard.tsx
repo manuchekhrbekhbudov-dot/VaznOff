@@ -47,6 +47,9 @@ function prefixErrors(prefix: string, e: Errors): Errors {
 export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym[] }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
+  // қадами нав аз рост, қадами пешина аз чап меояд
+  const [move, setMove] = useState<{ step: number; from?: "left" | "right" }>({ step: 0 });
+  if (move.step !== step) setMove({ step, from: step > move.step ? "right" : "left" });
   const spam = useSignupMeta();
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -237,7 +240,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       {spam.field}
       <div>
         <p className="text-sm font-semibold text-brand-ink">Қадами {step + 1} аз {STEPS.length}</p>
-        <h1 className="page-title">{STEPS[step]}</h1>
+        <h1 key={step} className="page-title">{STEPS[step]}</h1>
         <StepScale steps={STEPS.length} at={step} />
       </div>
 
@@ -245,7 +248,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
         <Alert tone="info">Навиштаҳои шумо барқарор шуданд. Барои бехатарӣ паролро боз нависед.</Alert>
       )}
 
-      <Card>
+      <div key={step} className="step-in" data-from={move.from}><Card>
         {step === 0 && <AccountSection value={account} onChange={setAccount} errors={errors} />}
         {step === 1 && <BodySection value={body} onChange={setBody} errors={errors} trainingDays={activityDays(schedule.training_days, schedule.level === "beginner" ? 1 : 2) || null} />}
         {step === 2 && <PlaceSection sex={body.sex} value={place} onChange={setPlace} errors={errors} cities={cities} gyms={gyms} />}
@@ -259,7 +262,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
             </div>
           </div>
         )}
-      </Card>
+      </Card></div>
 
       {formError && <Alert tone="error">{formError}</Alert>}
 

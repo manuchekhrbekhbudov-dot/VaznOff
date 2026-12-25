@@ -4,7 +4,7 @@ export function SetBars({ set, total, resting, done }: { set: number; total: num
     <div className="flex gap-1.5" aria-hidden="true">
       {Array.from({ length: total }, (_, i) => {
         const past = done || i + 1 < set || (resting && i + 1 === set);
-        return <span key={i} className={`h-1.5 flex-1 rounded-full ${past ? "bg-brand" : i + 1 === set ? "bg-fg" : "bg-muted-strong"}`} />;
+        return <span key={i} className={`h-1.5 flex-1 rounded-full ${past ? "set-on bg-brand" : i + 1 === set ? "bg-fg" : "bg-muted-strong"}`} />;
       })}
     </div>
   );

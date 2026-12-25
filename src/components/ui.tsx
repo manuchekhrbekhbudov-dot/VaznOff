@@ -102,7 +102,7 @@ export function Alert({ tone = "info", title, children }: {
     info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5h.01" /></>,
     warn: <><path d="M12 3.5 21.5 20h-19z" /><path d="M12 10v4.5M12 17.2h.01" /></>,
     error: <><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></>,
-    success: <><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.8 2.8L16.5 9.5" /></>,
+    success: <><circle cx="12" cy="12" r="9" /><path className="ic-check" pathLength="1" d="m8 12.5 2.8 2.8L16.5 9.5" /></>,
   }[tone];
   return (
     <div role={tone === "error" ? "alert" : "status"} className={cx("flex gap-3 rounded-2xl p-4 text-sm ring-1", cls)}>
@@ -146,8 +146,8 @@ export function Choice<T extends string | number>({ options, value, onChange, mu
           )}
         >
           {selected(o.value) && columns !== 7 && (
-            <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-brand text-white">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17.5 19 7" /></svg>
+            <span aria-hidden="true" className="medal-pop absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-brand text-white">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path className="ic-check" pathLength="1" d="M5 12.5 10 17.5 19 7" /></svg>
             </span>
           )}
           {o.label}

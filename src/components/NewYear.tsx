@@ -2,11 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { countParts, newYearAt, seasonAt } from "@/lib/season";
-import { fireworks } from "./fx";
+import { calm, fireworks, shedSnow } from "./fx";
 import { Hills, Pine } from "./Pine";
 import { Snow } from "./Winter";
 
 const UNITS = ["рӯз", "соат", "дақ", "сон"] as const;
+
+/** Арчаро пахш кунед: меҷунбад, барфаш мерезад ва чароғакҳояш медурахшанд */
+function shake(tree: HTMLElement) {
+  shedSnow(tree);
+  if (calm()) return;
+  tree.firstElementChild?.animate([0, -7, 6, -4.5, 3, -1.5, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 760, easing: "ease-out" });
+  tree.querySelectorAll(".tw").forEach((l, i) => l.animate([{ opacity: 1 }, { opacity: 0.15 }, { opacity: 1 }], { duration: 260, iterations: 5, delay: i * 90 }));
+}
 
 /** Картаи Соли нав: то 31 декабр ҳисоби вақт, аз 1 то 13 январ табрик бо мушак. Дигар вақт ҳеҷ чиз нишон намедиҳад. */
 export function NewYear({ className = "" }: { className?: string }) {
@@ -35,8 +43,8 @@ export function NewYear({ className = "" }: { className?: string }) {
       <span className="aurora" aria-hidden="true"><i /><i /><i /></span>
       <Hills />
       <Pine className="ny-pine-far" />
-      <Pine lights className="ny-pine" />
       <Snow count={24} big={12} />
+      <button type="button" aria-label="Арчаро ҷунбонед" className="ny-tree" onClick={(e) => shake(e.currentTarget)}><Pine lights className="ny-pine" /></button>
       <div className="ny-text">
         {here ? (
           <>

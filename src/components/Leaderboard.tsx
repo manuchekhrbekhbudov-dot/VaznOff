@@ -12,7 +12,7 @@ export function Leaderboard({ rows, viewer }: { rows: LeaderRow[]; viewer: "clie
   if (!rows.length) return <p className="card p-4 text-sm text-fg-muted">Ҳоло дар гурӯҳ касе нест.</p>;
   const top = Math.max(1, ...rows.map((r) => r.month_done));
   return (
-    <ol className="card divide-y divide-line px-4" aria-label="Рейтинги гурӯҳ">
+    <ol className="cascade card divide-y divide-line px-4" aria-label="Рейтинги гурӯҳ">
       {rows.map((r, i) => (
         <li key={r.client_id} className="flex items-center gap-3 py-3">
           <span className={`num grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg font-bold ${PLACE[i] ?? "bg-muted text-fg-muted"}`} aria-label={`Ҷойи ${i + 1}`}>{i + 1}</span>
