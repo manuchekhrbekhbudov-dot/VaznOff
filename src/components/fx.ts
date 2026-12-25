@@ -247,6 +247,28 @@ export function shedSnow(el: Element, n = 22) {
   wake(s);
 }
 
+/** Акси нав мисли Polaroid аз тугма мебарояд, оҳиста равшан мешавад ва ба ҳисоби аксҳо мепарад */
+export function polaroid(from: Element, url: string, text: string, onto: string) {
+  const done = () => URL.revokeObjectURL(url);
+  if (calm()) return done();
+  const box = document.createElement("figure"), img = new Image(), cap = document.createElement("figcaption");
+  box.className = "fx-polaroid";
+  box.setAttribute("aria-hidden", "true");
+  img.src = url;
+  cap.textContent = text;
+  box.append(img, cap);
+  document.body.append(box);
+  const a = from.getBoundingClientRect(), b = box.getBoundingClientRect(), ease = "cubic-bezier(0.22, 1, 0.36, 1)", rest = "rotate(-3deg)";
+  const to = (r: DOMRect, k: number, turn: number) => `translate(${r.left + r.width / 2 - b.left - b.width / 2}px, ${r.top + r.height / 2 - b.top - b.height / 2}px) scale(${k}) rotate(${turn}deg)`;
+  box.animate([{ transform: to(a, 0.12, -24), opacity: 0.4 }, { transform: rest, opacity: 1 }], { duration: 620, easing: ease, fill: "forwards" });
+  img.animate([{ filter: "brightness(0.2) sepia(1) blur(5px)" }, { filter: "brightness(1.15) sepia(0.5) blur(1px)", offset: 0.6 }, { filter: "none" }], { duration: 1500, delay: 260, fill: "backwards", easing: "ease-out" });
+  setTimeout(() => {
+    const goal = document.getElementById(onto), g = goal?.getBoundingClientRect();
+    const end = box.animate([{ transform: rest, opacity: 1 }, { transform: g ? to(g, 0.1, 12) : "translateY(24px)", opacity: 0 }], { duration: 480, easing: "cubic-bezier(0.5, 0, 0.75, 0)", fill: "forwards" });
+    end.onfinish = () => { box.remove(); done(); nudge(goal, true); if (g) sparkle(g.left + g.width / 2, g.top + g.height / 2, 11); };
+  }, 2300);
+}
+
 /** Рақам дар майдон ба тарафи тағйир меҷаҳад: зиёд ба боло, кам ба поён */
 export function nudge(el: Element | null, up: boolean) {
   if (!el || calm()) return;

@@ -65,7 +65,8 @@ export default async function AdminFoods({ searchParams }: PageProps<"/admin/foo
       </nav>
       {nophoto && list.length > 0 && (
         <section className="card space-y-3 p-4" aria-labelledby="np-h">
-          <h2 id="np-h" className="sec-title">{`Акс дорад: ${shot} аз ${menu.length} хӯрок`}</h2>
+          <h2 id="np-h" className="sec-title w-fit">{`Акс дорад: ${shot} аз ${menu.length} хӯрок`}</h2>
+          <div className="progress-track" aria-hidden="true"><div className="progress-fill" style={{ width: `${(shot / menu.length) * 100}%` }} /></div>
           <p className="text-sm text-fg-muted">То акси воқеӣ бор нашавад, мизоҷ расми кашидашударо мебинад.</p>
           {eaten.size > 0 && <p className="text-sm font-semibold">Хӯрокҳое, ки мизоҷон бештар мехӯранд, дар аввал меистанд. Аз 10-тои аввал сар кунед.</p>}
           <PhotoRules />
