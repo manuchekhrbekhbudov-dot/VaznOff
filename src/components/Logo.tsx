@@ -18,11 +18,11 @@ export function LogoMark({ size = 36 }: { size?: number }) {
 
 export function Logo({ size = 36 }: { size?: number }) {
   return (
-    // Рангҳои логотип айнан ҳамон мемонанд (#0F172A + #16A34A). Дар режими торик зераш
-    // заминаи равшан гузошта мешавад, то худи логотип иваз нашавад ва хонда шавад.
-    <span className="inline-flex items-center gap-2 rounded-sm dark:bg-white dark:py-1 dark:pl-1 dark:pr-2.5 max-[399px]:dark:pr-1.5 dark:shadow-1" aria-label="VaznOff">
-      <LogoMark size={size} />
-      <span className="text-xl font-extrabold tracking-tight">
+    // «Ду қисм»: тамға алоҳида, ном дар капсулаи сафед (дар ҳарду режим).
+    // Худи тамға ва рангҳои логотип (#0F172A + #16A34A) тағйир намеёбанд.
+    <span className="inline-flex items-center gap-1.5 max-[399px]:gap-1" aria-label="VaznOff">
+      <span className="logo-mark flex"><LogoMark size={size} /></span>
+      <span className="rounded-full bg-white px-3 py-1 text-xl font-extrabold tracking-tight shadow-[0_2px_8px_-2px_rgb(16_28_21/0.28)] max-[399px]:px-2 max-[359px]:px-1.5 max-[359px]:text-lg">
         <span className="text-[#0F172A]">Vazn</span>
         <span className="text-[#16A34A]">Off</span>
       </span>
