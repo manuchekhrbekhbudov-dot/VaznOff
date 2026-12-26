@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getClientProfile, type ClientProfile } from "@/lib/data/client";
-import { getWeekMenu } from "@/lib/data/foods";
+import { getWeekMenu, preloadPicks } from "@/lib/data/foods";
 import { loadTrainingState, syncStage, todayPlan, type TrainingState } from "@/lib/data/training";
 import { Alert, buttonClass } from "@/components/ui";
 import { ExerciseFigure } from "@/components/ExerciseFigure";
@@ -39,23 +39,32 @@ const SHORT_MEAL: Record<MainMeal, string> = { breakfast: "Наҳорӣ", lunch:
 export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   const user = await requireUser(["client"]);
   const supabase = await createClient();
-  const p = await getClientProfile(user.id);
-  let state = await loadTrainingState(user.id, supabase);
-  if (!p || !state) redirect("/profile");
-  if (await syncStage(state, supabase)) state = (await loadTrainingState(user.id, supabase))!;
-  const medical = p.medical.length > 0;
-  const today = state.today;
-  const [plan, sp, menu, { data: notes }, { data: myGroup }, { data: eatenRows }, { data: weighed }, review, { count: reviewCount }] = await Promise.all([
-    todayPlan(state),
+  const today = todayISO();
+  // «Шумо ба мақсад расидед» дар карти вазифаи нав, «вазн кунед» дар тугмаи асосӣ аст; баргашт — ӯ аллакай ин ҷост
+  const unread = () => supabase.from("notifications").select("id, title, body").is("read_at", null)
+    .not("kind", "in", "(goal_reached,weigh_reminder,comeback)").order("created_at", { ascending: false }).limit(5);
+  // ҳама якбора: ҳар рафтуомади иловагӣ ба база саҳифаро дертар мекушояд
+  preloadPicks(user.id, today);
+  const [sp, p, loaded, firstNotes, { data: myGroup }, { data: eatenRows }, { data: weighed }, { count: reviewCount }] = await Promise.all([
     searchParams,
-    medical ? null : getWeekMenu(user.id, p, today),
-    // «Шумо ба мақсад расидед» дар карти вазифаи нав, «вазн кунед» дар тугмаи асосӣ аст; баргашт — ӯ аллакай ин ҷост
-    supabase.from("notifications").select("id, title, body").is("read_at", null).not("kind", "in", "(goal_reached,weigh_reminder,comeback)").order("created_at", { ascending: false }).limit(5),
-    supabase.from("group_members").select("group:trainer_groups(name)").eq("client_id", user.id).maybeSingle(),
-    supabase.from("food_logs").select("kcal, meal").eq("client_id", user.id).eq("eaten_on", today),
-    supabase.from("weight_logs").select("id").eq("client_id", user.id).eq("log_date", today).limit(1),
-    askReview(p) ? supabase.from("reviews").select("status").eq("client_id", user.id).maybeSingle() : null,
+    getClientProfile(user.id),
+    loadTrainingState(user.id, supabase),
+    unread(),
+    supabase.from("group_members").select("group:trainer_groups(name)").eq("client_id", user.id).maybeSingle().throwOnError(),
+    supabase.from("food_logs").select("kcal, meal").eq("client_id", user.id).eq("eaten_on", today).throwOnError(),
+    supabase.from("weight_logs").select("id").eq("client_id", user.id).eq("log_date", today).limit(1).throwOnError(),
     publicReviews(),
+  ]);
+  if (!p || !loaded) redirect("/profile");
+  // марҳилаи нав: сатри мизоҷ ва паёмҳо худи ҳозир иваз шуданд
+  const moved = await syncStage(loaded, supabase);
+  const state = moved ? (await loadTrainingState(user.id, supabase, true))! : loaded;
+  const { data: notes } = moved ? await unread() : firstNotes;
+  const medical = p.medical.length > 0;
+  const [plan, menu, review] = await Promise.all([
+    todayPlan(state),
+    medical ? null : getWeekMenu(user.id, p, today),
+    askReview(p) ? supabase.from("reviews").select("status").eq("client_id", user.id).maybeSingle() : null,
   ]);
   const day = menu?.week.find((d) => d.date === today) ?? null;
   const logged = new Set((eatenRows ?? []).map((r) => r.meal as Meal));
@@ -69,8 +78,8 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   const list = (notes ?? []).map((n) => ({ id: n.id, title: noEmoji(n.title), body: noEmoji(n.body ?? "") }));
 
   const hello = (
-    <header className="-mt-3 flex items-baseline justify-between gap-3">
-      <h1 className="min-w-0 truncate font-display text-lg font-bold">Салом, {givenName(user.full_name)}!</h1>
+    <header className="-mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
+      <h1 className="min-w-0 [overflow-wrap:anywhere] font-display text-lg font-bold">Салом, {givenName(user.full_name)}!</h1>
       <p className="shrink-0 text-sm text-fg-muted">{WEEKDAYS[isoDow(today) - 1].long.toLowerCase()}, {formatISODateTj(today).replace(/ \d{4}$/, "")}</p>
     </header>
   );
@@ -83,7 +92,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
       <NewYear />
       {list.length > 0 && (
         <a href="#payomho" className="flex min-h-11 items-center gap-2 rounded-xl bg-info-soft px-3 text-sm font-semibold text-info-ink">
-          <IconBell size={18} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{list[0].title}</span>
+          <IconBell size={18} className="shrink-0" /><span className="min-w-0 flex-1 py-2 leading-snug">{list[0].title}</span>
           {list.length > 1 && <span className="shrink-0">+{list.length - 1}</span>}<IconChevron size={16} className="shrink-0 rotate-90" />
         </a>
       )}
@@ -136,7 +145,8 @@ function Scale({ p, button, due }: { p: ClientProfile; button: boolean; due: boo
   const keep = !!p.keep.since;
   return (
     <div className={`relative ${keep ? "" : "hero-green px-4 pb-3 pt-4"}`}>
-      <Link href="/progress" aria-label="Пешрафт" className={`block rounded-xl ${keep ? "" : "on-green"}`}>
+      <Link href="/progress" className={`block rounded-xl ${keep ? "" : "on-green"}`}>
+        <span className="sr-only">Пешрафт</span>
         <WeightScale side={button} keep={keep} start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
       </Link>
       {button && <div className={`absolute ${keep ? "right-0 top-1.5" : "right-4 top-5"}`}><WeighButton keep={keep} start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={due} /></div>}
@@ -289,7 +299,7 @@ function MainAction({ step, day, today, p, tomorrow, medical }: {
   return (
     <div className="main-action">
       {step.kind === "start" && <StartButton label="Оғоз кардани тренировка" href="/workout" />}
-      {step.kind === "continue" && <Link href="/workout" prefetch className={buttonClass("primary", "min-h-14 text-lg")}><IconPlay size={20} fill="currentColor" /> Давом додани тренировка</Link>}
+      {step.kind === "continue" && <Link href="/workout" className={buttonClass("primary", "min-h-14 text-lg")}><IconPlay size={20} fill="currentColor" /> Давом додани тренировка</Link>}
       {step.kind === "weigh" && <WeighButton main start={p.startKg} now={p.currentWeight} goal={p.goalKg} due plain={medical} keep={!!p.keep.since} />}
       {step.kind === "meal" && (
         <LogMealButton key={step.meal} date={today} meal={step.meal}>
@@ -377,7 +387,7 @@ function More({ group, telegram, reviews }: { group: string | null; telegram: bo
         <li key={r.href}>
           <Link href={r.href} className="flex min-h-16 items-center gap-3 py-2.5">
             <span className="coin coin-soft h-10 w-10"><r.icon size={22} /></span>
-            <span className="min-w-0 flex-1"><b className="block truncate font-semibold">{r.title}</b><span className="block text-sm text-fg-muted">{r.text}</span></span>
+            <span className="min-w-0 flex-1"><b className="block font-semibold leading-snug [overflow-wrap:anywhere]">{r.title}</b><span className="block text-sm text-fg-muted">{r.text}</span></span>
             <IconChevron size={18} className="shrink-0 text-fg-subtle" />
           </Link>
         </li>

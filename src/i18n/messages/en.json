@@ -61,6 +61,7 @@
     "roleAdmin": "admin",
     "roleTrainer": "trainer",
     "roleClient": "client",
+    "errNet": "The internet is off or slow. Try again.",
     "errBlocked": "This account is blocked. Write to the admin: “Forgot your password?” → “Write to the admin”."
   },
   "signup": {

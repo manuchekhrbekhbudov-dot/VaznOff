@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { cache } from "react";
+import Link from "@/components/AppLink";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getLibrary, loadTrainingState, todayPlan } from "@/lib/data/training";
@@ -15,25 +16,29 @@ import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 import { ExerciseInfo } from "@/components/ExerciseInfo";
 import { ExerciseThumb } from "@/components/ExerciseThumb";
 import { FigureZoom } from "@/components/FigureZoom";
+import { PauseOffscreen } from "@/components/PauseOffscreen";
 import { IconAlert, IconChevron } from "@/components/icons";
 import { CardioCoach, ExerciseCoach } from "./ExerciseCoach";
 
 const RATING = { easy: "Осон", ok: "Мӯътадил", hard: "Душвор" } as const;
 
+/** Як бор барои сарлавҳа ва саҳифа */
+const exerciseBySlug = cache(async (slug: string) => {
+  const { data, error } = await (await createClient()).from("exercises").select("*").eq("slug", slug).eq("active", true).maybeSingle();
+  if (error) throw new Error(`DB no answer: ${error.message}`);
+  return data;
+});
+
 export async function generateMetadata({ params }: PageProps<"/exercises/[slug]">) {
-  const { slug } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase.from("exercises").select("name_tj").eq("slug", slug).maybeSingle();
-  return { title: data?.name_tj ?? "Машқ" };
+  return { title: (await exerciseBySlug((await params).slug))?.name_tj ?? "Машқ" };
 }
 
 export default async function ExercisePage({ params }: PageProps<"/exercises/[slug]">) {
   const user = await requireUser();
   const { slug } = await params;
   const supabase = await createClient();
-  const { data: e } = await supabase.from("exercises").select("*").eq("slug", slug).eq("active", true).maybeSingle();
+  const [e, lib, state] = await Promise.all([exerciseBySlug(slug), getLibrary(), user.role === "client" ? loadTrainingState(user.id, supabase) : null]);
   if (!e) notFound();
-  const lib = await getLibrary();
   const subs = lib.substitutes.filter((s) => s.exercise_id === e.id)
     .flatMap((s) => { const ex = lib.exercises.find((x) => x.id === s.substitute_id); return ex ? [{ pain: s.pain, ex }] : []; });
 
@@ -42,7 +47,6 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
   let weightKg = 80;
   let own = false;
   if (user.role === "client") {
-    const state = await loadTrainingState(user.id, supabase);
     if (state) { weightKg = state.profile.weight_kg; own = true; }
     const plan = state && !state.medical.length ? await todayPlan(state) : null;
     if (plan && plan.kind !== "rest") {
@@ -65,7 +69,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
   // таърихи вазнҳои худи мизоҷ
   const { data: history } = user.role === "client" && e.uses_weight
     ? await supabase.from("exercise_logs").select("log_date, weight_kg, rating")
-        .eq("client_id", user.id).eq("exercise_id", e.id).order("log_date", { ascending: false }).limit(10)
+        .eq("client_id", user.id).eq("exercise_id", e.id).order("log_date", { ascending: false }).limit(10).throwOnError()
     : { data: null };
 
   return (
@@ -77,7 +81,9 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
           : e.image_url ? <img src={e.image_url} alt={e.name_tj} className="w-full rounded-[20px]" />
           : hasExerciseFigure(e.slug) ? (
             <FigureZoom slug={e.slug} title={e.name_tj} steps={steps} className="overflow-hidden rounded-[20px]">
-              <ExerciseFigure slug={e.slug} label={`Намунаи машқ: ${e.name_tj} — аз ҳолати аввал то охир`} className="fig-comic aspect-[4/3] w-full p-2" />
+              <PauseOffscreen>
+                <ExerciseFigure slug={e.slug} label={`Намунаи машқ: ${e.name_tj} — аз ҳолати аввал то охир`} className="fig-comic aspect-[4/3] w-full p-2" />
+              </PauseOffscreen>
             </FigureZoom>
           ) : <div className="rounded-[20px] bg-muted p-6 text-center text-sm text-fg-muted">Видео ва акс ҳоло нест — админ илова мекунад</div>}
         {!e.video_url && hasExerciseFigure(e.slug) && !e.image_url && (

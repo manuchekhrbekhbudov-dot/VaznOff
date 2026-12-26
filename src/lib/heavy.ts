@@ -86,12 +86,18 @@ export function isFriedName(text: string): boolean {
   return FRIED.test(present(text));
 }
 
-/** Сабабҳои вазнин будан. Рӯйхати холӣ = хӯрок сабук ва иҷозат аст. */
-export function heavyReasons(x: HeavyInput, dayKcal: number): HeavyReason[] {
+/** Сабабҳои аз худи ном ва таркиб. Аз порция вобаста нестанд: барои хӯроки база як бор ҳисоб кардан бас аст. */
+export function nameReasons(x: Pick<HeavyInput, "name" | "alt" | "fried" | "ingredients">): HeavyReason[] {
   const names = `${x.name} | ${x.alt ?? ""}`;
   const out: HeavyReason[] = [];
   if (isBannedName(names) || (x.ingredients ?? []).some(isBannedName)) out.push("banned");
   if (x.fried || isFriedName(names)) out.push("fried");
+  return out;
+}
+
+/** Сабабҳои вазнин будан. Рӯйхати холӣ = хӯрок сабук ва иҷозат аст. */
+export function heavyReasons(x: HeavyInput, dayKcal: number, byName: readonly HeavyReason[] = nameReasons(x)): HeavyReason[] {
+  const out = [...byName];
   if (x.kcal != null && x.grams != null && x.grams > 0 && x.kcal / x.grams > MAX_DENSITY) out.push("dense");
   if (x.kcal != null && x.kcal > dayKcal * MAX_DAY_SHARE) out.push("big");
   return out;

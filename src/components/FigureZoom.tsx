@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ExerciseInfo, type ExerciseText } from "@/components/ExerciseInfo";
+import { holdFigure, rewindFigure, runFigures } from "./figure-clock";
 import { loadFigures, type Figures } from "./figures-lazy";
 import { IconClose, IconExpand, IconPause, IconPlay, IconRepeat, IconSlow } from "./icons";
 
@@ -57,13 +58,13 @@ function ZoomDialog({ slug, title, info, href, onClose }: {
 
   // Ист / давом (ҳамчунин пас аз «Оҳиста», ки SVG-и нав мегузорад)
   useEffect(() => {
-    const svg = stage.current?.querySelector("svg") as SVGSVGElement | null;
-    try { if (paused) svg?.pauseAnimations(); else svg?.unpauseAnimations(); } catch { /* */ }
+    const sweep = runFigures(stage.current);
+    holdFigure(stage.current?.querySelector("svg"), paused);
+    return sweep;
   }, [paused, slow, svgs]);
 
   const restart = () => {
-    const svg = stage.current?.querySelector("svg") as SVGSVGElement | null;
-    try { svg?.setCurrentTime(0); } catch { /* */ }
+    rewindFigure(stage.current?.querySelector("svg"));
     setPaused(false);
   };
 

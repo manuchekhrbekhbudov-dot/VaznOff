@@ -1,9 +1,11 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { escapeHtml, sendTelegramMessage, siteUrl } from "@/lib/telegram";
+import { siteUrl } from "@/lib/site";
+import { escapeHtml, sendTelegramMessage } from "@/lib/telegram";
+import { allRows } from "@/lib/data/rows";
 import {
   dushanbeDate, formatDailyReport, parseLeft, periodDay, periodRange, reportDue,
-  type LeftCounts, type ReportPerson,
+  type LeftCounts,
 } from "@/lib/admin-report";
 
 /**
@@ -72,26 +74,24 @@ export async function notifyReview(r: { edited: boolean; name: string; rating: n
 export async function buildReportText(day: string): Promise<string> {
   const admin = createAdminClient();
   const [from, to] = periodRange(day);
-  const [cl, tr, leftRow, foods, weights, wDone, totC, totT] = await Promise.all([
-    admin.from("profiles").select("full_name, phone").eq("role", "client").gte("created_at", from).lt("created_at", to).order("created_at"),
-    admin.from("profiles").select("full_name, phone").eq("role", "trainer").gte("created_at", from).lt("created_at", to).order("created_at"),
+  const came = (role: "client" | "trainer") => allRows((a, b) => admin.from("profiles").select("full_name, phone")
+    .eq("role", role).gte("created_at", from).lt("created_at", to).order("created_at").order("id").range(a, b));
+  const [newClients, newTrainers, leftRow, foods, weights, done, totC, totT] = await Promise.all([
+    came("client"), came("trainer"),
     admin.from("app_config").select("value").eq("key", `left:${day}`).maybeSingle(),
-    admin.from("food_logs").select("client_id").eq("eaten_on", day).limit(5000),
-    admin.from("weight_logs").select("client_id").eq("log_date", day).limit(5000),
-    admin.from("workouts").select("client_id").eq("workout_date", day).eq("status", "done").limit(5000),
+    allRows((a, b) => admin.from("food_logs").select("client_id").eq("eaten_on", day).order("id").range(a, b)),
+    allRows((a, b) => admin.from("weight_logs").select("client_id").eq("log_date", day).order("id").range(a, b)),
+    allRows((a, b) => admin.from("workouts").select("client_id").eq("workout_date", day).eq("status", "done").order("id").range(a, b)),
     admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "client"),
     admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "trainer"),
   ]);
-  const active = new Set<string>();
-  for (const r of [...(foods.data ?? []), ...(weights.data ?? []), ...(wDone.data ?? [])]) active.add(r.client_id);
+  const active = new Set([...foods, ...weights, ...done].map((r) => r.client_id));
 
   return formatDailyReport({
-    day,
-    newClients: (cl.data ?? []) as ReportPerson[],
-    newTrainers: (tr.data ?? []) as ReportPerson[],
+    day, newClients, newTrainers,
     left: parseLeft(leftRow.data?.value),
     activeClients: active.size,
-    workoutsDone: wDone.data?.length ?? 0,
+    workoutsDone: done.length,
     totalClients: totC.count ?? 0,
     totalTrainers: totT.count ?? 0,
   });
@@ -118,7 +118,8 @@ export async function maybeSendDailyReport(now = new Date()): Promise<string> {
     if (error) return "taken";
   }
 
-  const ok = await notifyAdmin(await buildReportText(day));
+  // база ё Telegram ҷавоб надод: рӯзро бармегардонем, tick-и навбатӣ боз кӯшиш мекунад
+  const ok = await buildReportText(day).then(notifyAdmin, () => false);
   if (!ok) {
     // Telegram ҷавоб надод — tick-и навбатӣ боз кӯшиш мекунад
     await admin.from("app_config").update({ value: last?.value ?? "" }).eq("key", REPORT_KEY);

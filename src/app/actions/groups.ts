@@ -27,7 +27,10 @@ export async function createGroup(input: z.input<typeof groupSchema>): Promise<A
   const parsed = groupSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Хатоҳоро ислоҳ кунед", fields: fieldErrors(parsed.error) };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("trainer_groups")
+  // дархости такрорӣ (ҷавоб дар роҳ гум шуд): гурӯҳ аллакай кушода шудааст
+  const { data: same } = await supabase.from("trainer_groups").select("id").eq("trainer_id", user.id).eq("name", parsed.data.name)
+    .is("archived_at", null).gte("created_at", new Date(Date.now() - 10 * 60_000).toISOString()).limit(1).maybeSingle();
+  const { data, error } = same ? { data: same, error: null } : await supabase.from("trainer_groups")
     .insert({ trainer_id: user.id, name: parsed.data.name, description: parsed.data.description || null, ...womenOnly(parsed.data.women_only) })
     .select("id").single();
   if (error || !data) {
@@ -75,9 +78,8 @@ export async function removeMember(groupId: number, clientId: string): Promise<A
     return { ok: false, error: GENERIC_ERROR };
   }
   const supabase = await createClient();
-  const { data, error } = await supabase.from("group_members").delete()
-    .eq("group_id", groupId).eq("client_id", clientId).select("client_id");
-  if (error || !data?.length) return { ok: false, error: GENERIC_ERROR };
+  const { error } = await supabase.from("group_members").delete().eq("group_id", groupId).eq("client_id", clientId);
+  if (error) return { ok: false, error: GENERIC_ERROR };
   revalidatePath(`/trainer/groups/${groupId}`);
   return { ok: true, message: "Аз гурӯҳ хориҷ шуд" };
 }
@@ -95,6 +97,8 @@ export async function joinGroup(code: string, showInRating: boolean): Promise<Ac
   if (error) {
     // паёмҳои база аллакай бо забони тоҷикӣ ва барои корбар фаҳмоанд
     const known = ["ёфт нашуд", "аллакай", "тренери дигар", "барои занон"].some((k) => error.message.includes(k));
+    // аллакай дар гурӯҳ (масалан, дархости такрорӣ): саҳифа гурӯҳро нишон медиҳад
+    if (error.message.includes("аллакай")) revalidatePath("/group");
     return { ok: false, error: known ? error.message : GENERIC_ERROR, fields: known ? { code: error.message } : undefined };
   }
   revalidatePath("/group");

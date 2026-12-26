@@ -6,6 +6,7 @@ import { ExerciseThumb } from "@/components/ExerciseThumb";
 import { HeroStage } from "@/components/HeroStage";
 import { NewYear } from "@/components/NewYear";
 import { QueryNotice } from "@/components/QueryNotice";
+import { RestAway } from "@/components/RestAway";
 import { Average, ReviewCard } from "@/components/ReviewCard";
 import { WeightChart } from "@/components/WeightChart";
 import { Snow } from "@/components/Winter";
@@ -114,6 +115,7 @@ export default function Home() {
               ))}
             </ul>
             <p className="mt-4 text-sm text-fg-muted">Маъқул нашуд? «Иваз кардан» 3 хӯроки дигарро бо ҳамон калория нишон медиҳад.</p>
+            <RestAway />
           </article>
 
           <article className="reveal card p-4 md:col-span-5">
@@ -171,6 +173,7 @@ export default function Home() {
           <Link href="/signup" prefetch className={buttonClass("white", "min-h-14 text-lg")}>Сабти ном — ройгон</Link>
           <p className="mt-2 text-center text-sm text-white/90">Тренер ҳастед? <Link href="/signup/trainer" className="tap link !text-white">Гурӯҳи худро кушоед</Link></p>
         </div>
+        <RestAway />
       </section>
     </div>
   );

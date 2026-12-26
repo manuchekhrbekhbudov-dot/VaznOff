@@ -17,7 +17,7 @@ export function Leaderboard({ rows, viewer }: { rows: LeaderRow[]; viewer: "clie
         <li key={r.client_id} className="flex items-center gap-3 py-3">
           <span className={`num grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg font-bold ${PLACE[i] ?? "bg-muted text-fg-muted"}`} aria-label={`Ҷойи ${i + 1}`}>{i + 1}</span>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold">{shortName(r.full_name)}{r.is_me && <span className="text-brand-ink"> (шумо)</span>}</p>
+            <p className="font-semibold leading-snug [overflow-wrap:anywhere]">{shortName(r.full_name)}{r.is_me && <span className="text-brand-ink"> (шумо)</span>}</p>
             {viewer === "trainer" && !r.show_in_rating && <p className="text-xs text-fg-subtle">номаш аз дигарон пинҳон</p>}
             {viewer === "client" && r.is_me && !r.show_in_rating && <p className="text-xs text-fg-subtle">Дигарон номи шуморо намебинанд</p>}
             <div className="progress-track mt-1.5" aria-hidden="true">

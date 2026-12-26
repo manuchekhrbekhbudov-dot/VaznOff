@@ -11,6 +11,7 @@ import { logMenuMeal } from "@/app/actions/food";
 import { logWeight } from "@/app/actions/progress";
 import { dec, decFixed } from "@/lib/format";
 import type { Meal } from "@/lib/nutrition";
+import { ask } from "@/lib/net";
 import { ODD_JUMP_KG } from "@/lib/progress";
 import type { ActionResult } from "@/app/actions/account";
 
@@ -20,7 +21,7 @@ function TwoButtons({ yes, no, onYes, onNo }: {
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<ActionResult>) => start(async () => {
-    const r = await fn();
+    const r = await ask(fn);
     setMsg(r.ok ? r.message ?? null : r.error);
   });
   if (msg) return <p className="text-sm font-semibold">{msg}</p>;
@@ -60,7 +61,7 @@ export function NotificationItem({ id, title, body }: { id: number; title: strin
         {body && <p className="text-sm text-fg-muted">{body}</p>}
       </div>
       <button type="button" disabled={pending} aria-label="Хондам"
-        onClick={() => start(async () => { await markNotificationRead(id); })}
+        onClick={() => start(async () => { await ask(() => markNotificationRead(id)); })}
         className="-my-1 grid min-h-11 min-w-11 place-items-center rounded-xl text-fg-subtle hover:bg-muted"><IconCheck size={20} /></button>
     </li>
   );

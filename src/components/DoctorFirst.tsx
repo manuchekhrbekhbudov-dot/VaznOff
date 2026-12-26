@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { IconDoctor } from "./icons";
 import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT, MEDICAL_LABEL, PREGNANT_TEXT, type MedicalFlag } from "@/lib/safety";
 

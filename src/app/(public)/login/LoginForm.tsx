@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { QueryNotice } from "@/components/QueryNotice";
 import { Alert, Button, Card, Field, PhoneInput } from "@/components/ui";
-import { createClient } from "@/lib/supabase/client";
-import { normalizePhone, phoneToLoginEmail } from "@/lib/phone";
+import { createClient, noAnswer, signIn, warmClient } from "@/lib/supabase/client";
+import { waiting } from "@/lib/net";
+import { normalizePhone } from "@/lib/phone";
 import { useT } from "@/i18n/client";
 import { PasswordInput } from "@/components/PasswordInput";
 
@@ -24,21 +25,27 @@ export function LoginForm({ figure }: { figure: ReactNode }) {
   const [current, setCurrent] = useState<{ name: string; role: string } | null>(null);
 
   useEffect(() => {
+    // бе cookie-и сессия касе ворид нест ва Supabase-ро бор кардан лозим нест
+    if (!document.cookie.includes("-auth-token")) return;
     let alive = true;
     (async () => {
-      const sb = createClient();
+      const sb = await createClient();
       const { data } = await sb.auth.getUser();
       if (!data.user) return;
       const { data: p } = await sb.from("profiles").select("full_name, role").eq("id", data.user.id).maybeSingle();
       if (alive && p) setCurrent({ name: p.full_name, role: p.role });
-    })();
+    })().catch(() => { /* танҳо қуттии «шумо ворид ҳастед» нишон дода намешавад */ });
     return () => { alive = false; };
   }, []);
 
   function signOutHere() {
     startTransition(async () => {
       await forgetPushDevice().catch(() => {});
-      await createClient().auth.signOut({ scope: "local" });
+      try {
+        await (await createClient()).auth.signOut({ scope: "local" });
+      } catch {
+        return setError(t("login.errNet"));
+      }
       setCurrent(null);
       router.refresh();
     });
@@ -53,10 +60,13 @@ export function LoginForm({ figure }: { figure: ReactNode }) {
     if (!password) return setError(t("login.errPassword"));
     sending.current = true;
     startTransition(async () => {
-      const { error } = await createClient().auth.signInWithPassword({ email: phoneToLoginEmail(n), password });
+      const done = waiting();
+      const error = await signIn(n, password);
+      done();
       sending.current = false;
       if (error) {
-        setError(t(error.code === "user_banned" ? "login.errBlocked" : error.status === 429 ? "login.errMany" : "login.errWrong"));
+        setError(t(error.code === "user_banned" ? "login.errBlocked" : noAnswer(error) ? "login.errNet"
+          : error.status === 429 ? "login.errMany" : "login.errWrong"));
         return;
       }
       router.replace("/app");
@@ -93,7 +103,7 @@ export function LoginForm({ figure }: { figure: ReactNode }) {
       </div>
       <Card className="relative space-y-4">
         <Field label={t("login.phone")} htmlFor="phone">
-          <PhoneInput id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />
+          <PhoneInput id="phone" value={phone} onChange={(e) => { warmClient(); setPhone(e.target.value); }} autoFocus />
         </Field>
         <Field label={t("login.password")} htmlFor="password">
           <PasswordInput id="password" autoComplete="current-password" value={password}

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { requireUser } from "@/lib/auth";
 import { getClientProfile } from "@/lib/data/client";
 import { Fireworks } from "@/components/Party";
@@ -33,7 +33,7 @@ export default async function WelcomePage() {
           {user.role === "trainer" ? "Акнун шумо тренери VaznOff ҳастед." : medical ? "Хуб кардед, ки омадед. Мо шуморо танҳо намегузорем." : "Қадами аввал шуд. Аз имрӯз мо бо ҳам меравем."}
         </p>
       </section>
-      <Link href="/onboarding/telegram" replace prefetch className={buttonClass("primary", "min-h-14 text-lg")}>Сар кардем <IconArrowRight size={20} /></Link>
+      <Link href="/onboarding/telegram" replace className={buttonClass("primary", "min-h-14 text-lg")}>Сар кардем <IconArrowRight size={20} /></Link>
     </div>
   );
 }

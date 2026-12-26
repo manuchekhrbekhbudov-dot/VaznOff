@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { runFigures } from "./figure-clock";
 import { loadFigures, type Figures } from "./figures-lazy";
 
 const watched = new WeakMap<Element, (near: boolean) => void>();
@@ -31,5 +32,6 @@ export function LazyFigure({ slug, moving = false, className = "" }: { slug: str
   }, [near, figs]);
   const calm = near && moving && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const svg = near && figs ? (moving && !calm ? figs.movingSvg(slug) : figs.stillSvg(slug)) : null;
+  useEffect(() => (svg && moving ? runFigures(box.current) : undefined), [svg, moving]);
   return <span ref={box} aria-hidden="true" className={`fig-comic lazy-fig block shrink-0 overflow-hidden ${className}`} dangerouslySetInnerHTML={{ __html: svg ?? "" }} />;
 }

@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Button, Field, Input } from "@/components/ui";
+import { Alert, Button, Field, Input } from "@/components/ui";
 import { joinGroup, leaveGroup, setRatingVisibility } from "@/app/actions/groups";
+import { ask } from "@/lib/net";
 
 export function JoinForm({ initialCode }: { initialCode: string }) {
-  const router = useRouter();
   const [code, setCode] = useState(initialCode);
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -15,9 +14,8 @@ export function JoinForm({ initialCode }: { initialCode: string }) {
     <form className="space-y-4" noValidate onSubmit={(e) => {
       e.preventDefault();
       start(async () => {
-        const r = await joinGroup(code, show);
+        const r = await ask(() => joinGroup(code, show));
         setError(r.ok ? null : r.error);
-        if (r.ok) router.refresh();
       });
     }}>
       <Field label="Рамзи гурӯҳ" htmlFor="code" error={error ?? undefined} hint="6 аломат, тренер ба шумо медиҳад. Масалан: 3FA9C1">
@@ -39,7 +37,6 @@ export function JoinForm({ initialCode }: { initialCode: string }) {
 }
 
 export function RatingToggle({ initial }: { initial: boolean }) {
-  const router = useRouter();
   const [show, setShow] = useState(initial);
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -51,10 +48,9 @@ export function RatingToggle({ initial }: { initial: boolean }) {
             const v = e.target.checked;
             setShow(v);
             start(async () => {
-              const r = await setRatingVisibility(v);
+              const r = await ask(() => setRatingVisibility(v));
               setMsg(r.ok ? r.message ?? null : r.error);
               if (!r.ok) setShow(!v);
-              router.refresh();
             });
           }} />
         <span className="text-sm">
@@ -68,12 +64,15 @@ export function RatingToggle({ initial }: { initial: boolean }) {
 }
 
 export function LeaveButton() {
-  const router = useRouter();
   const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   return (
-    <Button variant="secondary" loading={pending} onClick={() => {
-      if (!confirm("Аз гурӯҳ бароем? Тренери шумо мемонад.")) return;
-      start(async () => { await leaveGroup(); router.refresh(); });
-    }}>Аз гурӯҳ баромадан</Button>
+    <div className="space-y-2">
+      {error && <Alert tone="error">{error}</Alert>}
+      <Button variant="secondary" loading={pending} onClick={() => {
+        if (!confirm("Аз гурӯҳ бароем? Тренери шумо мемонад.")) return;
+        start(async () => { const r = await ask(leaveGroup); setError(r.ok ? null : r.error); });
+      }}>Аз гурӯҳ баромадан</Button>
+    </div>
   );
 }

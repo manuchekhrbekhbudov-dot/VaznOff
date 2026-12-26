@@ -5,6 +5,9 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { setCronHome } from "@/lib/data/cron-home";
+import { siteHost, siteUrl } from "@/lib/site";
+import { ensureWebhook } from "@/lib/telegram-bot";
 import { normalizePhone } from "@/lib/phone";
 import type { ActionResult } from "./account";
 
@@ -102,4 +105,27 @@ export async function mergeGym(id: number, into: number): Promise<ActionResult> 
   if (error) return error.code === "22023" ? { ok: false, error: "Ду зали гуногуни як шаҳрро интихоб кунед" } : FAIL;
   revalidatePath("/admin/gyms");
   return { ok: true, message: "Залҳо якҷоя шуданд" };
+}
+
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)\b/;
+
+/**
+ * Домен ё сервер иваз шуд: ёдраскуниҳо ва бот минбаъд аз ҳамин суроға кор мекунанд.
+ * Аввал аз берун месанҷем, ки суроға дар ҳақиқат ба ҳамин сайт мебарад: хато бошад, ёдраскуниҳо хомӯш мешуданд.
+ */
+export async function moveRemindersHere(): Promise<ActionResult> {
+  await requireUser(["admin"]);
+  const to = siteUrl();
+  const r = await fetch(`${to}/api/health`, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(8000) }).catch(() => null);
+  const next = r && r.status >= 300 && r.status < 400 ? r.headers.get("location") : null;
+  if (next) return { ok: false, error: `${siteHost()} ба суроғаи дигар мебарад. Дар танзимоти сервер NEXT_PUBLIC_SITE_URL-ро ба ${new URL(next, to).origin} иваз кунед ва сайтро аз нав нашр кунед.` };
+  const ours = r?.ok && ((await r.json().catch(() => null)) as { site?: string } | null)?.site === "vaznoff";
+  // localhost танҳо дар компютер, бо базаи маҳаллӣ
+  if (!ours || (LOCAL.test(to) && !LOCAL.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""))) {
+    return { ok: false, error: `Суроғаи ${siteHost()} ҳоло кушода намешавад. Домени нав то чанд соат баъди пайваст кор карда метавонад. Баъдтар боз пахш кунед.` };
+  }
+  if (!(await setCronHome())) return FAIL;
+  await ensureWebhook();
+  revalidatePath("/admin");
+  return { ok: true, message: `Тайёр. Ёдраскуниҳо ва бот акнун аз ${siteHost()} кор мекунанд.` };
 }

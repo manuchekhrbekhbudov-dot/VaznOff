@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { formatPhone } from "@/lib/phone";
 import { ROLE_LABEL } from "@/lib/labels";
 import type { Role } from "@/lib/auth";
@@ -16,7 +16,7 @@ export function UserRow({ u, note }: { u: UserLine; note?: string }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            <b className="truncate font-semibold" translate="no">{u.full_name}</b>
+            <b className="min-w-0 font-semibold leading-snug [overflow-wrap:anywhere]" translate="no">{u.full_name}</b>
             <span className={`shrink-0 text-sm ${blocked ? "font-semibold text-danger-ink" : "text-fg-muted"}`}>{blocked ? "Баста" : ROLE_LABEL[u.role]}</span>
           </span>
           <span className="block text-sm text-fg-muted">{formatPhone(u.phone)}</span>

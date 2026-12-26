@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { usePathname, useRouter } from "next/navigation";
 import { useT } from "@/i18n/client";
 import type { Role } from "@/lib/auth";
@@ -98,7 +98,7 @@ export function BottomNav({ role }: { role: Role }) {
             const Icon = ICONS[it.icon];
             return (
               <li key={it.href}>
-                <Link href={it.href} prefetch draggable={false} onNavigate={() => go(it.href)} aria-current={isActive(pathname, it.href) ? "page" : undefined} className={on(i)}>
+                <Link href={it.href} draggable={false} onNavigate={() => go(it.href)} aria-current={isActive(pathname, it.href) ? "page" : undefined} className={on(i)}>
                   <span className="tab-icon"><Icon size={24} /></span>
                   <span className="tab-name" data-long={long(it)}>{t(it.key)}</span>
                 </Link>

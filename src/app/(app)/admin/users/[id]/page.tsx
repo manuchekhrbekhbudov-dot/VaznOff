@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -26,7 +26,7 @@ export default async function AdminUser({ params }: PageProps<"/admin/users/[id]
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const db = createAdminClient();
-  const { data: u } = await db.from("profiles").select("id, full_name, phone, phone2, role, status, telegram_chat_id, created_at").eq("id", id).maybeSingle();
+  const { data: u } = await db.from("profiles").select("id, full_name, phone, phone2, role, status, telegram_chat_id, created_at").eq("id", id).maybeSingle().throwOnError();
   if (!u) notFound();
   const { facts, extra } = u.role === "client" ? await clientFacts(id) : u.role === "trainer" ? await trainerFacts(id) : { facts: [], extra: null };
   facts.push(
@@ -63,9 +63,9 @@ async function clientFacts(id: string): Promise<{ facts: Fact[]; extra: ReactNod
   const [p, last, { data: link }, { data: group }, { count: done }] = await Promise.all([
     getClientProfile(id),
     lastActivity([id]),
-    db.from("trainer_clients").select("trainer:profiles!trainer_clients_trainer_id_fkey(id, full_name)").eq("client_id", id).eq("status", "active").maybeSingle(),
-    db.from("group_members").select("group:trainer_groups(name)").eq("client_id", id).maybeSingle(),
-    db.from("workouts").select("id", { count: "exact", head: true }).eq("client_id", id).eq("status", "done").gte("workout_date", addDays(todayISO(), -29)),
+    db.from("trainer_clients").select("trainer:profiles!trainer_clients_trainer_id_fkey(id, full_name)").eq("client_id", id).eq("status", "active").maybeSingle().throwOnError(),
+    db.from("group_members").select("group:trainer_groups(name)").eq("client_id", id).maybeSingle().throwOnError(),
+    db.from("workouts").select("id", { count: "exact", head: true }).eq("client_id", id).eq("status", "done").gte("workout_date", addDays(todayISO(), -29)).throwOnError(),
   ]);
   if (!p) return { facts: [], extra: <Alert tone="warn">Корбар саволномаро пур накардааст.</Alert> };
   const day = last.get(id);
@@ -89,9 +89,9 @@ async function clientFacts(id: string): Promise<{ facts: Fact[]; extra: ReactNod
 async function trainerFacts(id: string): Promise<{ facts: Fact[]; extra: ReactNode }> {
   const db = createAdminClient();
   const [{ data: tp }, { data: clients }, { count: groups }] = await Promise.all([
-    db.from("trainer_profiles").select("approved, experience_years, bio, city:cities(name), gym:gyms(name)").eq("user_id", id).maybeSingle(),
-    db.from("trainer_clients").select("client:profiles!trainer_clients_client_id_fkey(id, full_name)").eq("trainer_id", id).eq("status", "active"),
-    db.from("trainer_groups").select("id", { count: "exact", head: true }).eq("trainer_id", id).is("archived_at", null),
+    db.from("trainer_profiles").select("approved, experience_years, bio, city:cities(name), gym:gyms(name)").eq("user_id", id).maybeSingle().throwOnError(),
+    db.from("trainer_clients").select("client:profiles!trainer_clients_client_id_fkey(id, full_name)").eq("trainer_id", id).eq("status", "active").throwOnError(),
+    db.from("trainer_groups").select("id", { count: "exact", head: true }).eq("trainer_id", id).is("archived_at", null).throwOnError(),
   ]);
   return {
     extra: tp?.bio ? <p className="text-fg-muted" translate="no">{tp.bio}</p> : null,

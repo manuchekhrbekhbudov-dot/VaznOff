@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { ReactNode } from "react";
 
 /** Тугмаи «ба қафо»: доираи сабз бо тир + ном (мисли барномаҳои телефон) */

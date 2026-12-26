@@ -16,7 +16,7 @@ export default async function GroupPage({ searchParams }: PageProps<"/group">) {
 
   const { data: member } = await supabase.from("group_members")
     .select("group_id, show_in_rating, group:trainer_groups(id, name, description, archived_at, trainer_id)")
-    .eq("client_id", user.id).maybeSingle();
+    .eq("client_id", user.id).maybeSingle().throwOnError();
 
   if (!member?.group) {
     const { data: preview } = code.length === 6
@@ -46,7 +46,7 @@ export default async function GroupPage({ searchParams }: PageProps<"/group">) {
   const group = member.group;
   const [{ data: trainer }, board] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", group.trainer_id).maybeSingle(),
-    supabase.rpc("group_leaderboard", { p_group: group.id }),
+    supabase.rpc("group_leaderboard", { p_group: group.id }).throwOnError(),
   ]);
   const rows = (board.data ?? []) as LeaderRow[];
   const me = rows.findIndex((r) => r.is_me);

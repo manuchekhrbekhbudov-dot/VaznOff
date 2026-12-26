@@ -45,20 +45,26 @@ export async function saveReview(input: z.input<typeof schema>): Promise<ActionR
   if (!p || oldError) return FAIL;
   const result = finisherResult(p);
   if (!result && !old) return { ok: false, error: "Отзывро баъди расидан ба мақсад мондан мумкин аст" };
-  if (old && Date.now() - Date.parse(old.updated_at) < PAUSE_MS) return { ok: false, error: "Каме сабр кунед ва баъди чанд сония боз пахш кунед" };
-
   // мақсадро иваз кард: натиҷаи пештара мемонад
   const facts = result ? { lost_kg: result.lostKg, weeks: result.weeks } : { lost_kg: old!.lost_kg, weeks: old!.weeks };
   const sure = result ? !result.doubt : old!.status === "shown";
   const shown = sure && !isRude(body) && (!old || old.status === "shown");
-  const { error } = await admin.from("reviews").upsert({
+  const row = {
     client_id: user.id, rating, body, show_name: showName, status: shown ? "shown" : "waiting",
     ...(showResult && sure ? facts : { lost_kg: null, weeks: null }),
-  });
+  };
+  const done: ActionResult = { ok: true, message: shown ? "Раҳмат! Отзыви шумо дар сайт аст." : "Раҳмат! Аввал админ отзывро мехонад, баъд он дар сайт пайдо мешавад." };
+  // чизе иваз нашуд ё ин дархости такрорӣ аст (ҷавоб дар роҳ гум шуд)
+  if (old && (Object.keys(row) as (keyof typeof row)[]).every((k) => String(old[k]) === String(row[k]))) {
+    updateTag("reviews");
+    return done;
+  }
+  if (old && Date.now() - Date.parse(old.updated_at) < PAUSE_MS) return { ok: false, error: "Каме сабр кунед ва баъди чанд сония боз пахш кунед" };
+  const { error } = await admin.from("reviews").upsert(row);
   if (error) return FAIL;
   updateTag("reviews");
   after(() => notifyReview({ edited: !!old, name: user.full_name, rating, body, shown, why: shown ? null : waitReason(result, body) }));
-  return { ok: true, message: shown ? "Раҳмат! Отзыви шумо дар сайт аст." : "Раҳмат! Аввал админ отзывро мехонад, баъд он дар сайт пайдо мешавад." };
+  return done;
 }
 
 export async function deleteReview(): Promise<ActionResult> {

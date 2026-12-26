@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Alert, Button } from "@/components/ui";
 import { IconTelegram } from "@/components/icons";
 import { createTelegramLink } from "@/app/actions/account";
+import { ask } from "@/lib/net";
 
 /** Тугмаи «Пайваст кардан ба Telegram»: пайванди якдафъаина (15 дақиқа) мекушояд */
 export function TelegramConnect({ linked }: { linked: boolean }) {
@@ -18,7 +19,7 @@ export function TelegramConnect({ linked }: { linked: boolean }) {
       {!url ? (
         <Button disabled={pending} onClick={() => startTransition(async () => {
           setError(null);
-          const r = await createTelegramLink();
+          const r = await ask(createTelegramLink);
           if (r.ok && r.data?.url) {
             setUrl(r.data.url);
             window.open(r.data.url, "_blank", "noopener");

@@ -2,6 +2,7 @@
  * Қоидаҳои бехатарӣ (қисми 5-и супориш). Танзим ё тугмаи «хомӯш кардан» надоранд:
  * на мизоҷ, на тренер, на админ онҳоро давр зада наметавонад.
  */
+import { dec } from "./format";
 import { weightForBmi } from "./health";
 
 export const EMERGENCY_NUMBER = "103";
@@ -62,4 +63,9 @@ export function minGoalKg(heightCm: number): number {
 
 export function goalUnsafe(goalKg: number, heightCm: number): boolean {
   return goalKg < minGoalKg(heightCm);
+}
+
+/** Ҳам дар форма ва ҳам дар сервер */
+export function goalUnsafeText(heightCm: number): string {
+  return `Ин мақсад хеле кам аст: BMI аз 18,5 поён меравад. Барои қади шумо аз ${dec(minGoalKg(heightCm))} кг кам намешавад.`;
 }

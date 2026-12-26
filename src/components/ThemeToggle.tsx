@@ -41,17 +41,19 @@ export function ThemeToggle() {
 
   return (
     <button type="button" onClick={toggle} aria-label={t("theme.toggle")} title={t("theme.toggle")}
-      className="grid size-11 place-items-center rounded-full text-fg-muted transition duration-150 ease-premium hover:bg-muted hover:text-fg active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-      <svg className="theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <mask id="vz-moon">
-          <rect width="24" height="24" fill="white" />
-          <circle className="moon-mask" cx="17" cy="7" r="6" fill="black" />
-        </mask>
-        <circle className="sun-core" cx="12" cy="12" r="5" fill="currentColor" mask="url(#vz-moon)" />
-        <g className="sun-rays" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <path d="M12 1.5v2.2M12 20.3v2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M1.5 12h2.2M20.3 12h2.2M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" />
-        </g>
-      </svg>
+      className="group grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+      <span className="theme-glass">
+        <svg className="theme-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <mask id="vz-moon">
+            <rect width="24" height="24" fill="white" />
+            <circle className="moon-mask" cx="17" cy="7" r="6" fill="black" />
+          </mask>
+          <circle className="sun-core" cx="12" cy="12" r="5" fill="currentColor" mask="url(#vz-moon)" />
+          <g className="sun-rays" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M12 1.5v2.2M12 20.3v2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M1.5 12h2.2M20.3 12h2.2M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" />
+          </g>
+        </svg>
+      </span>
     </button>
   );
 }

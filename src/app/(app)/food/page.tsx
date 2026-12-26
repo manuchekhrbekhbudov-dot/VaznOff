@@ -1,10 +1,10 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getClientProfile, type ClientProfile } from "@/lib/data/client";
-import { getWeekMenu } from "@/lib/data/foods";
+import { getWeekMenu, preloadPicks } from "@/lib/data/foods";
 import { KCAL_FLOOR } from "@/lib/energy";
 import { hourNow, todayISO } from "@/lib/health";
 import { addDays, isoDow } from "@/lib/training/plan";
@@ -121,7 +121,7 @@ function LogList({ logs, userId }: { logs: Log[]; userId: string }) {
             <div className="flex min-w-0 items-center gap-2">
               <Photo bucket="food-photos" path={l.photo_path} alt="Акси табақ" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{l.food?.name_tj ?? l.custom_name ?? "Хӯрок"}</p>
+                <p className="text-sm font-semibold leading-snug [overflow-wrap:anywhere]">{l.food?.name_tj ?? l.custom_name ?? "Хӯрок"}</p>
                 <p className="text-xs text-fg-subtle">{l.from_menu ? "аз меню · " : ""}{l.grams ? `${Math.round(Number(l.grams))} г · ` : ""}{Math.round(Number(l.kcal))} ккал</p>
               </div>
             </div>
@@ -138,22 +138,23 @@ function LogList({ logs, userId }: { logs: Log[]; userId: string }) {
 
 export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   const user = await requireUser(["client"]);
-  const p = await getClientProfile(user.id);
-  if (!p) redirect("/profile");
-  if (p.askHealth) return <div className="space-y-4"><h1 className="page-title">Хӯрок</h1><HealthQuestions /></div>;
   const supabase = await createClient();
   const today = todayISO();
-  const sp = await searchParams;
+  preloadPicks(user.id, today);
+  const [sp, p, { data }] = await Promise.all([
+    searchParams,
+    getClientProfile(user.id),
+    supabase.from("food_logs").select("id, meal, custom_name, grams, kcal, protein, from_menu, photo_path, trainer_comment, food:foods(name_tj)")
+      .eq("client_id", user.id).eq("eaten_on", today).order("created_at").throwOnError(),
+  ]);
+  if (!p) redirect("/profile");
+  if (p.askHealth) return <div className="space-y-4"><h1 className="page-title">Хӯрок</h1><HealthQuestions /></div>;
   const monday = mondayOf(today);
   const dayParam = typeof sp.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.day) ? sp.day : today;
   const viewDay = !p.medical.length && dayParam >= monday && dayParam <= addDays(monday, 6) ? dayParam : today;
 
-  const [{ foods, week }, { data }] = await Promise.all([
-    getWeekMenu(user.id, p, today),
-    supabase.from("food_logs").select("id, meal, custom_name, grams, kcal, protein, from_menu, photo_path, trainer_comment, food:foods(name_tj)")
-      .eq("client_id", user.id).eq("eaten_on", today).order("created_at"),
-  ]);
-  const logs = data ?? [];
+  const { foods, week } = await getWeekMenu(user.id, p, today);
+  const logs = data;
   const pick: PickFood[] = foods.filter((f) => f.slug !== "water" && f.category !== "other").map((f) => ({
     id: f.id, name: f.name_tj, alt: f.name_alt ?? null, label: f.portion_label, portion_g: Number(f.portion_g),
     kcal_100: f.kcal_100 == null ? null : Number(f.kcal_100), verify: f.needs_verification,
@@ -244,7 +245,7 @@ function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, user
     }))
     : [];
   return (
-    <section id={meal} aria-labelledby={`meal-${meal}`} className="card scroll-mt-20 space-y-3 p-5">
+    <section id={meal} aria-labelledby={`meal-${meal}`} className="still card scroll-mt-20 space-y-3 p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 id={`meal-${meal}`} className="flex items-center gap-2 text-lg font-bold"><MealIcon meal={meal} size={22} className="text-energy-ink" /> {MEAL_LABEL[meal]}</h2>
         {m && m.kcal > 0 && <p className="text-sm"><b className="num text-lg">{m.kcal}</b> ккал</p>}

@@ -60,20 +60,27 @@ export type DailyReport = {
   totalTrainers: number;
 };
 
-const LIST_LIMIT = 30;
+/** Чанд ном нишон дода мешавад. Telegram паёми аз 4096 аломат дарозро намефиристад: бо номҳои дароз рӯйхат кӯтоҳ мешавад. */
+const LIST_LIMITS = [30, 15, 5];
+const MESSAGE_LIMIT = 4000;
 
 export function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function list(people: ReportPerson[]): string[] {
-  const rows = people.slice(0, LIST_LIMIT).map((p, i) => `${i + 1}. ${escapeHtml(p.full_name)} — ${escapeHtml(p.phone)}`);
-  if (people.length > LIST_LIMIT) rows.push(`… ва боз ${people.length - LIST_LIMIT} нафар`);
+function list(people: ReportPerson[], limit: number): string[] {
+  const rows = people.slice(0, limit).map((p, i) => `${i + 1}. ${escapeHtml(p.full_name)} — ${escapeHtml(p.phone)}`);
+  if (people.length > limit) rows.push(`… ва боз ${people.length - limit} нафар`);
   return rows;
 }
 
 /** Матни ҳисобот (HTML-и Telegram) */
 export function formatDailyReport(r: DailyReport): string {
+  const texts = LIST_LIMITS.map((limit) => reportText(r, limit));
+  return texts.find((t) => t.length <= MESSAGE_LIMIT) ?? texts[texts.length - 1];
+}
+
+function reportText(r: DailyReport, limit: number): string {
   const [y, m, d] = r.day.split("-");
   const lines = [
     `📊 <b>VaznOff — ҳисоботи рӯз</b> (${d}.${m}.${y})`,
@@ -81,9 +88,9 @@ export function formatDailyReport(r: DailyReport): string {
     "",
     `🟢 <b>Омаданд (сабти ном):</b> ${r.newClients.length + r.newTrainers.length}`,
     `   Мизоҷон: ${r.newClients.length}`,
-    ...list(r.newClients).map((s) => `   ${s}`),
+    ...list(r.newClients, limit).map((s) => `   ${s}`),
     `   Тренерон: ${r.newTrainers.length}`,
-    ...list(r.newTrainers).map((s) => `   ${s}`),
+    ...list(r.newTrainers, limit).map((s) => `   ${s}`),
     "",
     `🔴 <b>Рафтанд (аккаунтро нест карданд):</b> ${r.left.client + r.left.trainer}`,
     `   Мизоҷон: ${r.left.client} · Тренерон: ${r.left.trainer}`,

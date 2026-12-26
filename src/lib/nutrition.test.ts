@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import foodsJson from "../../tests/fixtures/foods.json";
 import { dailyTargets } from "./energy";
+import { inMemory } from "./memo";
 import {
-  MEALS, PRODUCE_MIN_G, SALT_MAX_G, SWAP_COUNT, SWAP_MAX, WEEKLY_LIMIT, buildWeekMenu, countText, eatingAdvice, indexFoods, isNewDish, makeItem, menuPool, multText,
+  MEALS, PRODUCE_MIN_G, SALT_MAX_G, SWAP_COUNT, SWAP_MAX, WEEKLY_LIMIT, buildWeekMenu, countText, eatingAdvice, foodHeavyReasons, indexFoods, isNewDish, makeItem, menuPool, multText,
   searchFoods, swapOptions, timesInWeek, weeklyLimit, type FoodRow, type MenuPick,
 } from "./nutrition";
 
@@ -275,5 +276,30 @@ describe("ҷустуҷӯи хӯрок", () => {
     expect(searchFoods(list, "плов").map((f) => f.name)).toEqual(["Оши палав (оддӣ)"]);
     expect(searchFoods(list, "мурғ")[0].name).toBe("Тухми мурғ");
     expect(searchFoods(list, "  ")).toEqual([]);
+  });
+});
+
+describe("ҳисобҳое, ки сервер як бор мекунад", () => {
+  it("рӯйхати хотираи сервер айнан ҳамон менюро медиҳад, бори дуюм ҳам", async () => {
+    const shared = await inMemory(async () => structuredClone(foods))();
+    expect(Object.isFrozen(shared)).toBe(true);
+    expect(indexFoods(shared)).toBe(indexFoods(shared));
+    for (const [seed, weightKg, sex] of [["a", 105, "male"], ["b", 62, "female"], ["c", 130, "male"]] as const) {
+      const t = dailyTargets({ ...base, sex, weightKg, goalKg: weightKg - 12 });
+      const plain = build({ seed, targets: t }), once = build({ foods: shared, seed, targets: t }), twice = build({ foods: shared, seed, targets: t });
+      expect(once).toEqual(plain);
+      expect(twice).toEqual(plain);
+      for (const meal of MEALS) {
+        const o = { date: "2026-12-23", meal, targets: t, seed, max: SWAP_MAX };
+        expect(swapOptions({ ...o, foods: shared, week: twice })).toEqual(swapOptions({ ...o, foods, week: plain }));
+      }
+    }
+  });
+  it("номи иваз шуда аз нав санҷида мешавад", async () => {
+    const shared = await inMemory(async () => structuredClone(foods))();
+    const f = menuPool(shared)[0], idx = indexFoods(shared);
+    expect(foodHeavyReasons(f, 300, 400, 2000, idx)).toEqual([]);
+    expect(foodHeavyReasons({ ...f, name_tj: "Самбӯса" }, 300, 400, 2000, idx)).toEqual(["banned"]);
+    expect(foodHeavyReasons(f, 300, 400, 2000, idx)).toEqual([]);
   });
 });

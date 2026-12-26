@@ -20,7 +20,7 @@ export function Logo({ size = 36 }: { size?: number }) {
   return (
     // Рангҳои логотип айнан ҳамон мемонанд (#0F172A + #16A34A). Дар режими торик зераш
     // заминаи равшан гузошта мешавад, то худи логотип иваз нашавад ва хонда шавад.
-    <span className="inline-flex items-center gap-2 rounded-sm dark:bg-white dark:py-1 dark:pl-1 dark:pr-2.5 dark:shadow-1" aria-label="VaznOff">
+    <span className="inline-flex items-center gap-2 rounded-sm dark:bg-white dark:py-1 dark:pl-1 dark:pr-2.5 max-[399px]:dark:pr-1.5 dark:shadow-1" aria-label="VaznOff">
       <LogoMark size={size} />
       <span className="text-xl font-extrabold tracking-tight">
         <span className="text-[#0F172A]">Vazn</span>

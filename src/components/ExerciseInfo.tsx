@@ -15,9 +15,9 @@ export function ExerciseInfo({ info }: { info: ExerciseText }) {
       {notes.length > 0 && (
         <dl className="space-y-3 text-[15px]">
           {notes.map((n) => (
-            <div key={n.key} className="flex gap-3">
-              <n.icon size={22} className={`mt-px shrink-0 ${n.warn ? "text-warn-ink" : "text-brand-ink"}`} />
-              <div className="min-w-0"><dt className={`font-semibold ${n.warn ? "text-warn-ink" : ""}`}>{n.title}</dt><dd className="text-fg-muted">{n.text}</dd></div>
+            <div key={n.key}>
+              <dt className={`flex gap-3 font-semibold ${n.warn ? "text-warn-ink" : ""}`}><n.icon size={22} className={`mt-px shrink-0 ${n.warn ? "" : "text-brand-ink"}`} />{n.title}</dt>
+              <dd className="pl-[2.125rem] text-fg-muted">{n.text}</dd>
             </div>
           ))}
         </dl>

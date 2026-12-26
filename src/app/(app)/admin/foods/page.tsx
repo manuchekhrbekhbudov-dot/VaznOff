@@ -1,5 +1,5 @@
 import Form from "next/form";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { requireUser } from "@/lib/auth";
 import { getAllFoods, type FoodFull } from "@/lib/data/foods";
 import { one } from "@/lib/admin-search";
@@ -48,7 +48,7 @@ export default async function AdminFoods({ searchParams }: PageProps<"/admin/foo
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="page-title">Хӯрокҳо</h1>
         <Link href="/admin/foods/new" className={buttonClass("primary", "w-auto shrink-0")}><IconPlus size={18} /> Маҳсулот</Link>
       </div>
@@ -59,7 +59,7 @@ export default async function AdminFoods({ searchParams }: PageProps<"/admin/foo
       <nav className="scroll-row -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1" aria-label="Гурӯҳи хӯрокҳо">
         {TABS.map(([k, label, test]) => (
           <Link key={k} href={k ? `/admin/foods?f=${k}` : "/admin/foods"} aria-current={!q && tab[0] === k ? "page" : undefined} className="tab-chip">
-            <span>{label}</span>&nbsp;<span className="font-normal opacity-75">{foods.filter(test).length}</span>
+            <span>{label}</span>&nbsp;<span className="font-normal opacity-85">{foods.filter(test).length}</span>
           </Link>
         ))}
       </nav>

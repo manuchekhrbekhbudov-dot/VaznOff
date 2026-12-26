@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { buttonClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -21,20 +21,20 @@ const TABS: [key: string, label: string, test: (e: Row) => boolean][] = [
 export default async function AdminExercises({ searchParams }: PageProps<"/admin/exercises">) {
   await requireUser(["admin"]);
   const f = one((await searchParams).f);
-  const { data } = await (await createClient()).from("exercises").select("*").order("muscle_group").order("name_tj");
+  const { data } = await (await createClient()).from("exercises").select("*").order("muscle_group").order("name_tj").throwOnError();
   const all = data ?? [];
   const tab = TABS.find(([k]) => k === f) ?? TABS[0];
   const list = all.filter(tab[2]);
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="page-title">Машқҳо</h1>
         <Link href="/admin/exercises/new" className={buttonClass("primary", "w-auto shrink-0")}><IconPlus size={18} /> Машқи нав</Link>
       </div>
       <nav className="scroll-row -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1" aria-label="Гурӯҳи машқҳо">
         {TABS.map(([k, label, test]) => (
           <Link key={k} href={k ? `/admin/exercises?f=${k}` : "/admin/exercises"} aria-current={tab[0] === k ? "page" : undefined} className="tab-chip">
-            <span>{label}</span>&nbsp;<span className="font-normal opacity-75">{all.filter(test).length}</span>
+            <span>{label}</span>&nbsp;<span className="font-normal opacity-85">{all.filter(test).length}</span>
           </Link>
         ))}
       </nav>

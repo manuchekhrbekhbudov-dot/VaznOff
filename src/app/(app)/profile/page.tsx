@@ -1,7 +1,8 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getPlaces } from "@/lib/data/places";
+import { clientRow } from "@/lib/data/row";
 import { ageFromBirthYear } from "@/lib/health";
 import { formatPhone } from "@/lib/phone";
 import { homeEquipmentFor, ROLE_LABEL } from "@/lib/labels";
@@ -21,16 +22,18 @@ export const metadata = { title: "Профил" };
 export default async function ProfilePage() {
   const user = await requireUser();
   const supabase = await createClient();
-  const places = user.role === "admin" ? { cities: [], gyms: [] } : await getPlaces();
+  const [places, cp, mine, tp] = await Promise.all([
+    user.role === "admin" ? { cities: [], gyms: [] } : getPlaces(),
+    user.role === "client" ? clientRow(user.id) : null,
+    user.role === "client" ? supabase.from("trainer_clients").select("status, trainer:profiles!trainer_clients_trainer_id_fkey(full_name)")
+      .eq("client_id", user.id).in("status", ["pending", "active"]).maybeSingle().throwOnError() : null,
+    user.role === "trainer" ? supabase.from("trainer_profiles").select("*").eq("user_id", user.id).single().throwOnError() : null,
+  ]);
 
   let clientInitial: ClientInitial | null = null;
   let trainer: { name: string; pending: boolean } | null = null;
   if (user.role === "client") {
-    const [{ data: cp }, { data: link }] = await Promise.all([
-      supabase.from("client_profiles").select("*").eq("user_id", user.id).single(),
-      supabase.from("trainer_clients").select("status, trainer:profiles!trainer_clients_trainer_id_fkey(full_name)")
-        .eq("client_id", user.id).in("status", ["pending", "active"]).maybeSingle(),
-    ]);
+    const link = mine?.data;
     if (link) trainer = { name: link.trainer?.full_name ?? "", pending: link.status === "pending" };
     if (cp) {
       clientInitial = {
@@ -55,11 +58,8 @@ export default async function ProfilePage() {
     }
   }
 
-  let trainerInitial = null;
-  if (user.role === "trainer") {
-    const { data: tp } = await supabase.from("trainer_profiles").select("*").eq("user_id", user.id).single();
-    if (tp) trainerInitial = { city_id: tp.city_id, gym_id: tp.gym_id, experience_years: tp.experience_years, bio: tp.bio ?? "", sex: tp.sex ?? null };
-  }
+  const tr = tp?.data;
+  const trainerInitial = tr ? { city_id: tr.city_id, gym_id: tr.gym_id, experience_years: tr.experience_years, bio: tr.bio ?? "", sex: tr.sex ?? null } : null;
 
   return (
     <div className="space-y-6">

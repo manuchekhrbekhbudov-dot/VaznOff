@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Choice, Field, Input, Textarea } from "@/components/ui";
+import { Button, Choice, Field, Input, Textarea } from "@/components/ui";
+import { Msg, useAction } from "@/components/useAction";
 import { IconCheck, IconPlus } from "@/components/icons";
 import { createGroup, removeMember, setGroupArchived, updateGroup } from "@/app/actions/groups";
 
@@ -13,9 +14,7 @@ export function GroupForm({ group }: { group?: { id: number; name: string; descr
   const [name, setName] = useState(group?.name ?? "");
   const [description, setDescription] = useState(group?.description ?? "");
   const [women, setWomen] = useState(group?.women_only ?? false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
+  const { pending, msg, errors, run } = useAction();
 
   if (!open) {
     return <Button variant="secondary" onClick={() => setOpen(true)}><IconPlus size={20} /> Гурӯҳи нав кушодан</Button>;
@@ -23,16 +22,11 @@ export function GroupForm({ group }: { group?: { id: number; name: string; descr
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    start(async () => {
+    run(async () => {
       const input = { name, description, women_only: women };
-      const r = group ? await updateGroup(group.id, input) : await createGroup(input);
-      setErrors(r.ok ? {} : r.fields ?? {});
-      setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
-      if (r.ok && !group && r.data?.id) {
-        router.push(`/trainer/groups/${r.data.id}`);
-      } else {
-        router.refresh();
-      }
+      const r = await (group ? updateGroup(group.id, input) : createGroup(input));
+      if (r.ok && !group && r.data?.id) router.push(`/trainer/groups/${r.data.id}`);
+      return r;
     });
   };
 
@@ -50,7 +44,7 @@ export function GroupForm({ group }: { group?: { id: number; name: string; descr
         <Textarea id="g-desc" value={description} maxLength={300}
           onChange={(e) => setDescription(e.target.value)} placeholder="Барои кӣ, кай машқ мекунед…" />
       </Field>
-      {msg && <Alert tone={msg.ok ? "success" : "error"}>{msg.text}</Alert>}
+      <Msg m={msg} />
       <div className="flex gap-2">
         <Button type="submit" loading={pending} className="w-auto flex-1">{group ? "Нигоҳ доштан" : "Кушодан"}</Button>
         {!group && <Button type="button" variant="secondary" className="w-auto" onClick={() => setOpen(false)}>Бекор</Button>}
@@ -74,35 +68,28 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 }
 
 export function ArchiveButton({ id, archived }: { id: number; archived: boolean }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [err, setErr] = useState<string | null>(null);
+  const { pending, msg, run } = useAction();
   return (
     <div className="space-y-2">
       <Button variant="secondary" loading={pending} onClick={() => {
         if (!archived && !confirm("Гурӯҳро ба бойгонӣ гузорем? Мизоҷони нав ҳамроҳ шуда наметавонанд, аъзо мемонанд.")) return;
-        start(async () => {
-          const r = await setGroupArchived(id, !archived);
-          setErr(r.ok ? null : r.error);
-          router.refresh();
-        });
+        run(() => setGroupArchived(id, !archived));
       }}>{archived ? "Гурӯҳро боз фаъол кардан" : "Ба бойгонӣ гузоштан"}</Button>
-      {err && <Alert tone="error">{err}</Alert>}
+      {msg && !msg.ok && <Msg m={msg} />}
     </div>
   );
 }
 
 export function RemoveMemberButton({ groupId, clientId, name }: { groupId: number; clientId: string; name: string }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
+  const { pending, msg, run } = useAction();
   return (
-    <button type="button" disabled={pending} aria-label={`${name}-ро аз гурӯҳ хориҷ кардан`}
-      onClick={() => {
-        if (!confirm(`${name}-ро аз гурӯҳ хориҷ кунем? Ӯ мизоҷи шумо мемонад.`)) return;
-        start(async () => { await removeMember(groupId, clientId); router.refresh(); });
-      }}
-      className="-mr-2 min-h-11 shrink-0 rounded-xl px-2 text-sm font-semibold text-danger-ink hover:bg-danger-soft disabled:opacity-50">
-      {pending ? "…" : "Хориҷ"}
-    </button>
+    <>
+      {msg && !msg.ok && <span role="alert" className="max-w-40 text-xs text-danger-ink">{msg.text}</span>}
+      <button type="button" disabled={pending} aria-label={`${name}-ро аз гурӯҳ хориҷ кардан`}
+        onClick={() => { if (confirm(`${name}-ро аз гурӯҳ хориҷ кунем? Ӯ мизоҷи шумо мемонад.`)) run(() => removeMember(groupId, clientId)); }}
+        className="-mr-2 min-h-11 shrink-0 rounded-xl px-2 text-sm font-semibold text-danger-ink hover:bg-danger-soft disabled:opacity-50">
+        {pending ? "…" : "Хориҷ"}
+      </button>
+    </>
   );
 }

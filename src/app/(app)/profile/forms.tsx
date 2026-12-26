@@ -2,54 +2,38 @@
 
 import { activityDays } from "@/lib/training/week";
 import { useState, useTransition, type ReactNode } from "react";
-import type { ZodError } from "zod";
 import { Alert, Button, Choice, Field, Input, PhoneInput, Select, Textarea } from "@/components/ui";
 import {
   BodySection, HealthSection, PlaceSection, ScheduleSection, healthQuestions,
   type BodyState, type City, type Errors, type Gym, type HealthState, type PlaceState, type ScheduleState,
 } from "@/components/client-form/sections";
-import { bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema } from "@/lib/validation";
+import { NO_NET } from "@/lib/net";
+import { loadChecks } from "@/lib/validation-lazy";
 import { bmi, type Sex } from "@/lib/health";
 import { LEVEL_LABEL, LOCATION_LABEL, WEEKDAYS, homeEquipmentFor } from "@/lib/labels";
 import { medicalFlags, MEDICAL_LABEL } from "@/lib/safety";
 import { dec } from "@/lib/format";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, noAnswer, warmClient } from "@/lib/supabase/client";
 import { phoneToLoginEmail } from "@/lib/phone";
 import type { ActionResult } from "@/app/actions/account";
 import { changePhone, deleteAccount } from "@/app/actions/account";
 import { updateClientProfile, updatePersonal, updateTrainerProfile } from "@/app/actions/profile";
 import { PasswordInput } from "@/components/PasswordInput";
 import { Fold } from "@/components/Fold";
+import { Msg, useAction } from "@/components/useAction";
 import { IconCalendar, IconHeart, IconHome, IconScale } from "@/components/icons";
 
-type Msg = { ok: boolean; text: string } | null;
-
-function useAction() {
-  const [msg, setMsg] = useState<Msg>(null);
-  const [errors, setErrors] = useState<Errors>({});
-  const [pending, startTransition] = useTransition();
-  const run = (fn: () => Promise<ActionResult | void>, onOk?: () => void) => {
-    setMsg(null);
-    startTransition(async () => {
-      const r = await fn();
-      if (!r) return;
-      if (r.ok) { setErrors({}); setMsg({ ok: true, text: r.message ?? "Нигоҳ дошта шуд" }); onOk?.(); }
-      else { setErrors(r.fields ?? {}); setMsg({ ok: false, text: r.error }); }
-    });
-  };
-  return { msg, setMsg, errors, setErrors, pending, run };
-}
-
-function Result({ msg }: { msg: Msg }) {
-  if (!msg) return null;
-  return <Alert tone={msg.ok ? "success" : "error"}>{msg.text}</Alert>;
+/** Паёми пештара бо пахши нав нест мешавад, то дида шавад, ки боз нигоҳ дошта истодааст */
+function useSave() {
+  const a = useAction();
+  return { ...a, run: (fn: () => Promise<ActionResult>, onOk?: () => void) => { a.setMsg(null); a.run(fn, onOk); } };
 }
 
 /* ---------- Маълумоти шахсӣ ---------- */
 export function PersonalForm({ fullName, phone2 }: { fullName: string; phone2: string }) {
   const [name, setName] = useState(fullName);
   const [p2, setP2] = useState(phone2);
-  const a = useAction();
+  const a = useSave();
   return (
     <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => updatePersonal({ full_name: name, phone2: p2 })); }}>
       <Field label="Ном ва насаб" htmlFor="pf-name" error={a.errors.full_name}>
@@ -58,7 +42,7 @@ export function PersonalForm({ fullName, phone2 }: { fullName: string; phone2: s
       <Field label="Рақами дуюм (ихтиёрӣ)" htmlFor="pf-p2" error={a.errors.phone2}>
         <PhoneInput id="pf-p2" value={p2} onChange={(e) => setP2(e.target.value)} invalid={!!a.errors.phone2} />
       </Field>
-      <Result msg={a.msg} />
+      <Msg m={a.msg} />
       <Button type="submit" disabled={a.pending}>Нигоҳ доштан</Button>
     </form>
   );
@@ -83,7 +67,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
   const [schedule, setSchedule] = useState(initial.schedule);
   const [health, setHealth] = useState(initial.health);
   const [weighDay, setWeighDay] = useState(initial.weigh_day);
-  const a = useAction();
+  const a = useSave();
   const levelChanged = schedule.level !== initial.schedule.level;
 
   const placePayload = {
@@ -98,20 +82,21 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const checks: [string, { success: boolean; error?: ZodError }][] = [
-      ["body", bodySchema.safeParse(body)], ["place", placeSchema.safeParse(placePayload)],
-      ["schedule", scheduleSchema.safeParse(schedule)], ["health", healthSchema.safeParse(healthPayload)],
-    ];
-    const errs: Errors = {};
-    if (body.sex === "female" && health.health_pregnant == null) errs["health.health_pregnant"] = "Ҳа ё Не-ро интихоб кунед";
-    for (const [p, r] of checks) if (!r.success && r.error) Object.assign(errs, prefixed(p, fieldErrors(r.error)));
-    if (Object.keys(errs).length) {
-      a.setErrors(errs);
-      a.setMsg({ ok: false, text: "Хатоҳоро ислоҳ кунед" });
-      setOpen(Object.keys(errs)[0].split(".")[0] as Part);
-      return;
-    }
-    a.run(() => updateClientProfile({ body, place: placePayload, schedule, health: healthPayload, weigh_day: weighDay } as Parameters<typeof updateClientProfile>[0]));
+    a.run(async () => {
+      const v = await loadChecks().catch(() => null);
+      if (!v) return { ok: false, error: NO_NET };
+      const errs: Errors = {};
+      if (body.sex === "female" && health.health_pregnant == null) errs["health.health_pregnant"] = "Ҳа ё Не-ро интихоб кунед";
+      for (const [p, r] of [
+        ["body", v.bodySchema.safeParse(body)], ["place", v.placeSchema.safeParse(placePayload)],
+        ["schedule", v.scheduleSchema.safeParse(schedule)], ["health", v.healthSchema.safeParse(healthPayload)],
+      ] as const) if (r.error) Object.assign(errs, prefixed(p, v.fieldErrors(r.error)));
+      if (Object.keys(errs).length) {
+        setOpen(Object.keys(errs)[0].split(".")[0] as Part);
+        return { ok: false, error: "Хатоҳоро ислоҳ кунед", fields: errs };
+      }
+      return updateClientProfile({ body, place: placePayload, schedule, health: healthPayload, weigh_day: weighDay } as Parameters<typeof updateClientProfile>[0]);
+    });
   }
 
   const age = Number(body.age) || null;
@@ -155,10 +140,10 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
   return (
     <form noValidate onSubmit={submit} className="card divide-y divide-line overflow-hidden">
       {parts.map((x) => (
-        <Fold key={x.id} id={x.id} icon={x.icon} title={x.title} sub={x.sub} open={open === x.id} onToggle={() => { a.setMsg(null); setOpen(open === x.id ? null : x.id); }}>
+        <Fold key={x.id} id={x.id} icon={x.icon} title={x.title} sub={x.sub} open={open === x.id} onToggle={() => { loadChecks().catch(() => { /* ҳангоми «Нигоҳ доштан» боз кӯшиш мешавад */ }); a.setMsg(null); setOpen(open === x.id ? null : x.id); }}>
           <div className="space-y-4">
             {x.form}
-            <Result msg={a.msg} />
+            <Msg m={a.msg} />
             <Button type="submit" disabled={a.pending}>Нигоҳ доштан</Button>
           </div>
         </Fold>
@@ -178,7 +163,7 @@ export function TrainerProfileForm({ initial, cities, gyms }: {
   const [exp, setExp] = useState(String(initial.experience_years));
   const [bio, setBio] = useState(initial.bio);
   const [sex, setSex] = useState(initial.sex);
-  const a = useAction();
+  const a = useSave();
   const cityGyms = gyms.filter((g) => g.city_id === cityId);
   return (
     <form className="space-y-4" noValidate onSubmit={(e) => {
@@ -218,7 +203,7 @@ export function TrainerProfileForm({ initial, cities, gyms }: {
       <Field label="Дар бораи худ" htmlFor="tp-bio" error={a.errors.bio}>
         <Textarea id="tp-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={1000} />
       </Field>
-      <Result msg={a.msg} />
+      <Msg m={a.msg} />
       <Button type="submit" disabled={a.pending}>Нигоҳ доштан</Button>
     </form>
   );
@@ -229,7 +214,7 @@ export function PasswordForm({ phone }: { phone: string }) {
   const [current, setCurrent] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
-  const [msg, setMsg] = useState<Msg>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -237,9 +222,10 @@ export function PasswordForm({ phone }: { phone: string }) {
     if (pw.length < 8) return setMsg({ ok: false, text: "Пароли нав бояд камаш 8 аломат бошад" });
     if (pw !== pw2) return setMsg({ ok: false, text: "Паролҳо мувофиқ нестанд" });
     startTransition(async () => {
-      const sb = createClient();
+      const sb = await createClient().catch(() => null);
+      if (!sb) return setMsg({ ok: false, text: NO_NET });
       const { error: e1 } = await sb.auth.signInWithPassword({ email: phoneToLoginEmail(phone), password: current });
-      if (e1) return setMsg({ ok: false, text: e1.status === 429 ? "Кӯшиши зиёд. Каме баъд боз кӯшиш кунед." : "Пароли ҳозира нодуруст аст" });
+      if (e1) return setMsg({ ok: false, text: noAnswer(e1) ? NO_NET : e1.status === 429 ? "Кӯшиши зиёд. Каме баъд боз кӯшиш кунед." : "Пароли ҳозира нодуруст аст" });
       const { error: e2 } = await sb.auth.updateUser({ password: pw });
       if (e2) return setMsg({ ok: false, text: e2.code === "same_password" ? "Пароли нав бояд аз пароли ҳозира фарқ кунад" : "Парол иваз нашуд. Боз кӯшиш кунед." });
       setCurrent(""); setPw(""); setPw2("");
@@ -249,7 +235,7 @@ export function PasswordForm({ phone }: { phone: string }) {
   return (
     <form className="space-y-4" noValidate onSubmit={submit}>
       <Field label="Пароли ҳозира" htmlFor="pw-cur">
-        <PasswordInput id="pw-cur" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        <PasswordInput id="pw-cur" autoComplete="current-password" value={current} onChange={(e) => { warmClient(); setCurrent(e.target.value); }} />
       </Field>
       <Field label="Пароли нав" htmlFor="pw-new" hint="Камаш 8 аломат">
         <PasswordInput id="pw-new" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
@@ -257,7 +243,7 @@ export function PasswordForm({ phone }: { phone: string }) {
       <Field label="Пароли навро такрор кунед" htmlFor="pw-new2">
         <PasswordInput id="pw-new2" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
       </Field>
-      <Result msg={msg} />
+      <Msg m={msg} />
       <Button type="submit" variant="secondary" disabled={pending}>Иваз кардани парол</Button>
     </form>
   );
@@ -267,7 +253,7 @@ export function PasswordForm({ phone }: { phone: string }) {
 export function PhoneForm() {
   const [phone, setPhone] = useState("");
   const [pw, setPw] = useState("");
-  const a = useAction();
+  const a = useSave();
   return (
     <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => changePhone(phone, pw), () => setPw("")); }}>
       <Field label="Рақами нав" htmlFor="ph-new">
@@ -276,7 +262,7 @@ export function PhoneForm() {
       <Field label="Парол барои тасдиқ" htmlFor="ph-pw">
         <PasswordInput id="ph-pw" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
       </Field>
-      <Result msg={a.msg} />
+      <Msg m={a.msg} />
       <Button type="submit" variant="secondary" disabled={a.pending}>Иваз кардани рақам</Button>
     </form>
   );
@@ -286,7 +272,7 @@ export function PhoneForm() {
 export function DeleteAccountForm() {
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState("");
-  const a = useAction();
+  const a = useSave();
   if (!open) return <Button variant="danger" onClick={() => setOpen(true)}>Нест кардани аккаунт</Button>;
   return (
     <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => deleteAccount(pw)); }}>
@@ -296,7 +282,7 @@ export function DeleteAccountForm() {
       <Field label="Барои тасдиқ паролро ворид кунед" htmlFor="del-pw">
         <PasswordInput id="del-pw" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
       </Field>
-      <Result msg={a.msg} />
+      <Msg m={a.msg} />
       <div className="flex gap-2">
         <Button type="submit" variant="danger" disabled={a.pending || !pw}>Ҳа, нест кунед</Button>
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Бекор</Button>

@@ -1,7 +1,10 @@
 import "server-only";
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { clientRow } from "./data/row";
 import { createClient } from "./supabase/server";
+import { SILENT, readClaims } from "./supabase/wait";
 
 export type Role = "client" | "trainer" | "admin";
 export type CurrentUser = {
@@ -15,23 +18,20 @@ export type CurrentUser = {
   telegram_linked: boolean;
 };
 
-/** База чанд сония ҷавоб надиҳад, саҳифаи хато нишон дода мешавад (на интизории беохир) */
-const DB_WAIT_MS = 8000;
-
 /**
  * Корбари ҷорӣ (як бор дар як дархост). null — агар ворид нашуда бошад.
  * Агар база ҷавоб надиҳад, хато мепартояд: пештар корбар ба саҳифаи вуруд партофта мешуд ва касе аз хато хабар намеёфт.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const uid = data?.claims?.sub;
+  const { claims, unsure } = (await headers()).has(SILENT) ? { claims: null, unsure: true } : await readClaims(supabase.auth);
+  if (unsure) throw new Error("AUTH no answer");
+  const uid = claims?.sub;
   if (!uid) return null;
   const { data: p, error } = await supabase
     .from("profiles")
     .select("id, role, full_name, phone, phone2, status, telegram_verified, telegram_chat_id")
     .eq("id", uid)
-    .abortSignal(AbortSignal.timeout(DB_WAIT_MS))
     .maybeSingle();
   // PGRST30x — токен кӯҳна ё нодуруст аст: аз нав ворид шудан лозим
   if (error && !error.code?.startsWith("PGRST30")) throw new Error(`DB no answer: ${error.message}`);
@@ -55,9 +55,7 @@ export async function getCurrentUserOrNull(): Promise<CurrentUser | null> {
 export async function isWoman(user: CurrentUser | null): Promise<boolean> {
   if (user?.role !== "client") return false;
   try {
-    const supabase = await createClient();
-    const { data } = await supabase.from("client_profiles").select("sex").eq("user_id", user.id).abortSignal(AbortSignal.timeout(DB_WAIT_MS)).maybeSingle();
-    return data?.sex === "female";
+    return (await clientRow(user.id))?.sex === "female";
   } catch {
     return false;
   }
@@ -68,7 +66,7 @@ export async function requireUser(roles?: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login?relogin=1");
   if (user.status === "blocked") redirect("/blocked");
-  if (roles && !roles.includes(user.role)) redirect("/app");
+  if (roles && !roles.includes(user.role)) redirect(homePathFor(user.role));
   return user;
 }
 

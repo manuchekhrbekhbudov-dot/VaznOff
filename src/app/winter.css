@@ -19,7 +19,7 @@
 .winter-sky { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; background: linear-gradient(180deg, var(--ice), var(--canvas) 26rem); }
 /* барф дар зери сарлавҳа ва менюи шишагӣ нест: вагарна шиша ҳар кадр аз нав ҳисоб мешавад */
 .winter-sky canvas { position: absolute; inset: 4rem 0 auto; width: 100%; height: calc(100% - 4rem); }
-body:has(.tabbar) .winter-sky canvas { height: calc(100% - 4rem - var(--tabbar)); }
+.winter-sky[data-nav] canvas { height: calc(100% - 4rem - var(--tabbar)); }
 .winter-sky[data-still] .aurora { opacity: 0.5; }
 
 /* Дурахши шимолӣ: се тасмаи сабз ва яхӣ, ки оҳиста мечарханд */
@@ -37,13 +37,13 @@ body:has(.tabbar) .winter-sky canvas { height: calc(100% - 4rem - var(--tabbar))
 .garland i:nth-child(1) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='26' viewBox='0 0 84 26'%3E%3Cg transform='translate(14 5) rotate(10)'%3E%3Ccircle cy='7' r='7.5' fill='%23ff6b5e' opacity='.28'/%3E%3Cpath d='M0 3C4.200 3 4.400 7.500 0 13.500-4.400 7.500-4.200 3 0 3Z' fill='%23ff6b5e'/%3E%3Cpath d='M-1.900-.5h3.800v3.600h-3.800z' fill='%230e5a2a'/%3E%3Cpath d='M-1.300 5.200c.1-.7.500-1 1-1.100' stroke='%23fff' stroke-width='1' stroke-linecap='round' fill='none' opacity='.8'/%3E%3C/g%3E%3C/svg%3E"); }
 .garland i:nth-child(2) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='26' viewBox='0 0 84 26'%3E%3Cg transform='translate(42 9) rotate(0)'%3E%3Ccircle cy='7' r='7.5' fill='%23ffc24d' opacity='.28'/%3E%3Cpath d='M0 3C4.200 3 4.400 7.500 0 13.500-4.400 7.500-4.200 3 0 3Z' fill='%23ffc24d'/%3E%3Cpath d='M-1.900-.5h3.800v3.600h-3.800z' fill='%230e5a2a'/%3E%3Cpath d='M-1.300 5.200c.1-.7.500-1 1-1.100' stroke='%23fff' stroke-width='1' stroke-linecap='round' fill='none' opacity='.8'/%3E%3C/g%3E%3C/svg%3E"); }
 .garland i:nth-child(3) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='26' viewBox='0 0 84 26'%3E%3Cg transform='translate(70 5) rotate(-10)'%3E%3Ccircle cy='7' r='7.5' fill='%2322c55e' opacity='.28'/%3E%3Cpath d='M0 3C4.200 3 4.400 7.500 0 13.500-4.400 7.500-4.200 3 0 3Z' fill='%2322c55e'/%3E%3Cpath d='M-1.900-.5h3.800v3.600h-3.800z' fill='%230e5a2a'/%3E%3Cpath d='M-1.300 5.200c.1-.7.500-1 1-1.100' stroke='%23fff' stroke-width='1' stroke-linecap='round' fill='none' opacity='.8'/%3E%3C/g%3E%3C/svg%3E"); }
-[data-season="newyear"] main:not(:has(.land-hero)) { padding-top: 2.5rem; }
+[data-season="newyear"] main:not(.land-main) { padding-top: 2.5rem; }
 [data-season="newyear"] .land-hero { padding-top: 2rem; }
 [data-season] .site-head.bg-canvas { background: transparent; }
 [data-season]:not([data-theme="dark"]) .site-head.bg-canvas { background: linear-gradient(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.5)); }
 [data-season] .land-text .text-fg-muted { color: #fff; }
 /* Матни сабз рӯи осмони яхӣ: сабзи ториктар, то хонда шавад (≥ 4.5:1) */
-[data-season]:not([data-theme="dark"]) :is(.site-head, main :has(> .page-title):not(.on-green, .hero-green)) { --brand-ink: #0c5f34; }
+[data-season]:not([data-theme="dark"]) :is(.site-head, .on-sky, .page-title:not(.on-green *), .page-title:not(.on-green *) ~ :not(.on-green, .hero-green)) { --brand-ink: #0c5f34; }
 
 /* ---------- Барф рӯи блокҳои сабз ва тугмаи асосӣ ---------- */
 [data-season] :is(.hero-green, .welcome, .land-final)::before {
@@ -95,8 +95,8 @@ body:has(.tabbar) .winter-sky canvas { height: calc(100% - 4rem - var(--tabbar))
 /* поёни арча дар туман гум мешавад: рақами вазн аз болои он мегузарад ва бояд хонда шавад */
 .land-pines .pine { bottom: 0.5rem; }
 .pine.is-mist > svg:first-child { -webkit-mask-image: linear-gradient(#000 48%, transparent 84%); mask-image: linear-gradient(#000 48%, transparent 84%); }
-/* одамча ҳар кадр аз нав кашида мешавад: арчаҳо дар қабати алоҳида, то бо ӯ якҷо кашида нашаванд */
-[data-season] :is(.land-pines, .land-figure) { will-change: transform; }
+/* рақами вазн ва одамча дар болои арчаҳо меҷунбанд: арчаҳо дар қабати алоҳида, то бо онҳо якҷо кашида нашаванд */
+[data-season] .land-pines { will-change: transform; }
 .land-pines .pine:first-child { left: -1.25rem; height: 44%; }
 .land-pines .pine:last-child { right: -0.75rem; height: 56%; }
 @media (min-width: 768px) {
@@ -113,7 +113,7 @@ body:has(.tabbar) .winter-sky canvas { height: calc(100% - 4rem - var(--tabbar))
   .aurora i { animation: aurora 15s ease-in-out 4 alternate; }
   .aurora i:nth-child(2) { animation-duration: 12s; animation-direction: alternate-reverse; }
   .aurora i:nth-child(3) { animation: none; }
-  body:has(.site-head.glass) .winter-sky .aurora i { animation-play-state: paused; }
+  [data-scrolled] .winter-sky .aurora i { animation-play-state: paused; }
   [data-season] :is(.land-hero::before, .land-hero::after) { animation: none; }
   /* step-end: чароғак мешуълазанад, саҳифа танҳо ҳангоми иваз аз нав кашида мешавад */
   .garland i { animation: twinkle 2.4s step-end 16; }
@@ -127,7 +127,7 @@ body:has(.tabbar) .winter-sky canvas { height: calc(100% - 4rem - var(--tabbar))
 }
 :is([data-lite], [data-slow]) :is(.aurora i, .garland i, .tw, .winter-foot .pine) { animation: none; }
 [data-slow] :is(.land-winter, .aurora, .land-pines .tw) { display: none !important; }
-[data-slow] :is(.land-pines, .land-figure, .winter-foot .pine) { will-change: auto !important; }
+[data-slow] :is(.land-pines, .winter-foot .pine) { will-change: auto !important; }
 @keyframes aurora { to { transform: translate3d(12%, 2.5rem, 0) rotate(8deg) scale(1.2); } }
 @keyframes twinkle { 50% { opacity: 0.35; } 85% { opacity: 1; } }
 @keyframes digit { from { transform: translateY(-55%); opacity: 0.25; } }
@@ -169,7 +169,7 @@ body:has(.tabbar) .winter-sky canvas { height: calc(100% - 4rem - var(--tabbar))
   .coin-soft::after { content: none; }
   /* Дар зери экран: қисмҳо ҳангоми поён рафтан мебароянд. Форма ва майдонҳо не: онҳо набояд зери ангушт лағжанд */
   @supports (animation-timeline: view()) {
-    .animate-page > :not([data-wide], form) > :nth-child(n + 6):not(.main-action, .sticky, dialog, form, :has(.main-action, form, input, select, textarea)) { animation: reveal linear backwards; animation-timeline: view(); animation-range: entry 0% entry min(100%, 9rem); }
+    .animate-page > :not([data-wide], form) > :nth-child(n + 6):not(.main-action, .sticky, dialog, form, .still) { animation: reveal linear backwards; animation-timeline: view(); animation-range: entry 0% entry min(100%, 9rem); }
   }
 }
 @keyframes title-sweep { from { background-position: 100% 0; } }

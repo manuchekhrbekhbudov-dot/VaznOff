@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
+import { ask as send } from "@/lib/net";
 import { askChat } from "@/app/actions/chat";
 import { DishArt } from "@/components/DishArt";
 import { Alert, Skeleton, buttonClass } from "@/components/ui";
@@ -14,7 +15,6 @@ type Item = { id: number; q: string; a: Answer | null; error: string | null };
 
 /** Суҳбат танҳо дар хотираи ҳамин саҳифа аст: баргаштан аз «Хӯрок» онро нест намекунад, баромадан аз сайт нест мекунад */
 const memory = new Map<string, Item[]>();
-const NO_NET = "Интернет нест ё суст аст. Боз кӯшиш кунед.";
 
 export function ChatView({ userId, adminUrl }: { userId: string; adminUrl: string }) {
   const [items, setItems] = useState<Item[]>(() => memory.get(userId) ?? []);
@@ -40,7 +40,7 @@ export function ChatView({ userId, adminUrl }: { userId: string; adminUrl: strin
     setItems((list) => (again ? list.map((x) => (x.id === id ? next : x)) : [...list, next]));
     if (!again) setText("");
     start(async () => {
-      const r = await askChat(q).catch(() => ({ ok: false as const, error: NO_NET }));
+      const r = await send(() => askChat(q));
       setItems((list) => list.map((x) => (x.id === id ? { ...x, a: r.ok ? r.answer : null, error: r.ok ? null : r.error } : x)));
     });
   };

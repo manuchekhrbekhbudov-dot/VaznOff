@@ -1,12 +1,12 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { Logo } from "./Logo";
-import { getCurrentUserOrNull, homePathFor, type CurrentUser } from "@/lib/auth";
+import { getCurrentUser, homePathFor, type CurrentUser } from "@/lib/auth";
 import { HeaderShell, DesktopNav } from "./HeaderShell";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 import { GuestLinks } from "./GuestLinks";
 
-function HeaderBar({ user }: { user: CurrentUser | null }) {
+function HeaderBar({ user, guest = !user }: { user: CurrentUser | null; guest?: boolean }) {
   return (
     <HeaderShell>
       <Link href={user ? homePathFor(user.role) : "/"} aria-label="VaznOff"
@@ -14,18 +14,19 @@ function HeaderBar({ user }: { user: CurrentUser | null }) {
         <span className="flex origin-left transition-transform duration-300 ease-premium group-data-[scrolled]/header:scale-90"><Logo size={32} /></span>
       </Link>
       {user?.status === "active" && <DesktopNav role={user.role} />}
-      <div className="ml-auto flex items-center gap-0.5">
+      <div className="ml-auto flex items-center gap-0.5 max-[359px]:gap-0">
         <LanguageSwitcher />
         <ThemeToggle />
-        {!user && <GuestLinks />}
+        {guest && <GuestLinks />}
       </div>
     </HeaderShell>
   );
 }
 
-/** Сарлавҳа барои саҳифаҳои динамикӣ (корбари воридшуда) */
+/** Сарлавҳа барои саҳифаҳои динамикӣ (корбари воридшуда). База ҷавоб надиҳад, «Ворид шудан» нишон дода намешавад: одам набаромадааст */
 export async function AppHeader() {
-  return <HeaderBar user={await getCurrentUserOrNull()} />;
+  const [user, guest] = await getCurrentUser().then((u) => [u, !u] as const, () => [null, false] as const);
+  return <HeaderBar user={user} guest={guest} />;
 }
 
 /** Сарлавҳа барои саҳифаҳои статикӣ (меҳмон) — бе дархост ба сервер */

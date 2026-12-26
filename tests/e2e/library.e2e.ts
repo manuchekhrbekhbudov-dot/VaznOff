@@ -21,6 +21,9 @@ async function main() {
   };
   const rows = (p: Awaited<ReturnType<typeof open>>) => p.locator("main ul.card li a[href^='/exercises/']");
   const heads = (p: Awaited<ReturnType<typeof open>>) => rows(p).locator("b").allInnerTexts();
+  /** Суроға дарҳол иваз мешавад, рӯйхат чанд кадр баъд: мисли одам то нав шуданаш интизор мешавем */
+  const listed = (p: Awaited<ReturnType<typeof open>>, count: number) =>
+    p.waitForFunction((n) => document.querySelectorAll("main ul.card li a[href^='/exercises/']").length === n, count, { timeout: 3000 }).then(() => true, () => false);
 
   try {
     const p = await open("900000001");
@@ -41,9 +44,9 @@ async function main() {
     await p.getByRole("link", { name: "Пой", exact: true }).click();
     await p.waitForURL(/\?g=legs/);
     const legs = all!.filter((e) => e.muscle_group === "legs" && ["strength", "core"].includes(e.category));
-    check((await rows(p).count()) === legs.length, `Бахши «Пой»: ${legs.length} машқ`);
+    check(await listed(p, legs.length), `Бахши «Пой»: ${legs.length} машқ`);
     await p.getByLabel("Асбоб").selectOption("dumbbell");
-    check((await rows(p).count()) === legs.filter((e) => e.equipment === "dumbbell").length && /e=dumbbell/.test(p.url()), "Асбоб «Гантел»: танҳо машқҳои гантел");
+    check((await listed(p, legs.filter((e) => e.equipment === "dumbbell").length)) && /e=dumbbell/.test(p.url()), "Асбоб «Гантел»: танҳо машқҳои гантел");
     await p.getByLabel("Асбоб").selectOption("");
     const search = p.getByLabel("Ҷустуҷӯи машқ");
     await search.fill("ПЛАНКА");

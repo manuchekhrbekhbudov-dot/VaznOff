@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { forgetSide, navSide, rememberSide } from "@/lib/nav-dir";
+import { waiting } from "@/lib/net";
 
 /**
  * Хати сабзи тунук дар болои экран: ҳамон лаҳзае, ки корбар ба пайванд (link) зер мекунад, пайдо мешавад
@@ -29,13 +30,16 @@ export function NavProgress() {
       rememberSide(url.pathname, navSide(location.pathname, url.pathname, tabs));
       setStartedAt(`${location.pathname}?${new URLSearchParams(location.search).toString()}`);
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setStartedAt(null), 15000); // эҳтиёт: ҳеҷ гоҳ абадӣ намемонад
+      timer.current = setTimeout(() => setStartedAt(null), 30_000); // эҳтиёт: ҳеҷ гоҳ абадӣ намемонад
     };
     // capture: Link-и Next.js худаш preventDefault мекунад, бинобар ин клик пеш аз он гирифта мешавад
     document.addEventListener("click", onClick, true);
     addEventListener("popstate", forgetSide);
     return () => { document.removeEventListener("click", onClick, true); removeEventListener("popstate", forgetSide); };
   }, []);
+
+  // дер монад, «Интернет суст аст» мебарояд
+  useEffect(() => (active ? waiting() : undefined), [active]);
 
   return (
     <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3px]">

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "next start --keepAliveTimeout 125000",
     "lint": "eslint",
     "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,realtime",
     "db:reset": "supabase db reset",
@@ -16,7 +16,7 @@
     "docs:sources": "tsx scripts/sources-doc.ts",
     "docs:proof": "tsx scripts/proof.ts",
     "test:db": "vitest run tests/db",
-    "test:e2e": "node --env-file=.env.local --import tsx tests/e2e/stage1.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/stage2.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/groups.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/stage345.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/safety.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/photos.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/reviews.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/notify.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/women.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/menu.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/library.e2e.ts"
+    "test:e2e": "node --env-file=.env.local --import tsx tests/e2e/stage1.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/stage2.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/groups.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/stage345.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/safety.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/photos.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/reviews.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/notify.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/women.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/menu.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/library.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/net.e2e.ts && node --env-file=.env.local --import tsx tests/e2e/lang.e2e.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

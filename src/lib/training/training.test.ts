@@ -4,7 +4,7 @@ import {
   REST_MESSAGE, addDays, availableEquipment, buildDayPlan, defaultDose, focusFor, holdSeconds, isSafeFor, isStepEachSide, isoDow, mustNotJump, swapReps, weekKinds, warmupSteps,
   type DayKind, type DayPlan, type Equipment, type LibExercise, type LibSubstitute, type Pain, type TrainingProfile,
 } from "./plan";
-import { RIR_RULE, baseRange, exerciseRange, nextRepsBonus, nextWeight, weightWarning } from "./dumbbell";
+import { RIR_RULE, baseRange, exerciseRange, nextRepsBonus, nextWeight, undoRating, weightWarning } from "./dumbbell";
 import { MET_STRETCH, MET_WARMUP, activeSeconds, kcalOf } from "./energy";
 import { activityDays } from "./week";
 import { adjustDays, checkStage, dayMark, hasPledge, lastMissed, isStopped, levelOfferAfter, shouldOfferDeload, weekMarks } from "./progress";
@@ -83,6 +83,16 @@ describe("вазни гантел", () => {
     expect(nextRepsBonus(0, "easy")).toBe(2);
     expect(nextRepsBonus(10, "easy")).toBe(10);
     expect(nextRepsBonus(0, "hard")).toBe(-2);
+  });
+  it("баҳоро боз пахш кардан ё иваз кардан ду бор ҳисоб намешавад", () => {
+    const rate = (now: number, was: "easy" | "ok" | "hard" | null, next: "easy" | "ok" | "hard") => nextRepsBonus(undoRating(now, was), next);
+    const once = rate(4, null, "easy");
+    expect(once).toBe(6);
+    expect(rate(once, "easy", "easy")).toBe(6);
+    expect(rate(once, "easy", "ok")).toBe(4);
+    expect(rate(once, "easy", "hard")).toBe(2);
+    expect(rate(rate(4, null, "hard"), "hard", "easy")).toBe(6);
+    expect(undoRating(4, undefined)).toBe(4);
   });
 });
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LANDING_STAGE } from "@/lib/landing-sample";
+import { holdFigure, runFigures } from "./figure-clock";
 import { IconPause, IconPlay } from "./icons";
 import { Pine } from "./Pine";
 import { WeightScale } from "./WeightScale";
@@ -35,9 +36,9 @@ export function HeroStage({ first, still, start, goal, note }: { first: string; 
   }, []);
 
   useEffect(() => {
-    const svg = fig.current?.querySelector("svg");
-    if (paused || !seen) { svg?.pauseAnimations(); return; }
-    svg?.unpauseAnimations();
+    const sweep = runFigures(fig.current);
+    holdFigure(fig.current?.querySelector("svg"), paused);
+    if (paused || !seen) return sweep;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let alive = true;
     const t = setTimeout(async () => {
@@ -45,7 +46,7 @@ export function HeroStage({ first, still, start, goal, note }: { first: string; 
       const { stageSvg } = await import("@/lib/exercise-figure/stage");
       if (alive) setMove({ i, svg: stageSvg(LANDING_STAGE[i].slug) });
     }, STAY_MS);
-    return () => { alive = false; clearTimeout(t); };
+    return () => { alive = false; clearTimeout(t); sweep(); };
   }, [paused, seen, move.i]);
 
   return (

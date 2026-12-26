@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Alert } from "@/components/ui";
@@ -8,10 +8,12 @@ import { WEEKDAYS, formatISODateTj, givenName } from "@/lib/labels";
 import { dec, noEmoji } from "@/lib/format";
 import { todayISO } from "@/lib/health";
 import { medicalFlags, minGoalKg } from "@/lib/safety";
-import { keepOf } from "@/lib/keep";
+import { keepOf, keepingNow } from "@/lib/keep";
+import { clientWeights, weightHistory } from "@/lib/data/row";
+import { trainerClients } from "@/lib/data/trainer";
 import { scalePercent } from "@/lib/scale";
 import { addDays, daysBetween, isoDow } from "@/lib/training/plan";
-import { DONE_OR_STOPPED, dayMark, type DayMark } from "@/lib/training/progress";
+import { dayMark, type DayMark } from "@/lib/training/progress";
 import { RespondButtons } from "./ClientForms";
 import { NotificationItem } from "../home/HomeActions";
 import { GroupForm } from "./GroupForms";
@@ -23,47 +25,37 @@ type Slot = { id: string; name: string; time: string; mark: DayMark };
 export default async function TrainerHome() {
   const user = await requireUser(["trainer"]);
   const supabase = await createClient();
-  const [{ data: tp }, { data: notes }, { data: groups }, { data: requests }, { data: links }] = await Promise.all([
-    supabase.from("trainer_profiles")
-      .select("approved, invite_code, experience_years, city:cities(name), gym:gyms(name)")
-      .eq("user_id", user.id).single(),
-    supabase.from("notifications")
-      .select("id, title, body").is("read_at", null).order("created_at", { ascending: false }).limit(10),
-    supabase.from("trainer_groups")
-      .select("id, name, description, join_code, archived_at, members:group_members(count)")
-      .eq("trainer_id", user.id).order("archived_at", { nullsFirst: true }).order("created_at", { ascending: false }),
-    supabase.rpc("pending_requests_for_me"),
-    supabase.from("trainer_clients").select("client_id").eq("trainer_id", user.id).eq("status", "active"),
-  ]);
-  const ids = (links ?? []).map((l) => l.client_id);
   const today = todayISO();
   const monday = addDays(today, 1 - isoDow(today));
-  const [{ data: profs }, { data: cps }, { data: ws }, { data: wk }] = ids.length ? await Promise.all([
-    supabase.from("profiles").select("id, full_name").in("id", ids).order("full_name"),
-    supabase.from("client_profiles").select("*").in("user_id", ids),
-    supabase.from("effective_weights").select("client_id, weight, log_date").in("client_id", ids).order("log_date", { ascending: false }),
-    supabase.from("workouts").select("client_id, workout_date, status").in("client_id", ids).or(DONE_OR_STOPPED).gte("workout_date", monday).lte("workout_date", addDays(monday, 6)),
-  ]) : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  const [{ data: tp }, { data: notes }, { data: groups }, { data: requests }, people] = await Promise.all([
+    supabase.from("trainer_profiles")
+      .select("approved, invite_code, experience_years, city:cities(name), gym:gyms(name)")
+      .eq("user_id", user.id).single().throwOnError(),
+    supabase.from("notifications")
+      .select("id, title, body").is("read_at", null).order("created_at", { ascending: false }).limit(10).throwOnError(),
+    supabase.from("trainer_groups")
+      .select("id, name, description, join_code, archived_at, members:group_members(count)")
+      .eq("trainer_id", user.id).order("archived_at", { nullsFirst: true }).order("created_at", { ascending: false }).throwOnError(),
+    supabase.rpc("pending_requests_for_me").throwOnError(),
+    trainerClients(user.id, monday),
+  ]);
 
-  const clients = (profs ?? []).flatMap((pr) => {
-    const cp = cps?.find((c) => c.user_id === pr.id);
+  const clients = (await Promise.all(people.map(async ({ id, full_name: name, cp, weights: [last], workouts }) => {
     if (!cp) return [];
-    const w = ws?.find((x) => x.client_id === pr.id);
-    const start = Number(cp.start_weight), now = w ? Number(w.weight) : start;
+    const start = Number(cp.start_weight), now = last ? Number(last.weight) : start;
     const goal = Math.max(Number(cp.goal_weight), minGoalKg(Number(cp.height_cm)));
     const startDate = cp.created_at.slice(0, 10);
-    const mine = (wk ?? []).filter((x) => x.client_id === pr.id);
-    const doneDates = mine.filter((x) => x.status === "done").map((x) => x.workout_date);
-    const stoppedDates = mine.filter((x) => x.status !== "done").map((x) => x.workout_date);
+    const doneDates = workouts.filter((x) => x.status === "done").map((x) => x.workout_date);
+    const stoppedDates = workouts.filter((x) => x.status !== "done").map((x) => x.workout_date);
     const medical = medicalFlags(cp).length > 0;
-    const points = (ws ?? []).filter((x) => x.client_id === pr.id && x.log_date).map((x) => ({ date: x.log_date!, kg: Number(x.weight) })).reverse();
-    const silent = daysBetween(w?.log_date ?? startDate, today) > 14;
+    const silent = daysBetween(last?.log_date ?? startDate, today) > 14;
+    // таърихи пурра танҳо барои чанд нафаре, ки аз мақсад каме болотаранд
+    const keeping = !medical && (keepingNow(now, goal) ?? !!keepOf(weightHistory(startDate, start, await clientWeights(id)), goal, start).since);
     return [{
-      id: pr.id, name: pr.full_name, cp, start, now, goal, doneDates, stoppedDates, startDate, medical,
-      keeping: !medical && !!keepOf(points, goal, start).since,
+      id, name, cp, start, now, goal, doneDates, stoppedDates, startDate, medical, keeping,
       flag: medical ? "Аввал ба духтур" : silent ? "2 ҳафта вазн навишта нашудааст" : null,
     }];
-  });
+  }))).flat();
 
   // Ҷадвали ҳафта: кӣ, кай, соати чанд (танҳо дидан)
   const schedule = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((date) => {
@@ -79,8 +71,8 @@ export default async function TrainerHome() {
 
   return (
     <div className="space-y-6">
-      <header className="-mt-3 flex items-baseline justify-between gap-3">
-        <h1 className="min-w-0 truncate font-display text-lg font-bold">Салом, {givenName(user.full_name)}!</h1>
+      <header className="-mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
+        <h1 className="min-w-0 [overflow-wrap:anywhere] font-display text-lg font-bold">Салом, {givenName(user.full_name)}!</h1>
         <p className="shrink-0 text-sm text-fg-muted">{WEEKDAYS[isoDow(today) - 1].long.toLowerCase()}, {formatISODateTj(today).replace(/ \d{4}$/, "")}</p>
       </header>
 
@@ -138,7 +130,7 @@ export default async function TrainerHome() {
               <li key={c.id}>
                 <Link href={`/trainer/clients/${c.id}`} className="flex items-center gap-3 py-3">
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline justify-between gap-3"><b className="truncate font-semibold">{c.name}</b><span className="shrink-0 text-sm text-fg-muted">{c.doneDates.length} аз {c.cp.training_days.length} машқ</span></span>
+                    <span className="flex items-baseline justify-between gap-3"><b className="min-w-0 font-semibold leading-snug [overflow-wrap:anywhere]">{c.name}</b><span className="shrink-0 text-sm text-fg-muted">{c.doneDates.length} аз {c.cp.training_days.length} машқ</span></span>
                     <span className="mt-0.5 block text-sm text-fg-muted"><b className="num text-lg text-fg">{dec(c.now)}</b> кг{c.keeping ? ", ба мақсад расид" : !c.medical && `, мақсад ${dec(c.goal)} кг`}</span>
                     {!c.medical && <span className="progress-track mt-1.5 block" aria-hidden="true"><span className="progress-fill block" style={{ width: `${scalePercent(c.start, c.now, c.goal)}%` }} /></span>}
                     {c.flag && <span className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-warn-ink"><IconAlert size={16} className="shrink-0" /> {c.flag}</span>}
@@ -166,7 +158,7 @@ export default async function TrainerHome() {
                 <Link href={`/trainer/groups/${g.id}`} className="flex min-h-16 items-center gap-3 py-2.5">
                   <IconUsers size={24} className="shrink-0 text-brand-ink" />
                   <span className="min-w-0 flex-1">
-                    <b className="block truncate font-semibold">{g.name}</b>
+                    <b className="block font-semibold leading-snug [overflow-wrap:anywhere]">{g.name}</b>
                     <span className="block text-sm text-fg-muted">{g.members?.[0]?.count ?? 0} аъзо, рамз <span className="font-mono font-bold tracking-widest text-fg">{g.join_code}</span></span>
                   </span>
                   <IconChevron size={18} className="shrink-0 text-fg-subtle" />
@@ -202,10 +194,10 @@ function Slots({ items, clash }: { items: Slot[]; clash: boolean }) {
       <ul className="flex flex-wrap gap-2">
         {items.map((x) => (
           <li key={x.id}>
-            <Link href={`/trainer/clients/${x.id}`} aria-label={`${x.name}, соати ${x.time}: ${MARK_LABEL[x.mark]}`}
+            <Link href={`/trainer/clients/${x.id}`}
               className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold ${x.mark === "done" ? "bg-brand-soft text-brand-ink" : "bg-surface text-fg ring-1 ring-line"}`}>
               {x.mark === "done" && <IconCheck size={18} strokeWidth={2.6} />}
-              <span className="font-normal text-fg-muted">{x.time}</span> <span className={x.mark === "missed" ? "text-fg-muted line-through" : ""}>{givenName(x.name)}</span>
+              <span className="font-normal text-fg-muted">{x.time}</span> <span className={x.mark === "missed" ? "text-fg-muted line-through" : ""}>{givenName(x.name)}</span><span className="sr-only">: <span>{MARK_LABEL[x.mark]}</span></span>
             </Link>
           </li>
         ))}

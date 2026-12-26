@@ -24,6 +24,7 @@ import { STEP_HOW, stepFigure } from "@/lib/training/step-figures";
 import { stepSegments } from "@/lib/training/step-times";
 import { itemLoad } from "@/lib/training/text";
 import { completeCircuit, completeExercise, setExerciseWeight, swapExercise } from "@/app/actions/training";
+import { ask } from "@/lib/net";
 
 export type SubOption = { id: number; name: string; pain: string | null };
 export type Logged = Record<number, { rating: string | null; weight: number | null }>;
@@ -205,7 +206,7 @@ function More({ item, ctx, brief = false, children }: { item: PlanItem; ctx: Ctx
               <li key={x.id}>
                 <button type="button" data-sub={x.id} disabled={pending} className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-surface px-3 text-left text-[15px] ring-1 ring-line-strong"
                   onClick={() => start(async () => {
-                    const r = await swapExercise(ctx.workoutId, item.exercise_id, x.id);
+                    const r = await ask(() => swapExercise(ctx.workoutId, item.exercise_id, x.id));
                     if (r.ok) setShowSubs(false); else setError(r.error);
                   })}>
                   <IconSwap size={18} className="shrink-0 text-brand-ink" />
@@ -244,7 +245,7 @@ function SetsCard({ s, ctx, live }: CardProps) {
 
   const save = (rating: Rating | null) => start(async () => {
     const kg = item.uses_weight ? weight : null;
-    const r = await completeExercise({ workoutId: ctx.workoutId, exerciseId: item.exercise_id, weight: kg, rating, failedTest });
+    const r = await ask(() => completeExercise({ workoutId: ctx.workoutId, exerciseId: item.exercise_id, weight: kg, rating, failedTest }));
     if (!r.ok) { setError(r.error); return; }
     t.reset();
     ctx.onDone(s, { [item.exercise_id]: { rating, weight: kg } }, { [item.exercise_id]: r.message ?? "" });
@@ -263,7 +264,7 @@ function SetsCard({ s, ctx, live }: CardProps) {
       {item.uses_weight && !over && (
         <WeightStepper compact name={item.name} value={weight} range={item.range} perHand={item.dumbbell} onChange={(w) => {
           setWeight(w);
-          start(async () => { const r = await setExerciseWeight(ctx.workoutId, item.exercise_id, w); setError(r.ok ? null : r.error); });
+          start(async () => { const r = await ask(() => setExerciseWeight(ctx.workoutId, item.exercise_id, w)); setError(r.ok ? null : r.error); });
         }} />
       )}
       {over && isMain && ctx.testWeek && item.dumbbell && (
@@ -306,7 +307,7 @@ function SteadyCard({ s, ctx, live }: CardProps) {
   const [pending, start] = useTransition();
   const muscles = item.muscles ?? ctx.info[item.exercise_id]?.muscles;
   const save = () => start(async () => {
-    const r = await completeExercise({ workoutId: ctx.workoutId, exerciseId: item.exercise_id, weight: null, rating: null });
+    const r = await ask(() => completeExercise({ workoutId: ctx.workoutId, exerciseId: item.exercise_id, weight: null, rating: null }));
     if (!r.ok) { setError(r.error); return; }
     t.reset();
     ctx.onDone(s, { [item.exercise_id]: { rating: null, weight: null } }, { [item.exercise_id]: r.message ?? "" });
@@ -347,7 +348,7 @@ function CircuitCard({ s, ctx, live }: CardProps) {
   const n = (work ? seg?.item : t.next?.item) ?? 0, shown = items[n];
   const over = t.over || asked;
   const save = (rating: Rating | null) => start(async () => {
-    const r = await completeCircuit({ workoutId: ctx.workoutId, section: section.key as "main" | "hiit", rating });
+    const r = await ask(() => completeCircuit({ workoutId: ctx.workoutId, section: section.key as "main" | "hiit", rating }));
     if (!r.ok) { setError(r.error); return; }
     t.reset();
     ctx.onDone(s, Object.fromEntries(items.map((i) => [i.exercise_id, { rating, weight: i.weight_kg }])), { [items[items.length - 1].exercise_id]: r.message ?? "" });
@@ -382,7 +383,7 @@ function CircuitCard({ s, ctx, live }: CardProps) {
                 </summary>
                 <div className="space-y-3 p-3 pt-1">
                   {i.uses_weight && <WeightStepper name={i.name} value={i.weight_kg} range={i.range} perHand={i.dumbbell}
-                    onChange={(w) => start(async () => { const r = await setExerciseWeight(ctx.workoutId, i.exercise_id, w); setError(r.ok ? null : r.error); })} />}
+                    onChange={(w) => start(async () => { const r = await ask(() => setExerciseWeight(ctx.workoutId, i.exercise_id, w)); setError(r.ok ? null : r.error); })} />}
                   <More item={i} ctx={ctx} />
                 </div>
               </details>

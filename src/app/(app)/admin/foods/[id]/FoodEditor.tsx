@@ -25,7 +25,8 @@ function useFoodPhoto(id: number, slug: string, onSaved?: (photo: Blob) => void)
   const a = useAction();
   const upload = (file: File) => a.run(async () => {
     if (!file.type.startsWith("image/")) return { ok: false, error: "Файли акс интихоб кунед" };
-    const media = createClient().storage.from("exercise-media");
+    const media = await createClient().then((sb) => sb.storage.from("exercise-media"), () => null);
+    if (!media) return { ok: false, error: "Бор кардан нашуд. Интернетро санҷед." };
     try {
       const body = await compressImage(file, 900);
       const path = `foods/${slug}-${Date.now()}.${body.type === "image/jpeg" ? "jpg" : "webp"}`;

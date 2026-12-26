@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button, Field, Input } from "@/components/ui";
 import { Msg, useAction } from "@/components/useAction";
 import { endMyTrainer, findTrainerByCode, requestTrainer, type FoundTrainer } from "@/app/actions/trainer";
+import { ask } from "@/lib/net";
 
 export function CodeSearch() {
   const a = useAction();
@@ -17,7 +18,7 @@ export function CodeSearch() {
         e.preventDefault();
         setFound(null); setErr(null);
         start(async () => {
-          const r = await findTrainerByCode(code);
+          const r = await ask(() => findTrainerByCode(code));
           if (r.ok) setFound(r.trainer); else setErr(r.error);
         });
       }}>

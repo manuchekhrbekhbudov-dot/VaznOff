@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { ComponentType, ReactNode } from "react";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -29,9 +29,9 @@ import { DailyForm, DeletePhotoButton, DeleteWeightButton, MeasureForm, PhotoUpl
 
 export const metadata = { title: "Пешрафт" };
 
-function Section({ id, title, icon: Icon, children }: { id: string; title: string; icon: ComponentType<{ size?: number; className?: string }>; children: ReactNode }) {
+function Section({ id, title, icon: Icon, still = false, children }: { id: string; title: string; icon: ComponentType<{ size?: number; className?: string }>; still?: boolean; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="card space-y-4 p-4 min-[400px]:p-5">
+    <section aria-labelledby={id} className={`card space-y-4 p-4 min-[400px]:p-5 ${still ? "still" : ""}`}>
       <h2 id={id} className="sec-title flex items-center gap-2"><Icon size={22} className="shrink-0 text-brand-ink" /> {title}</h2>
       {children}
     </section>
@@ -40,24 +40,24 @@ function Section({ id, title, icon: Icon, children }: { id: string; title: strin
 
 export default async function ProgressPage() {
   const user = await requireUser(["client"]);
-  const p = await getClientProfile(user.id);
-  if (!p) redirect("/profile");
   const supabase = await createClient();
   const today = todayISO();
+  const [p, { data: own }, { data: ms }, { data: photos }, { data: daily }, { data: wk }] = await Promise.all([
+    getClientProfile(user.id),
+    supabase.from("weight_logs").select("id, log_date, weight, by_trainer").eq("client_id", user.id)
+      .order("log_date", { ascending: false }).limit(12).throwOnError(),
+    supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", user.id).order("measured_on").throwOnError(),
+    // id: ду акси як рӯз ҷой иваз накунанд (вагарна «Аввал» ва «Ҳозир» чаппа мешуданд)
+    supabase.from("progress_photos").select("id, taken_on, front_path, side_path").eq("client_id", user.id).order("taken_on").order("id").throwOnError(),
+    supabase.from("daily_metrics").select("day, sleep_hours, steps").eq("client_id", user.id)
+      .gte("day", addDays(today, -13)).order("day", { ascending: false }).throwOnError(),
+    supabase.from("workouts").select("workout_date, status").eq("client_id", user.id).lte("workout_date", today)
+      .order("workout_date", { ascending: false }).limit(1000).throwOnError(),
+  ]);
+  if (!p) redirect("/profile");
   const medical = p.medical.length > 0;
   const keeping = !medical && !!p.keep.since;
-
-  const [{ data: own }, { data: ms }, { data: photos }, { data: daily }, { data: wk }, review] = await Promise.all([
-    supabase.from("weight_logs").select("id, log_date, weight, by_trainer").eq("client_id", user.id)
-      .order("log_date", { ascending: false }).limit(12),
-    supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", user.id).order("measured_on"),
-    supabase.from("progress_photos").select("id, taken_on, front_path, side_path").eq("client_id", user.id).order("taken_on"),
-    supabase.from("daily_metrics").select("day, sleep_hours, steps").eq("client_id", user.id)
-      .gte("day", addDays(today, -13)).order("day", { ascending: false }),
-    supabase.from("workouts").select("workout_date, status").eq("client_id", user.id).lte("workout_date", today)
-      .order("workout_date", { ascending: false }).limit(400),
-    !medical && p.keep.reached ? supabase.from("reviews").select("status").eq("client_id", user.id).maybeSingle() : null,
-  ]);
+  const review = !medical && p.keep.reached ? await supabase.from("reviews").select("status").eq("client_id", user.id).maybeSingle() : null;
 
   const prog = goalProgress(p.startKg, p.currentWeight, p.goalKg);
   const measures = (ms ?? []).map((m) => ({ date: m.measured_on, waist: m.waist, chest: m.chest, arm: m.arm, thigh: m.thigh, neck: m.neck }));
@@ -147,7 +147,7 @@ export default async function ProgressPage() {
 
       <Workouts done={doneCount} streak={workoutStreak(workouts)} badges={earnedBadges(doneCount, medical ? 0 : prog.lost, !medical && !!p.keep.reached)} />
 
-      <Section id="m-h" title="Андозаҳо" icon={IconRuler}>
+      <Section id="m-h" title="Андозаҳо" icon={IconRuler} still>
         {Object.keys(deltas).length > 0 && (
           <ul className="flex flex-wrap gap-2" aria-label="Фарқ аз андозаи аввал">
             {MEASURE_KEYS.filter((k) => deltas[k]).map((k) => {
@@ -160,7 +160,7 @@ export default async function ProgressPage() {
           last={Object.fromEntries(MEASURE_KEYS.filter((k) => deltas[k]).map((k) => [k, deltas[k]!.last])) as Partial<Record<MeasureKey, number>>} />
       </Section>
 
-      <Section id="p-h" title="Акси «пеш ва баъд»" icon={IconCamera}>
+      <Section id="p-h" title="Акси «пеш ва баъд»" icon={IconCamera} still>
         {photoAge != null && photoAge >= 28 && <Alert tone="info">Як моҳ гузашт: акси нав гиред, то фарқро бинед.</Alert>}
         {pair.length > 0 && (
           <div className="grid grid-cols-2 gap-3">
@@ -178,7 +178,7 @@ export default async function ProgressPage() {
         <PhotoUpload userId={user.id} />
       </Section>
 
-      <Section id="d-h" title="Хоб ва қадамҳо" icon={IconMoon}>
+      <Section id="d-h" title="Хоб ва қадамҳо" icon={IconMoon} still>
         {sleepBad && <Alert tone="warn" title="3 рӯз пай дар пай камтар аз 6 соат хоб">Хоби кам гуруснагиро зиёд мекунад ва ба кам кардани вазн халал мерасонад. Имшаб барвақттар хобед.</Alert>}
         <DailyForm sleep={todayDaily?.sleep_hours == null ? null : Number(todayDaily.sleep_hours)} steps={todayDaily?.steps ?? null} />
         {(daily ?? []).length > 0 && <WeekTable today={today} rows={daily!.map((d) => ({ day: d.day, sleep: d.sleep_hours == null ? null : Number(d.sleep_hours), steps: d.steps }))} />}
@@ -242,7 +242,7 @@ function Workouts({ done, streak, badges }: { done: number; streak: number; badg
         <div><dd className="num text-4xl font-extrabold leading-none"><CountUp value={streak} /></dd><dt className="mt-1 text-fg-muted">пай дар пай</dt></div>
       </dl>
       {(badges.length > 0 || next) && (
-        <ul className="scroll-row -mx-4 flex gap-4 overflow-x-auto px-4 min-[400px]:-mx-5 min-[400px]:px-5" aria-label="Нишонҳо">
+        <ul tabIndex={0} className="scroll-row -mx-4 flex gap-4 overflow-x-auto px-4 min-[400px]:-mx-5 min-[400px]:px-5" aria-label="Нишонҳо">
           {badges.map((b) => {
             const I = BADGE_ICON[b.art];
             return (

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { countParts, newYearAt, seasonAt } from "@/lib/season";
 import { calm, fireworks, shedSnow } from "./fx";
 import { Hills, Pine } from "./Pine";
+import { RestAway } from "./RestAway";
 import { Snow } from "./Winter";
 
 const UNITS = ["рӯз", "соат", "дақ", "сон"] as const;
@@ -62,6 +63,7 @@ export function NewYear({ className = "" }: { className?: string }) {
           </>
         )}
       </div>
+      <RestAway />
     </section>
   );
 }

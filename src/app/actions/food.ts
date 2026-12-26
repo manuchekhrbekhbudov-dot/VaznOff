@@ -13,6 +13,7 @@ import { fieldErrors } from "@/lib/validation";
 import { isHeavy } from "@/lib/heavy";
 import { isPhotoPath } from "@/lib/photo";
 import { DOCTOR_FIRST_TEXT } from "@/lib/safety";
+import { tapTime } from "@/lib/tap";
 import { MEALS, PORTION_MULT, mondayOf, portionSizeOf, swapOptions, type Meal } from "@/lib/nutrition";
 import type { TablesInsert } from "@/lib/database.types";
 import type { ActionResult } from "./account";
@@ -53,6 +54,16 @@ async function loadFoods(ids: number[]) {
   return new Map((data ?? []).map((f) => [f.id, f as FoodNumbers]));
 }
 
+/**
+ * Лаҳзаи пахши тугма (аз телефон) — created_at-и сатр. Интернет канда шавад, Next.js ҳамон дархостро такрор мекунад:
+ * сатре, ки ҳамин лаҳзаро дорад, аллакай навишта шудааст ва дубора илова намешавад.
+ */
+async function tap(userId: string, at?: number) {
+  const created_at = tapTime(at);
+  const { data } = await (await createClient()).from("food_logs").select("id").eq("client_id", userId).eq("created_at", created_at).limit(1);
+  return { created_at, again: !!data?.length };
+}
+
 // ---------------------------------------------------------------- аз рӯйхат
 const listSchema = z.object({
   meal: mealSchema,
@@ -61,18 +72,19 @@ const listSchema = z.object({
   grams: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), numText("Вазни хӯрок", 1, 3000, "г").optional()),
 }).refine((v) => v.portion !== "custom" || v.grams != null, { path: ["grams"], message: "Вазни хӯрокро бо грамм нависед" });
 
-export async function logFood(input: z.input<typeof listSchema>): Promise<ActionResult> {
+export async function logFood(input: z.input<typeof listSchema>, at?: number): Promise<ActionResult> {
   const user = await requireUser(["client"]);
   const parsed = listSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Хатоҳоро ислоҳ кунед", fields: fieldErrors(parsed.error) };
   const v = parsed.data;
-  const food = (await loadFoods([v.food_id])).get(v.food_id);
+  const [{ created_at, again }, foods] = await Promise.all([tap(user.id, at), loadFoods([v.food_id])]);
+  const food = foods.get(v.food_id);
   if (!food || !food.active) return { ok: false, error: "Ин хӯрок ёфт нашуд" };
   if (food.kcal_100 == null) return { ok: false, error: NO_KCAL };
   const grams = v.portion === "custom" ? v.grams! : food.portion_g * PORTION_MULT[v.portion];
   const supabase = await createClient();
-  const { error } = await supabase.from("food_logs").insert({
-    client_id: user.id, eaten_on: todayISO(), meal: v.meal, food_id: food.id,
+  const { error } = again ? { error: null } : await supabase.from("food_logs").insert({
+    client_id: user.id, eaten_on: todayISO(), meal: v.meal, food_id: food.id, created_at,
     portion_size: v.portion, grams: Math.round(grams * 10) / 10, ...numbersFor(food, grams), from_menu: false,
   });
   if (error) return { ok: false, error: GENERIC_ERROR };
@@ -89,14 +101,14 @@ const customSchema = z.object({
   grams: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), numText("Вазни хӯрок", 1, 3000, "г").optional()),
 });
 
-export async function logCustomFood(input: z.input<typeof customSchema>): Promise<ActionResult> {
+export async function logCustomFood(input: z.input<typeof customSchema>, at?: number): Promise<ActionResult> {
   const user = await requireUser(["client"]);
   const parsed = customSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Хатоҳоро ислоҳ кунед", fields: fieldErrors(parsed.error) };
   const v = parsed.data;
-  const supabase = await createClient();
-  const { error } = await supabase.from("food_logs").insert({
-    client_id: user.id, eaten_on: todayISO(), meal: v.meal, custom_name: v.name,
+  const [{ created_at, again }, supabase] = await Promise.all([tap(user.id, at), createClient()]);
+  const { error } = again ? { error: null } : await supabase.from("food_logs").insert({
+    client_id: user.id, eaten_on: todayISO(), meal: v.meal, custom_name: v.name, created_at,
     portion_size: "custom", grams: v.grams ?? null, kcal: Math.round(v.kcal), from_menu: false,
   });
   if (error) return { ok: false, error: GENERIC_ERROR };
@@ -108,18 +120,18 @@ export async function logCustomFood(input: z.input<typeof customSchema>): Promis
 const menuSchema = z.object({ date: dateSchema, meal: mealSchema });
 
 /** Сервер менюи имрӯзро худаш аз нав месозад: ба рақами браузер бовар намекунем */
-export async function logMenuMeal(input: z.input<typeof menuSchema>): Promise<ActionResult> {
+export async function logMenuMeal(input: z.input<typeof menuSchema>, at?: number): Promise<ActionResult> {
   const user = await requireUser(["client"]);
   const parsed = menuSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
   const today = todayISO();
   if (parsed.data.date !== today) return { ok: false, error: "Рӯз иваз шуд. Саҳифаро нав кунед." };
-  const p = await getClientProfile(user.id);
+  const [{ created_at, again }, p] = await Promise.all([tap(user.id, at), getClientProfile(user.id)]);
   if (!p) return { ok: false, error: GENERIC_ERROR };
   if (p.medical.length) return { ok: false, error: DOCTOR_FIRST_TEXT };
   const { week } = await getWeekMenu(user.id, p, today);
   const m = week.find((d) => d.date === today)?.meals.find((x) => x.meal === parsed.data.meal);
-  const common = { client_id: user.id, eaten_on: today, meal: parsed.data.meal, from_menu: true };
+  const common = { client_id: user.id, eaten_on: today, meal: parsed.data.meal, from_menu: true, created_at };
   const rows: TablesInsert<"food_logs">[] = m?.custom
     ? [{ ...common, custom_name: m.custom.name, portion_size: "custom", grams: m.custom.grams, kcal: Math.round(m.custom.kcal) }]
     : (m?.dish ? [m.dish, ...m.sides] : []).map((i) => ({
@@ -128,7 +140,7 @@ export async function logMenuMeal(input: z.input<typeof menuSchema>): Promise<Ac
     }));
   if (!rows.length) return { ok: false, error: "Хӯроки меню ёфт нашуд. Саҳифаро нав кунед." };
   const supabase = await createClient();
-  const { error } = await supabase.from("food_logs").insert(rows);
+  const { error } = again ? { error: null } : await supabase.from("food_logs").insert(rows);
   if (error) return { ok: false, error: GENERIC_ERROR };
   refresh();
   return { ok: true, message: "Офарин! Аз меню сабт шуд" };
@@ -150,6 +162,12 @@ export async function swapMenuDish(input: z.input<typeof swapSchema>): Promise<A
   if (!p) return { ok: false, error: GENERIC_ERROR };
   if (p.medical.length) return { ok: false, error: DOCTOR_FIRST_TEXT };
   const { foods, week } = await getWeekMenu(user.id, p, today);
+  // дархости такрорӣ: ин хӯрок аллакай дар ҷояш аст
+  const now = week.find((d) => d.date === date)?.meals.find((x) => x.meal === meal)?.dish;
+  if (now?.food_id === food_id) {
+    refresh();
+    return { ok: true, message: `Иваз шуд: ${now.name}` };
+  }
   // ҳамон қоидаҳо: ҳамон вақти хӯрок, фарқ то 10 %, на вазнин, дар ҳафта на зиёда аз 2 бор
   const hit = swapOptions({ foods, week, date, meal, targets: p.targets, basis: p.weekTargets, seed: user.id, max: Infinity })
     .find((o) => o.food_id === food_id);
@@ -182,8 +200,9 @@ export async function deleteFoodLog(id: number): Promise<ActionResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("food_logs").delete().eq("id", id).eq("client_id", user.id)
     .select("photo_path");
-  if (error || !data?.length) return { ok: false, error: GENERIC_ERROR };
-  if (data[0].photo_path) await supabase.storage.from("food-photos").remove([data[0].photo_path]);
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  // сатр набошад, онро дархости пештара нест кардааст
+  if (data[0]?.photo_path) await supabase.storage.from("food-photos").remove([data[0].photo_path]);
   refresh();
   return { ok: true, message: "Нест карда шуд" };
 }

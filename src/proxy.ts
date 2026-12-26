@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SILENT, dbFetch, readClaims } from "@/lib/supabase/wait";
 
 const PROTECTED = ["/app", "/home", "/profile", "/trainer", "/admin", "/onboarding", "/workout", "/exercises", "/group", "/progress", "/food", "/chat"];
 /**
@@ -16,6 +17,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: dbFetch },
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (list) => {
@@ -27,16 +29,22 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  const { data } = await supabase.auth.getClaims();
+  const { claims, unsure } = await readClaims(supabase.auth);
+  // Сервери вуруд ҷавоб надод: одамро ба /login намепартоем, худи саҳифа (auth.ts) хатои фаҳмо ва «Аз нав кӯшиш кардан» нишон медиҳад
+  if (unsure) {
+    const headers = new Headers(request.headers);
+    headers.set(SILENT, "1");
+    return NextResponse.next({ request: { headers } });
+  }
   const path = request.nextUrl.pathname;
-  if (!data?.claims && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
+  if (!claims && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
     return NextResponse.redirect(url);
   }
   // ?relogin — сессия ҳаст, вале профил ёфт нашуд: бигзор аз нав ворид шавад (бе давр)
-  if (data?.claims && GUEST_ONLY.includes(path) && !request.nextUrl.searchParams.has("relogin")) {
+  if (claims && GUEST_ONLY.includes(path) && !request.nextUrl.searchParams.has("relogin")) {
     const url = request.nextUrl.clone();
     url.pathname = "/app";
     url.search = "";
@@ -48,5 +56,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|icons/|dishes/|sw.js|manifest.webmanifest|robots.txt|sitemap.xml|icon.png|apple-icon.png|opengraph-image|api/).*)"],
+  matcher: ["/((?!_next/static|_next/image|icons/|dishes/|lang/|sw.js|manifest.webmanifest|robots.txt|sitemap.xml|icon.png|apple-icon.png|opengraph-image|api/).*)"],
 };

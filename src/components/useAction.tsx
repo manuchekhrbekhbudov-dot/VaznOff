@@ -1,21 +1,23 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui";
 import type { ActionResult } from "@/app/actions/account";
+import { ask } from "@/lib/net";
 
-/** Амали сервер + паёми натиҷа + хатоҳои майдонҳо (ҳамаашон бо забони тоҷикӣ) */
+/**
+ * Амали сервер + паёми натиҷа + хатоҳои майдонҳо (ҳамаашон бо забони тоҷикӣ).
+ * Саҳифаро худи амал нав мекунад (refresh ё revalidatePath дар он): ҷавобаш саҳифаи навро дорад, router.refresh() зиёдатист.
+ */
 export function useAction() {
-  const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const run = (fn: () => Promise<ActionResult>, after?: () => void) => start(async () => {
-    const r = await fn();
+    const r = await ask(fn);
     setMsg(r.ok ? { ok: true, text: r.message ?? "Нигоҳ дошта шуд" } : { ok: false, text: r.error });
     setErrors(r.ok ? {} : r.fields ?? {});
-    if (r.ok) { after?.(); router.refresh(); }
+    if (r.ok) after?.();
   });
   return { pending, msg, errors, run, setMsg, setErrors };
 }

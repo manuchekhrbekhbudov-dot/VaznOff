@@ -10,8 +10,8 @@ const quiet = (path: string) => path === "/workout" || path.startsWith("/exercis
 /** Чизҳое, ки аз пахш мавҷ медиҳанд */
 const PRESS = ":is(.btn, .tab-chip, .sheet-step, .day-tab, .wk-stepper button):not(:disabled, [aria-disabled=\"true\"]), a.card, button.card, [role=\"radio\"], [role=\"checkbox\"], summary";
 
-/** Паси ҳамаи саҳифаҳо: дурахши шимолӣ ва барф. Танҳо дар зимистон намоён аст (data-season, layout.tsx). */
-export function WinterSky() {
+/** Паси ҳамаи саҳифаҳо: дурахши шимолӣ ва барф. Танҳо дар зимистон намоён аст (data-season, layout.tsx). nav — менюи поён ҳаст */
+export function WinterSky({ nav = false }: { nav?: boolean }) {
   const path = usePathname(), still = quiet(path);
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -36,7 +36,7 @@ export function WinterSky() {
   }, [still]);
 
   return (
-    <div aria-hidden="true" className="winter-sky" data-still={still || undefined}>
+    <div aria-hidden="true" className="winter-sky" data-nav={nav || undefined} data-still={still || undefined}>
       <span key={path} className="aurora"><i /><i /><i /></span>
       {!still && <canvas ref={canvas} />}
     </div>
