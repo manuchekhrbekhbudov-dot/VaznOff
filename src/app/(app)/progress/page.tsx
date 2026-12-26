@@ -47,7 +47,8 @@ export default async function ProgressPage() {
     supabase.from("weight_logs").select("id, log_date, weight, by_trainer").eq("client_id", user.id)
       .order("log_date", { ascending: false }).limit(12).throwOnError(),
     supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", user.id).order("measured_on").throwOnError(),
-    supabase.from("progress_photos").select("id, taken_on, front_path, side_path").eq("client_id", user.id).order("taken_on").throwOnError(),
+    // id: ду акси як рӯз ҷой иваз накунанд (вагарна «Аввал» ва «Ҳозир» чаппа мешуданд)
+    supabase.from("progress_photos").select("id, taken_on, front_path, side_path").eq("client_id", user.id).order("taken_on").order("id").throwOnError(),
     supabase.from("daily_metrics").select("day, sleep_hours, steps").eq("client_id", user.id)
       .gte("day", addDays(today, -13)).order("day", { ascending: false }).throwOnError(),
     supabase.from("workouts").select("workout_date, status").eq("client_id", user.id).lte("workout_date", today)
