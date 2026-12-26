@@ -4,7 +4,7 @@
  * Дар охир сабтҳои имрӯзаи санҷиш нест карда мешаванд.
  */
 import { chromium, devices } from "playwright";
-import { BASE, admin, check, failed, login, logout, settled, shot, todayDushanbe, userIdByPhone } from "./helpers";
+import { BASE, admin, check, failed, idle, login, logout, settled, shot, todayDushanbe, userIdByPhone } from "./helpers";
 
 async function main() {
   const browser = await chromium.launch();
@@ -132,12 +132,14 @@ async function main() {
     await p.locator("#tkg").fill("88");
     await p.getByRole("button", { name: "Нигоҳ доштан" }).first().click();
     await p.getByText("Вазн нигоҳ дошта шуд").waitFor({ timeout: 10000 }).catch(() => {});
+    await idle(p);
     const { data: tw } = await admin.from("effective_weights").select("weight, by_trainer").eq("client_id", clientId).eq("log_date", today).single();
     check(Number(tw?.weight) === 88 && tw?.by_trainer === true, "Вазни тренер асосӣ ҳисоб мешавад");
     const pct = await p.locator("#pct option").nth(1).getAttribute("value");
     await p.locator("#pct").selectOption(pct!);
     await p.getByRole("button", { name: "Нигоҳ доштан" }).nth(1).click();
     await p.getByText("Норми калория ва барнома худкор аз нав ҳисоб мешаванд").waitFor({ timeout: 10000 }).catch(() => {});
+    await idle(p);
     const { data: cp } = await admin.from("client_profiles").select("weekly_goal_pct").eq("user_id", clientId).single();
     check(Number(cp?.weekly_goal_pct) === Number(pct), `Тренер суръати камшавиро ${pct}% гузошт`);
     await p.getByRole("button", { name: "Шарҳ навиштан" }).first().click();

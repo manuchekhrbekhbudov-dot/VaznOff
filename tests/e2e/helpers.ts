@@ -48,6 +48,13 @@ export function todayDushanbe() {
 export const settled = (p: Page) =>
   p.waitForFunction(() => !document.querySelector("main .skeleton"), undefined, { timeout: 15000 }).catch(() => {});
 
+/**
+ * Амал тамом шуд ва саҳифа аз нав навишта шуд: ягон тугма дигар чарх намезанад. Робот метавонист маҳз дар
+ * лаҳзаи навшавӣ (50 мс) пахш кунад ва пахшаш гум мешуд; одам то ист кардани чарх интизор мешавад.
+ */
+export const idle = (p: Page) =>
+  p.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), undefined, { timeout: 15000 }).catch(() => {});
+
 /** Қисми пӯшидаи саҳифаро (details) мекушояд */
 export async function unfold(p: Page, id: string) {
   const d = p.locator(`#${id}`);
