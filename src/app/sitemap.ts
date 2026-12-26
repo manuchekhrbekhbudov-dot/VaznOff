@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/lib/telegram";
+import { siteUrl } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return ["", "/signup", "/signup/client", "/signup/trainer", "/login", "/faq", "/reviews", "/sources", "/terms", "/privacy"].map((path) => ({

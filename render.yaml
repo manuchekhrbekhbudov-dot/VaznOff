@@ -1,0 +1,32 @@
+# Сервери Render: New → Blueprint → репозиторийи VaznOff. Қадамҳо: docs/DEPLOY.md, «Сервери Render».
+# Калидҳо дар ин ҷо нестанд: «sync: false» маънои онро дорад, ки қиматро одам дар худи Render менависад.
+services:
+  - type: web
+    name: vaznoff
+    runtime: node
+    region: frankfurt # ба база (Лондон) наздиктарин
+    # Ҳаҷми сервер навишта нашудааст: Render худаш хурдтарини пулакиро мегирад (0.5 CPU, 512 МБ)
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    # Бе npm: хотира сарфа мешавад ва сервер ором хомӯш мешавад.
+    # Render пайвастро то 120 сония нигоҳ медорад, Node бошад баъди 5 сония мебандад, ва баъзе пахшҳо «502» медиҳанд
+    startCommand: node_modules/.bin/next start --keepAliveTimeout 125000
+    healthCheckPath: /api/health
+    maxShutdownDelaySeconds: 60 # паёмҳои нимкора то охир мераванд
+    envVars:
+      - key: NODE_VERSION
+        value: 22.23.5
+      # Тугмаҳои саҳифаи кушода баъди нашри нав ҳам кор мекунанд
+      - key: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
+        generateValue: true
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_ADMIN_CHAT_ID
+        sync: false
+      # NEXT_PUBLIC_SITE_URL баъди пайваст кардани домен илова мешавад. То он вақт сайт суроғаи Render-ро мегирад.

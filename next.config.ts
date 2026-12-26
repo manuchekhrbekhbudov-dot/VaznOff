@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { siteFrom } from "./src/lib/site";
 
 /** Суроғаи Supabase (барои CSP): маҳаллӣ http://127.0.0.1:54321, дар сайти зинда https://<ref>.supabase.co */
 function supabaseOrigin(): string {
@@ -50,6 +51,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Суроғаи сайт (src/lib/site.ts). Render то пайваст шудани домен суроғаи худашро медиҳад (….onrender.com)
+  env: { NEXT_PUBLIC_SITE_URL: siteFrom(process.env.NEXT_PUBLIC_SITE_URL || process.env.RENDER_EXTERNAL_URL) },
   // Ҳамаи саҳифаҳо шахсӣ ва динамикӣ мебошанд — Cache Components ҳоло лозим нест (ниг. docs/DECISIONS.md)
   cacheComponents: false,
   experimental: {

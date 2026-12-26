@@ -92,6 +92,40 @@ GitHub → **Actions** → **«Сохтани админ»** → **Run workflow*
 2. Бо админ ворид шавед → `/admin` → «Машқҳо».
 3. Дар Chrome/Safari: **Add to Home Screen** — иконаи VaznOff бояд пайдо шавад.
 
+## 8. Домени худ (масалан `vaznoff.com`)
+
+Суроғаи сайт танҳо дар як ҷо навишта мешавад: `NEXT_PUBLIC_SITE_URL`. Пайвандҳои Telegram, расми «Натиҷаи ман», sitemap ва бот онро худашон мегиранд.
+
+1. Доменро харед. Дар Vercel: лоиҳа → **Settings → Domains → Buy**. Он худаш пайваст мешавад. Домени аз ҷои дигар харидашударо бо **Add** илова кунед ва сатрҳои DNS-ро, ки Vercel нишон медиҳад, дар сайти фурӯшандаи домен гузоред.
+2. Vercel → **Settings → Domains**: кадом суроға асосӣ аст, `vaznoff.com` ё `www.vaznoff.com`? Дуюмаш бояд ба асосӣ равона шавад (Redirect). `vaznoff.vercel.app`-ро ҳамон тавр монед: телефонҳое, ки сайтро аз он насб кардаанд, кор мекунанд.
+3. Vercel → **Settings → Environment Variables** → `NEXT_PUBLIC_SITE_URL` = суроғаи асосӣ бо `https://` → **Save** → **Deployments → Redeploy**.
+4. Дар суроғаи нав бо админ ворид шавед → `/admin` → **«Ба ин суроға гузаронидан»**. Тугма аввал месанҷад, ки домен кушода мешавад, баъд ёдраскуниҳо ва ботро мегузаронад. То ин пахш онҳо аз суроғаи кӯҳна кор мекунанд.
+5. GitHub → **Settings → Secrets and variables → Actions → Variables → New variable** → `SITE_URL` = ҳамон суроға (санҷиши «Оё сайт кор мекунад?»).
+
+Чизе, ки бояд донед: вуруд ва иконаи экран ба суроға вобастаанд. Одам дар домени нав як бор аз нав ворид мешавад. Маълумот дар база аст ва гум намешавад.
+
+## 9. Сервери Render ба ҷои Vercel
+
+Vercel-и ройгон танҳо барои сайти ғайритиҷоратӣ аст. Render (0.5 CPU, 512 МБ) $7 дар як моҳ аст ([нархҳо](https://render.com/pricing)). Ҳама танзимот дар `render.yaml` тайёр аст. База дар Supabase мемонад, маълумот ба ҷое намеравад.
+
+1. <https://render.com> → вуруд бо GitHub → **New → Blueprint** → репозиторийи `VaznOff`.
+2. Render панҷ қиматро мепурсад:
+
+| Ном | Аз куҷо |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings (Data API, API Keys) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → Secret key |
+| `TELEGRAM_BOT_TOKEN` | Telegram → @BotFather → `/mybots` → API Token |
+| `TELEGRAM_ADMIN_CHAT_ID` | ҳамон рақам, ки дар Vercel аст |
+
+3. Баъди 3–5 дақиқа Render суроғаи `….onrender.com` медиҳад. Ворид шавед ва санҷед. Дар ин вақт сайти Vercel бе тағйир кор мекунад, ҳарду ба як база пайвастанд.
+4. **Settings → Custom Domains** → домен → сатрҳои DNS-ро дар ҷое, ки доменро харидаед, гузоред.
+5. **Environment** → `NEXT_PUBLIC_SITE_URL` = домен бо `https://` → **Save, rebuild, and deploy**.
+6. Дар суроғаи нав `/admin` → **«Ба ин суроға гузаронидан»**, баъд `SITE_URL` дар GitHub (қадами 5-и боло).
+7. Лоиҳаи Vercel-ро як ҳафта нигоҳ доред, баъд нест кардан мумкин аст.
+
+Агар Blueprint кор накунад, **New → Web Service**-ро интихоб кунед ва қиматҳоро аз `render.yaml` дастӣ гузоред (Region: Frankfurt, Build Command, Start Command, Health Check Path).
+
 ---
 
 ## Нусхаи эҳтиётӣ (backup)

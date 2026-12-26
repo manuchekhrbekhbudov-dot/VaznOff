@@ -1,7 +1,8 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/phone";
-import { escapeHtml, sendTelegramMessage, siteUrl, tgBusy, tgSend } from "@/lib/telegram";
+import { siteUrl } from "@/lib/site";
+import { escapeHtml, sendTelegramMessage, tgApi, tgBusy, tgSend, webhookSecret } from "@/lib/telegram";
 import { adminChatId, buildReportText, isAdminChat, notifyAdmin } from "@/lib/admin-telegram";
 import { periodDay } from "@/lib/admin-report";
 import { DAY_ONLY, DELIVERY_MS, freshOnly, isQuiet } from "@/lib/web-push";
@@ -229,4 +230,22 @@ export async function deliverPendingNotifications(now = new Date()): Promise<{ s
   }
   if (later.length) await admin.from("notifications").update({ telegram_sent_at: null }).in("id", later);
   return { sent, failed };
+}
+
+/** Telegram паёмҳоро ба ҳамин сайт фиристад: агар суроға дигар шуда бошад (домен, сервери нав), худкор насб мешавад */
+export async function ensureWebhook(): Promise<string> {
+  const want = `${siteUrl()}/api/telegram/webhook`;
+  const info = await tgApi<{ url: string }>("getWebhookInfo", {});
+  if (!info.ok) return `error: ${info.description ?? "unknown"}`;
+  if (info.result?.url === want) return "ok";
+  const set = await tgApi("setWebhook", { url: want, secret_token: webhookSecret(), allowed_updates: ["message"], drop_pending_updates: false });
+  if (!set.ok) return `error: ${set.description ?? "unknown"}`;
+  await tgApi("setMyCommands", {
+    commands: [
+      { command: "start", description: "Оғоз" },
+      { command: "admin", description: "Навиштан ба админ" },
+      { command: "stop", description: "Қатъ кардани пайванд" },
+    ],
+  });
+  return "set";
 }

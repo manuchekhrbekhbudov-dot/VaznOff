@@ -9,7 +9,7 @@ import { DEFAULT_LOCALE, LOCALE_COOKIE, THEME_STORAGE } from "@/i18n/config";
 import { TG_MESSAGES } from "@/i18n/load";
 import { RESCUE_SCRIPT } from "@/lib/rescue";
 import { BAR_COLOR, SEASON_JS } from "@/lib/season";
-import { siteUrl } from "@/lib/telegram";
+import { siteUrl } from "@/lib/site";
 import { createT } from "@/i18n/translate";
 import "./globals.css";
 import "./winter.css";
@@ -27,6 +27,8 @@ export const metadata: Metadata = {
   applicationName: "VaznOff",
   // Линки сайт дар Telegram ва WhatsApp бо расм мебарояд: src/app/opengraph-image.jpg (scripts/og-image.mjs)
   metadataBase: new URL(siteUrl()),
+  // Сайт аз ду суроға кушода шавад (….vercel.app ва домени худ), Google домени асосиро нишон медиҳад
+  alternates: { canonical: "./" },
   openGraph: { type: "website", siteName: "VaznOff", locale: "tg_TJ" },
   twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: "VaznOff", statusBarStyle: "default" },

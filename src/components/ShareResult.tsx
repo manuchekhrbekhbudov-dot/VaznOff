@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { dec } from "@/lib/format";
 import type { ShareFacts } from "@/lib/share";
+import { siteHost, siteUrl } from "@/lib/site";
 import { IconClose, IconSend, IconShare } from "./icons";
 import { Button, buttonClass } from "./ui";
 
 const W = 1080, H = 1350, PAD = 90;
-const SITE = "vaznoff.vercel.app";
 const GREEN = "#15803D", WHITE = "#FFFFFF";
 
 /** Матнҳои расм. Canvas-ро DomTranslator намебинад, бинобар ин онҳоро худамон тарҷума мекунем. */
@@ -81,7 +81,7 @@ async function draw(c: HTMLCanvasElement, f: ShareFacts, t: ReturnType<typeof li
     g.textAlign = "right"; g.fillText(t.to, right, y + 146); g.textAlign = "left";
   }
   if (t.more) { fit(g, t.more, 600, 56, body, W - PAD * 2); g.fillText(t.more, PAD, 1120); }
-  g.globalAlpha = 0.85; g.font = `600 44px ${body}`; g.fillText(SITE, PAD, H - PAD);
+  g.globalAlpha = 0.85; g.font = `600 44px ${body}`; g.fillText(siteHost(), PAD, H - PAD);
   g.globalAlpha = 1;
   return new Promise((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("toBlob"))), "image/png"));
 }
@@ -109,7 +109,7 @@ export function ShareResult({ facts }: { facts: ShareFacts }) {
       const file = new File([await draw(canvas.current!, facts, t, weights)], "vaznoff.png", { type: "image/png" });
       if (!live) return;
       url = URL.createObjectURL(file);
-      setCard({ file, url, text: `${t.text} https://${SITE}`, share: !!navigator.canShare?.({ files: [file] }) });
+      setCard({ file, url, text: `${t.text} ${siteUrl()}`, share: !!navigator.canShare?.({ files: [file] }) });
     })().catch(() => { if (live) setError(true); });
     return () => { live = false; if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); };
   }, [open, weights, facts, locale]);
@@ -144,7 +144,7 @@ export function ShareResult({ facts }: { facts: ShareFacts }) {
           ) : card && (
             <div className="grid grid-cols-2 gap-3">
               <a href={`https://wa.me/?text=${q}`} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")}>WhatsApp</a>
-              <a href={`https://t.me/share/url?url=${encodeURIComponent(`https://${SITE}`)}&text=${encodeURIComponent(card.text.replace(/ https:\S+$/, ""))}`} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")}>Telegram</a>
+              <a href={`https://t.me/share/url?url=${encodeURIComponent(siteUrl())}&text=${encodeURIComponent(card.text.replace(/ https?:\S+$/, ""))}`} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")}>Telegram</a>
             </div>
           )}
           {card && <a href={card.url} download="vaznoff.png" className={buttonClass(card.share ? "ghost" : "primary")}>Расмро нигоҳ доштан</a>}

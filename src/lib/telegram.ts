@@ -9,10 +9,6 @@ export function botUsername(): string {
   return (process.env.TELEGRAM_BOT_USERNAME || "VaznOffTJ_bot").replace(/^@/, "").trim();
 }
 
-export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "https://vaznoff.vercel.app").replace(/\/+$/, "");
-}
-
 /**
  * Калиди махфии webhook. Агар TELEGRAM_WEBHOOK_SECRET гузошта нашуда бошад,
  * аз худи токен ҳосил мешавад (HMAC) — ягон калиди иловагӣ лозим нест.

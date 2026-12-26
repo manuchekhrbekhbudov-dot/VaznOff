@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { escapeHtml, sendTelegramMessage, siteUrl } from "@/lib/telegram";
+import { siteUrl } from "@/lib/site";
+import { escapeHtml, sendTelegramMessage } from "@/lib/telegram";
 import { allRows } from "@/lib/data/rows";
 import {
   dushanbeDate, formatDailyReport, parseLeft, periodDay, periodRange, reportDue,

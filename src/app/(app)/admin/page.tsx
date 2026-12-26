@@ -7,10 +7,13 @@ import { WEEKDAYS, formatDateTj, formatISODateTj } from "@/lib/labels";
 import { todayISO } from "@/lib/health";
 import { isoDow } from "@/lib/training/plan";
 import { adminChatId } from "@/lib/admin-telegram";
+import { getCronHome } from "@/lib/data/cron-home";
+import { siteUrl } from "@/lib/site";
+import { Alert } from "@/components/ui";
 import { DayBars } from "@/components/DayBars";
 import { Fold } from "@/components/Fold";
 import { IconArrowRight, IconBook, IconChart, IconChevron, IconFood, IconHome, IconKey, IconStar, IconUsers } from "@/components/icons";
-import { ResetPasswordForm, TrainerApproval } from "./AdminTools";
+import { MoveReminders, ResetPasswordForm, TrainerApproval } from "./AdminTools";
 import { UserRow } from "./users/UserRow";
 
 export const metadata = { title: "Админ" };
@@ -19,7 +22,8 @@ export default async function AdminHome() {
   await requireUser(["admin"]);
   const db = createAdminClient();
   const today = todayISO();
-  const [o, { data: recent }, { data: pending }, { data: ex }, { data: dishes }, { count: noSource }, { count: shown }, { count: waiting }] = await Promise.all([
+  const [cron, o, { data: recent }, { data: pending }, { data: ex }, { data: dishes }, { count: noSource }, { count: shown }, { count: waiting }] = await Promise.all([
+    getCronHome(),
     getOverview(),
     db.from("profiles").select("id, full_name, phone, role, status, created_at").neq("role", "admin").order("created_at", { ascending: false }).limit(5).throwOnError(),
     db.from("trainer_profiles")
@@ -48,6 +52,14 @@ export default async function AdminHome() {
         <h1 className="page-title">Панели админ</h1>
         <p className="mt-1 text-fg-muted">{WEEKDAYS[isoDow(today) - 1].long.toLowerCase()}, {formatISODateTj(today).replace(/ \d{4}$/, "")}</p>
       </header>
+
+      <MoveReminders from={cron.home} to={siteUrl()} />
+      {cron.quiet && (
+        <Alert tone="warn" title="Ёдраскуниҳо истодаанд">
+          <p>Охирин бор: <span className="whitespace-nowrap">{cron.last}</span>.</p>
+          <p>Ин суроғаро кушоед: <span className="font-semibold break-all" translate="no">{cron.home}</span>. Агар кушода нашавад, домен ё сервер хомӯш аст.</p>
+        </Alert>
+      )}
 
       {o && <Today o={o} />}
 
@@ -100,6 +112,7 @@ export default async function AdminHome() {
         <Fold id="reset" icon={<IconKey size={22} />} title="Пароли нав" sub="Барои касе, ки Telegram-ро пайваст накардааст"><ResetPasswordForm /></Fold>
       </div>
       {adminChatId() && <p className="text-sm text-fg-muted">Ҳар шаб соати 23:00 ҳисоботи рӯз ба Telegram-и админ меояд.</p>}
+      {cron.last && !cron.quiet && <p className="text-sm text-fg-muted">Ёдраскуниҳо кор мекунанд. Охирин бор: <span className="whitespace-nowrap">{cron.last}</span>.</p>}
     </div>
   );
 }

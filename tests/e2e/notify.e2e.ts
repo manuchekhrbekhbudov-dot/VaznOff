@@ -7,6 +7,7 @@ import { createDecipheriv, createECDH, hkdfSync, randomBytes } from "node:crypto
 import { createServer } from "node:http";
 import { Client } from "pg";
 import { chromium, devices, type BrowserContext, type Locator, type Page } from "playwright";
+import { siteUrl } from "../../src/lib/site";
 import { BASE, admin, check, day, failed, login, logout, makeClient, settled, shot, unfold } from "./helpers";
 
 const ORIGIN = "http://127.0.0.1:8097";
@@ -60,6 +61,11 @@ async function main() {
   const phone = { ...devices["Pixel 7"], deviceScaleFactor: 1, locale: "tg-TJ" };
   const errors: string[] = [];
   const made: string[] = [];
+  const conf = {
+    get: async (key: string) => (await admin.from("app_config").select("value").eq("key", key).maybeSingle()).data?.value ?? null,
+    set: async (key: string, value: string) => { await admin.from("app_config").upsert({ key, value }).throwOnError(); },
+  };
+  const home = await conf.get("site_url");
   const watch = (p: Page) => { p.on("pageerror", (e) => errors.push(String(e))); return p; };
   try {
     const c = await makeClient("Ҷовид Каримов", 56, 98, [[-49, 97.4], [-35, 96], [-21, 94.8], [-7, 93.6], [0, 93]]);
@@ -131,7 +137,7 @@ async function main() {
     check(before > 10000 && (await ink()) !== before, "Расм сохта мешавад, вазн танҳо бо иҷозат илова мешавад");
     await p.getByRole("button", { name: "Фиристодан" }).click();
     const sent = await p.evaluate(() => (window as unknown as { sent: { text: string; type: string; size: number } }).sent);
-    check(sent?.type === "image/png" && sent.size > 10000 && sent.text === "Ман бо VaznOff 5 кг кам кардам. https://vaznoff.vercel.app", `Ба дӯстон меравад: ${sent?.text}`);
+    check(sent?.type === "image/png" && sent.size > 10000 && sent.text === `Ман бо VaznOff 5 кг кам кардам. ${siteUrl()}`, `Ба дӯстон меравад: ${sent?.text}`);
     const [file] = await Promise.all([p.waitForEvent("download"), p.getByRole("link", { name: "Расмро нигоҳ доштан" }).click()]);
     check(file.suggestedFilename() === "vaznoff.png", "Расм дар телефон нигоҳ дошта мешавад");
 
@@ -167,6 +173,19 @@ async function main() {
     const ap = watch(await (await browser.newContext(phone)).newPage());
     await login(ap, "900000003");
     await ap.waitForURL(/\/admin/);
+
+    // Домен иваз шуд: ёдраскуниҳо ва ботро админ бо як пахш мегузаронад
+    check(await ap.getByText("Ёдраскуниҳо кор мекунанд. Охирин бор:").waitFor({ timeout: 10000 }).then(() => true, () => false), "Админ мебинад, ки ёдраскуниҳо кор мекунанд");
+    await conf.set("site_url", "https://suroghai-kuhna.example");
+    await visit(ap, "/admin");
+    await shot(ap, "admin-move");
+    const move = ap.getByRole("button", { name: "Ба ин суроға гузаронидан" });
+    await move.click();
+    check(await ap.getByText("Тайёр. Ёдраскуниҳо ва бот акнун аз").waitFor({ timeout: 10000 }).then(() => true, () => false) && await conf.get("site_url") === siteUrl(), "Админ ёдраскуниҳоро ба суроғаи нав гузаронд");
+    await conf.set("last_tick", ago(60));
+    await visit(ap, "/admin");
+    check(await ap.getByText("Ёдраскуниҳо истодаанд").isVisible() && await move.count() === 0, "База як соат занг назад: админ огоҳ мешавад");
+
     await visit(ap, "/admin/foods?f=nophoto");
     const dishRow = async (dish: string) => (await admin.from("foods").select("id, image_url").eq("name_tj", dish).single()).data!;
     /** Акс аз рӯйхати «Бе акс»; пайванди акс аз база */
@@ -219,6 +238,7 @@ async function main() {
     }
     check(errors.length === 0, `Хатоҳои JavaScript: ${errors.length ? errors.join(" | ") : "нест"}`);
   } finally {
+    if (home) await conf.set("site_url", home);
     for (const id of made) await admin.auth.admin.deleteUser(id);
     await browser.close();
     await db.end();

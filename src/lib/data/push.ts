@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "../supabase/admin";
-import { siteUrl } from "../telegram";
+import { siteUrl } from "../site";
 import { DAY_ONLY, DELIVERY_MS, encryptPush, freshOnly, isQuiet, newPushKeys, pushEndpointOk, vapidHeader, type PushKeys, type PushTarget } from "../web-push";
 
 type Admin = ReturnType<typeof createAdminClient>;
