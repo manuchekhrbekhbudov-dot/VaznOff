@@ -67,6 +67,7 @@ export const IconMedal = icon(<><circle cx="12" cy="14.5" r="5.5" /><path d="M8.
 export const IconLock = icon(<><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></>);
 export const IconPhone = icon(<path d="M6 3.5h3.2l1.6 4.3-2.1 1.6a12 12 0 0 0 5.9 5.9l1.6-2.1 4.3 1.6V18a2.5 2.5 0 0 1-2.7 2.5C10.5 20 4 13.5 3.5 6.2A2.5 2.5 0 0 1 6 3.5Z" />);
 export const IconBell = icon(<><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10Z" /><path d="M10 19.5a2.2 2.2 0 0 0 4 0" /></>);
+export const IconNoNet = icon(<><path d="M4 4l16 16M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M1.8 9.2a15 15 0 0 1 4.8-2.9M10.7 5.1a15 15 0 0 1 11.5 4.1M15 10.8a10 10 0 0 1 4 2.1" /></>);
 export const IconInfo = icon(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5h.01" /></>);
 export const IconAlert = icon(<><path d="M12 3.5 21.5 20h-19z" /><path d="M12 10v4.5M12 17.2h.01" /></>);
 export const IconHeart = icon(<path d="M12 20S4 15.3 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15.3 12 20 12 20Z" />);

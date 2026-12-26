@@ -10,6 +10,7 @@ import { calm } from "@/components/fx";
 import { IconCheck, IconSmileEasy, IconSmileHard, IconSmileOk } from "@/components/icons";
 import { loadClock, saveClock, sweepClocks } from "@/components/useClock";
 import { workRest } from "@/lib/clock";
+import { ask } from "@/lib/net";
 import type { PlanSection } from "@/lib/training/plan";
 import { finishWorkout, stopFeelingBad } from "@/app/actions/training";
 import { StationCard, type Ctx, type Logged, type Station, type SubOption } from "./StationCard";
@@ -152,7 +153,7 @@ export function WorkoutView({ workoutId, title, sections, logged: saved, subs, t
             </div>
           </div>
           <FeelBad onStop={async () => {
-            const r = await stopFeelingBad(workoutId);
+            const r = await ask(() => stopFeelingBad(workoutId));
             if (!r.ok) return r.error;
             router.push("/home");
             return null;
@@ -204,7 +205,7 @@ function Finish({ workoutId, all, open }: { workoutId: number; all: boolean; ope
           {fatigue === "high" && <p className="text-sm text-fg-muted">Хуб, тренировкаи навбатиро 20% кӯтоҳтар мекунем.</p>}
           {error && <Alert tone="error">{error}</Alert>}
           <Button loading={pending} disabled={!fatigue || pending} className="min-h-14 text-lg" onClick={() => start(async () => {
-            const r = await finishWorkout(workoutId, fatigue!);
+            const r = await ask(() => finishWorkout(workoutId, fatigue!));
             if (!r.ok) { setError(r.error); return; }
             router.push("/home?finished=1");
           })}>Нигоҳ доштан</Button>

@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { dbFetch, readClaims } from "@/lib/supabase/wait";
+import { SILENT, dbFetch, readClaims } from "@/lib/supabase/wait";
 
 const PROTECTED = ["/app", "/home", "/profile", "/trainer", "/admin", "/onboarding", "/workout", "/exercises", "/group", "/progress", "/food", "/chat"];
 /**
@@ -29,10 +29,15 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // unsure: сервери вуруд ҷавоб надод. Одамро ба /login намепартоем, худи саҳифа хатои фаҳмо ва «Аз нав кӯшиш кардан» нишон медиҳад.
   const { claims, unsure } = await readClaims(supabase.auth);
+  // Сервери вуруд ҷавоб надод: одамро ба /login намепартоем, худи саҳифа (auth.ts) хатои фаҳмо ва «Аз нав кӯшиш кардан» нишон медиҳад
+  if (unsure) {
+    const headers = new Headers(request.headers);
+    headers.set(SILENT, "1");
+    return NextResponse.next({ request: { headers } });
+  }
   const path = request.nextUrl.pathname;
-  if (!claims && !unsure && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
+  if (!claims && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

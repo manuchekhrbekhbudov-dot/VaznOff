@@ -5,11 +5,20 @@ const DB_MS = 8000;
 /** Акс калонтар аст */
 const FILE_MS = 30_000;
 
+/** Нишонаи proxy барои саҳифа: сервери вуруд хомӯш аст, дубора интизор нашав */
+export const SILENT = "x-vz-silent";
+
 /** fetch барои Supabase дар сервер, бо ҳадди вақт */
-export const dbFetch: typeof fetch = (input, init) => {
+export const dbFetch: typeof fetch = async (input, init) => {
   const url = input instanceof Request ? input.url : String(input);
   const limit = AbortSignal.timeout(url.includes("/storage/v1/") ? FILE_MS : DB_MS);
-  return fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, limit]) : limit });
+  try {
+    return await fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, limit]) : limit });
+  } catch (e) {
+    // Китобхона баъди хатои шабака се бори дигар мепурсад (хуб: қатъи лаҳзагӣ намоён намешавад).
+    // Баъди 8 сонияи хомӯшӣ такрор карданро манъ мекунем: саҳифа 40 сония интизор мешуд.
+    throw limit.aborted ? new DOMException("Supabase no answer", "AbortError") : e;
+  }
 };
 
 /**

@@ -16,9 +16,10 @@ import {
   BodySection, HealthSection, PlaceSection, ScheduleSection, healthQuestions,
   type BodyState, type City, type Errors, type Gym, type HealthState, type PlaceState, type ScheduleState,
 } from "@/components/client-form/sections";
-import { createClient, warmClient } from "@/lib/supabase/client";
+import { signIn, warmClient } from "@/lib/supabase/client";
 import { bmi } from "@/lib/health";
-import { NO_NET } from "@/lib/net";
+import { NO_NET, ask } from "@/lib/net";
+import { normalizePhone } from "@/lib/phone";
 import { loadChecks, type Checks } from "@/lib/validation-lazy";
 import { signupClient } from "@/app/actions/account";
 import { useSignupMeta } from "@/components/Honeypot";
@@ -218,10 +219,13 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
   }
 
   async function send() {
-    const res = await signupClient({
+    const res = await ask(() => signupClient({
       account, body, place: placePayload(), schedule, health: healthPayload(), consent: true,
-    } as Parameters<typeof signupClient>[0], spam.meta());
-    if (!res.ok) {
+    } as Parameters<typeof signupClient>[0], spam.meta()));
+    // «Рақам аллакай ҳаст»: шояд аккаунт сохта шуду ҷавобаш дар роҳ гум шуд. Парол мувофиқ бошад, ин ҳамон одам аст.
+    const made = res.ok || !!res.fields?.["account.phone"];
+    const ok = made && !(await signIn(normalizePhone(account.phone) ?? "", account.password));
+    if (!res.ok && !ok) {
       setFormError(res.error);
       if (res.fields) {
         setErrors(res.fields);
@@ -232,9 +236,6 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       return;
     }
     // аккаунт сохта шуд: агар худаш ворид нашуд, саҳифаи вуруд мекушояд
-    const ok = await createClient()
-      .then((sb) => sb.auth.signInWithPassword({ email: res.data!.email, password: account.password }))
-      .then((r) => !r.error, () => false);
     clearDraft(DRAFT_KEY);
     if (!ok) {
       router.push("/login?registered=1");

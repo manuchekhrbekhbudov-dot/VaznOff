@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import Link from "next/link";
-import { NO_NET } from "@/lib/net";
+import Link from "@/components/AppLink";
+import { ask as send } from "@/lib/net";
 import { askChat } from "@/app/actions/chat";
 import { DishArt } from "@/components/DishArt";
 import { Alert, Skeleton, buttonClass } from "@/components/ui";
@@ -40,7 +40,7 @@ export function ChatView({ userId, adminUrl }: { userId: string; adminUrl: strin
     setItems((list) => (again ? list.map((x) => (x.id === id ? next : x)) : [...list, next]));
     if (!again) setText("");
     start(async () => {
-      const r = await askChat(q).catch(() => ({ ok: false as const, error: NO_NET }));
+      const r = await send(() => askChat(q));
       setItems((list) => list.map((x) => (x.id === id ? { ...x, a: r.ok ? r.answer : null, error: r.ok ? null : r.error } : x)));
     });
   };

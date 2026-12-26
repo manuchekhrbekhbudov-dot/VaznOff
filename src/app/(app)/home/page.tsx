@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -298,7 +298,7 @@ function MainAction({ step, day, today, p, tomorrow, medical }: {
   return (
     <div className="main-action">
       {step.kind === "start" && <StartButton label="Оғоз кардани тренировка" href="/workout" />}
-      {step.kind === "continue" && <Link href="/workout" prefetch className={buttonClass("primary", "min-h-14 text-lg")}><IconPlay size={20} fill="currentColor" /> Давом додани тренировка</Link>}
+      {step.kind === "continue" && <Link href="/workout" className={buttonClass("primary", "min-h-14 text-lg")}><IconPlay size={20} fill="currentColor" /> Давом додани тренировка</Link>}
       {step.kind === "weigh" && <WeighButton main start={p.startKg} now={p.currentWeight} goal={p.goalKg} due plain={medical} keep={!!p.keep.since} />}
       {step.kind === "meal" && (
         <LogMealButton key={step.meal} date={today} meal={step.meal}>

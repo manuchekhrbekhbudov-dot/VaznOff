@@ -52,6 +52,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Ҳамаи саҳифаҳо шахсӣ ва динамикӣ мебошанд — Cache Components ҳоло лозим нест (ниг. docs/DECISIONS.md)
   cacheComponents: false,
+  experimental: {
+    // Интернет канда шавад, гузариш ва амалҳо интизор мешаванд ва худашон давом мекунанд (NetStatus инро мегӯяд)
+    useOffline: true,
+    // Саҳифаи навакак дида 30 сония дар телефон мемонад: бозгашт бо меню фаврӣ. Ҳар амали худи одам онро нав мекунад.
+    staleTimes: { dynamic: 30 },
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

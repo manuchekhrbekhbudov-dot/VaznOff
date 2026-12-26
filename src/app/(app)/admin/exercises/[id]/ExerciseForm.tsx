@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Card, Choice, Field, Input, Select, Textarea } from "@/components/ui";
+import { Button, Card, Choice, Field, Input, Select, Textarea } from "@/components/ui";
+import { Msg, useAction } from "@/components/useAction";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/compress-image";
 import { EQUIPMENT_LABEL, LEVEL_LABEL, PAIN_LABEL } from "@/lib/labels";
@@ -11,10 +12,10 @@ import type { Database } from "@/lib/database.types";
 import {
   addSubstitute, deleteExercise, removeSubstitute, saveExercise, setExerciseImage, setExerciseVideo, type ExerciseInput,
 } from "@/app/actions/exercises";
+import type { ActionResult } from "@/app/actions/account";
 
 export type ExerciseRow = Database["public"]["Tables"]["exercises"]["Row"];
 type Pain = "knee" | "back" | "shoulder";
-type Msg = { ok: boolean; text: string } | null;
 
 const opts = <T extends string>(labels: Record<T, string>) =>
   (Object.keys(labels) as T[]).map((k) => ({ value: k, label: labels[k] }));
@@ -53,50 +54,43 @@ export function ExerciseForm({ row, all, subs }: {
     plan_use: row.plan_use as ExerciseInput["plan_use"], each_side: row.each_side, dose_sets: row.dose_sets == null ? "" : String(row.dose_sets), dose_reps: row.dose_reps ?? "",
     source_name: row.source_name ?? "", source_url: row.source_url ?? "",
   } : EMPTY);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [msg, setMsg] = useState<Msg>(null);
-  const [mediaMsg, setMediaMsg] = useState<Msg>(null);
+  const { pending, msg, errors, run } = useAction();
+  const media = useAction(), swaps = useAction(), del = useAction();
   const [subId, setSubId] = useState<number | "">("");
   const [subPain, setSubPain] = useState<Pain | "">("");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [pending, start] = useTransition();
-  const set = <K extends keyof ExerciseInput>(k: K, val: ExerciseInput[K]) => setV({ ...v, [k]: val });
+  const set = <K extends keyof ExerciseInput>(k: K, val: ExerciseInput[K]) => setV((x) => ({ ...x, [k]: val }));
   const names = new Map(all.map((e) => [e.id, e.name_tj]));
 
-  const save = () => start(async () => {
+  const save = () => run(async () => {
     const r = await saveExercise(row?.id ?? null, v);
-    if (!r.ok) { setErrors(r.fields ?? {}); setMsg({ ok: false, text: r.error }); return; }
-    setErrors({});
-    setMsg({ ok: true, text: r.message ?? "" });
-    if (!row && r.data?.id) router.replace(`/admin/exercises/${r.data.id}`);
-    router.refresh();
+    if (r.ok && !row && r.data?.id) router.replace(`/admin/exercises/${r.data.id}`);
+    return r;
   });
 
   /** Майдон дарҳол холӣ мешавад, вагарна ҳамон файлро дубора интихоб кардан мумкин нест */
   const pick = (input: HTMLInputElement, kind: "image" | "video") => {
     const file = input.files?.[0];
     input.value = "";
-    if (file) start(() => upload(file, kind));
+    if (file && row) { media.setMsg(null); media.run(() => upload(row, file, kind)); }
   };
 
-  async function upload(file: File, kind: "image" | "video") {
-    if (!row) return;
-    setMediaMsg(null);
-    if (kind === "video" && file.size > 50 * 1024 * 1024) { setMediaMsg({ ok: false, text: "Видео бояд то 50 МБ бошад" }); return; }
-    if (kind === "image" && !file.type.startsWith("image/")) { setMediaMsg({ ok: false, text: "Файли акс интихоб кунед" }); return; }
-    if (kind === "video" && !["video/mp4", "video/webm"].includes(file.type)) { setMediaMsg({ ok: false, text: "Видео бояд MP4 ё WebM бошад" }); return; }
+  async function upload(row: ExerciseRow, file: File, kind: "image" | "video"): Promise<ActionResult> {
+    if (kind === "video" && file.size > 50 * 1024 * 1024) return { ok: false, error: "Видео бояд то 50 МБ бошад" };
+    if (kind === "image" && !file.type.startsWith("image/")) return { ok: false, error: "Файли акс интихоб кунед" };
+    if (kind === "video" && !["video/mp4", "video/webm"].includes(file.type)) return { ok: false, error: "Видео бояд MP4 ё WebM бошад" };
     const sb = await createClient().catch(() => null);
     const body = kind === "image" ? await compressImage(file).catch(() => null) : file;
-    if (!sb || !body) { setMediaMsg({ ok: false, text: "Бор кардан нашуд" }); return; }
+    if (!sb || !body) return { ok: false, error: "Бор кардан нашуд" };
     const ext = kind === "image" ? (body.type === "image/jpeg" ? "jpg" : "webp") : file.type === "video/webm" ? "webm" : "mp4";
     const path = `${row.slug}/${kind}-${Date.now()}.${ext}`;
     const { error } = await sb.storage.from("exercise-media").upload(path, body, { contentType: kind === "image" ? body.type : file.type });
-    if (error) { setMediaMsg({ ok: false, text: "Бор кардан нашуд" }); return; }
+    if (error) return { ok: false, error: "Бор кардан нашуд" };
     const url = sb.storage.from("exercise-media").getPublicUrl(path).data.publicUrl;
-    const r = kind === "image" ? await setExerciseImage(row.id, url) : await setExerciseVideo(row.id, url);
-    setMediaMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
-    if (kind === "video") set("video_url", url);
-    router.refresh();
+    if (kind === "image") return setExerciseImage(row.id, url);
+    const r = await setExerciseVideo(row.id, url);
+    if (r.ok) set("video_url", url);
+    return r;
   }
 
   return (
@@ -109,13 +103,13 @@ export function ExerciseForm({ row, all, subs }: {
             <div className="space-y-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={row.image_url} alt="" className="max-h-56 rounded-xl" />
-              <Button variant="secondary" className="w-auto px-4" onClick={() => start(async () => { await setExerciseImage(row.id, null); router.refresh(); })}>Нест кардани акс</Button>
+              <Button variant="secondary" className="w-auto px-4" loading={media.pending} onClick={() => media.run(() => setExerciseImage(row.id, null))}>Нест кардани акс</Button>
             </div>
           )}
           {row.video_url && (
             <div className="space-y-2">
               <video src={row.video_url} controls preload="metadata" className="max-h-56 w-full rounded-xl bg-black" />
-              <Button variant="secondary" className="w-auto px-4" onClick={() => start(async () => { await setExerciseVideo(row.id, null); set("video_url", ""); router.refresh(); })}>Нест кардани видео</Button>
+              <Button variant="secondary" className="w-auto px-4" loading={media.pending} onClick={() => media.run(() => setExerciseVideo(row.id, null), () => set("video_url", ""))}>Нест кардани видео</Button>
             </div>
           )}
           <Field label="Бор кардани акс (худкор фишурда мешавад)" htmlFor="ex-img-file">
@@ -126,8 +120,8 @@ export function ExerciseForm({ row, all, subs }: {
             <input id="ex-vid-file" type="file" accept="video/mp4,video/webm" className={FILE}
               onChange={(e) => pick(e.target, "video")} />
           </Field>
-          {pending && <p className="text-sm text-fg-muted">Бор шуда истодааст…</p>}
-          {mediaMsg && <Alert tone={mediaMsg.ok ? "success" : "error"}>{mediaMsg.text}</Alert>}
+          {media.pending && <p className="text-sm text-fg-muted">Бор шуда истодааст…</p>}
+          <Msg m={media.msg} />
         </Card>
       )}
 
@@ -234,7 +228,7 @@ export function ExerciseForm({ row, all, subs }: {
         <Field label="Пайванди видео (ихтиёрӣ)" htmlFor="ex-video" error={errors.video_url} hint="Агар видео дар ҷои дигар бошад">
           <Input id="ex-video" value={v.video_url ?? ""} onChange={(e) => set("video_url", e.target.value)} placeholder="https://" />
         </Field>
-        {msg && <Alert tone={msg.ok ? "success" : "error"}>{msg.text}</Alert>}
+        <Msg m={msg} />
         <Button disabled={pending} onClick={save}>{row ? "Нигоҳ доштан" : "Илова кардан"}</Button>
       </Card>
 
@@ -246,7 +240,7 @@ export function ExerciseForm({ row, all, subs }: {
               <li key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-canvas p-2">
                 <span className="text-sm">{names.get(s.substitute_id)} <span className="block text-fg-subtle">{s.pain ? `дарди ${PAIN_LABEL[s.pain].toLowerCase()}` : "умумӣ"}</span></span>
                 <button type="button" className="min-h-11 px-3 text-sm font-semibold text-danger-ink"
-                  onClick={() => start(async () => { await removeSubstitute(s.id); router.refresh(); })}>Нест</button>
+                  disabled={swaps.pending} onClick={() => swaps.run(() => removeSubstitute(s.id))}>Нест</button>
               </li>
             ))}
           </ul>
@@ -260,12 +254,8 @@ export function ExerciseForm({ row, all, subs }: {
               {(["knee", "back", "shoulder"] as const).map((p) => <option key={p} value={p}>Дарди {PAIN_LABEL[p].toLowerCase()}</option>)}
             </Select>
           </div>
-          <Button variant="secondary" disabled={!subId || pending} onClick={() => start(async () => {
-            const r = await addSubstitute(row.id, Number(subId), subPain || null);
-            setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
-            setSubId("");
-            router.refresh();
-          })}>Илова кардани ивазкунанда</Button>
+          <Button variant="secondary" disabled={!subId || swaps.pending} onClick={() => swaps.run(() => addSubstitute(row.id, Number(subId), subPain || null), () => setSubId(""))}>Илова кардани ивазкунанда</Button>
+          <Msg m={swaps.msg} />
         </Card>
       )}
 
@@ -275,15 +265,11 @@ export function ExerciseForm({ row, all, subs }: {
             <Button variant="ghost" className="!text-danger-ink" onClick={() => setConfirmDelete(true)}>Нест кардани машқ</Button>
           ) : (
             <div className="flex gap-2">
-              <Button variant="danger" className="w-auto flex-1" disabled={pending} onClick={() => start(async () => {
-                const r = await deleteExercise(row.id);
-                if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-                router.push("/admin/exercises");
-                router.refresh();
-              })}>Ҳа, нест кунед</Button>
+              <Button variant="danger" className="w-auto flex-1" disabled={del.pending} onClick={() => del.run(() => deleteExercise(row.id), () => router.push("/admin/exercises"))}>Ҳа, нест кунед</Button>
               <Button variant="secondary" className="w-auto flex-1" onClick={() => setConfirmDelete(false)}>Бекор</Button>
             </div>
           )}
+          <Msg m={del.msg} />
           <p className="text-xs text-fg-subtle">Агар мизоҷон ин машқро иҷро карда бошанд, машқ танҳо пинҳон мешавад.</p>
         </Card>
       )}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Alert, Button } from "@/components/ui";
 import { IconPlay } from "@/components/icons";
 import { startWorkout } from "@/app/actions/training";
+import { ask } from "@/lib/net";
 
 export function StartButton({ label = "Оғоз кардан", href }: { label?: string; href?: string }) {
   const router = useRouter();
@@ -14,7 +15,7 @@ export function StartButton({ label = "Оғоз кардан", href }: { label?:
     <div className="space-y-2">
       {error && <Alert tone="error">{error}</Alert>}
       <Button loading={pending} className="min-h-14 text-lg" onClick={() => start(async () => {
-        const r = await startWorkout();
+        const r = await ask(startWorkout);
         if (!r.ok) { setError(r.error); return; }
         if (href) router.push(href);
       })}>

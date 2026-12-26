@@ -1392,6 +1392,11 @@ export const DICT: readonly Row[] = [
   ["Ба админ навиштан", "Написать админу", "Write to the admin"],
   // src/app/(app)/chat/ChatView.tsx
   ["Интернет нест ё суст аст. Боз кӯшиш кунед.", "Интернета нет или он слабый. Попробуйте ещё раз.", "The internet is off or slow. Try again."],
+  ["Интернет нест. Вақте баргардад, худаш давом мекунад.", "Нет интернета. Когда он появится, всё продолжится само.", "No internet. It will continue by itself when it is back."],
+  ["Интернет суст аст. Каме сабр кунед…", "Интернет медленный. Подождите немного…", "The internet is slow. Please wait…"],
+  ["Сервер ҷавоб надод. Боз кӯшиш кунед.", "Сервер не ответил. Попробуйте ещё раз.", "The server did not answer. Try again."],
+  ["Сайт нав шуд. Саҳифа ҳозир аз нав кушода мешавад.", "Сайт обновился. Страница сейчас откроется заново.", "The site was updated. The page will reopen now."],
+  ["Ин дархост дигар нест: мизоҷ онро бекор кард", "Этой заявки больше нет: клиент её отменил", "This request is gone: the client cancelled it"],
   ["Савол ва ҷавобҳо", "Вопросы и ответы", "Questions and answers"],
   ["Аз нав пурсидан", "Начать заново", "Start over"],
   ["Саволи шумо", "Ваш вопрос", "Your question"],

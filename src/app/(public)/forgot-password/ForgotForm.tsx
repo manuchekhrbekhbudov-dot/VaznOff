@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, buttonClass, Card, Field, Input, PhoneInput } from "@/components/ui";
 import { requestPasswordReset, resetPasswordWithCode } from "@/app/actions/account";
+import { ask } from "@/lib/net";
 import { PasswordInput } from "@/components/PasswordInput";
 import { IconTelegram } from "@/components/icons";
 
@@ -18,12 +19,12 @@ export function ForgotForm({ adminUrl }: { adminUrl: string }) {
 
   const request = () => startTransition(async () => {
     setError(null);
-    const r = await requestPasswordReset(phone);
+    const r = await ask(() => requestPasswordReset(phone));
     if (r.ok) setSent(r.message ?? ""); else setError(r.error);
   });
   const reset = () => startTransition(async () => {
     setError(null);
-    const r = await resetPasswordWithCode(phone, code.trim(), pw);
+    const r = await ask(() => resetPasswordWithCode(phone, code.trim(), pw));
     if (r.ok) router.replace("/login?reset=1"); else setError(r.error);
   });
 

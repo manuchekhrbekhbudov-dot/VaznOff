@@ -81,6 +81,10 @@ export function nextRepsBonus(current: number, rating: Rating): number {
   return Math.max(-4, Math.min(10, v));
 }
 
+/** Баҳо иваз шуд ё дархост такрор шуд: таъсири баҳои пештараи ҳамин машқ гирифта мешавад, вагарна «Осон» ду бор +4 медод */
+export const undoRating = (current: number, was: Rating | null | undefined): number =>
+  was ? nextRepsBonus(current, was === "easy" ? "hard" : was === "hard" ? "easy" : "ok") : current;
+
 /** Огоҳиҳо барои вазни интихобшуда */
 export function weightWarning(weight: number, range: Range): "too_heavy" | "above_norm" | null {
   if (weight > range.max * 1.2) return "too_heavy";

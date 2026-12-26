@@ -7,7 +7,9 @@ import { Alert, Button, Card, Choice, Field, Input, Select, Textarea } from "@/c
 import { ConsentBox } from "@/components/ConsentBox";
 import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
 import type { City, Errors, Gym } from "@/components/client-form/sections";
-import { createClient, warmClient } from "@/lib/supabase/client";
+import { signIn, warmClient } from "@/lib/supabase/client";
+import { ask } from "@/lib/net";
+import { normalizePhone } from "@/lib/phone";
 import type { Sex } from "@/lib/health";
 import { signupTrainer } from "@/app/actions/account";
 import { useSignupMeta } from "@/components/Honeypot";
@@ -62,20 +64,20 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
     warmClient();
     startTransition(async () => {
       try {
-        const res = await signupTrainer({
+        const res = await ask(() => signupTrainer({
           account, city_id: cityId ?? "", gym_id: gymId, new_gym_name: gymId ? undefined : newGym || undefined,
           sex: sex as Sex, experience_years: experience, bio, consent: consent as true,
-        }, spam.meta());
-        if (!res.ok) {
+        }, spam.meta()));
+        // «Рақам аллакай ҳаст»: шояд аккаунт сохта шуду ҷавобаш дар роҳ гум шуд. Парол мувофиқ бошад, ин ҳамон одам аст.
+        const made = res.ok || !!res.fields?.["account.phone"];
+        const ok = made && !(await signIn(normalizePhone(account.phone) ?? "", account.password));
+        if (!res.ok && !ok) {
           setFormError(res.error);
           setErrors(res.fields ?? {});
           return;
         }
         clearDraft(DRAFT_KEY);
         // аккаунт сохта шуд: агар худаш ворид нашуд, саҳифаи вуруд мекушояд
-        const ok = await createClient()
-          .then((sb) => sb.auth.signInWithPassword({ email: res.data!.email, password: account.password }))
-          .then((r) => !r.error, () => false);
         router.replace(ok ? "/onboarding/welcome" : "/login?registered=1");
         router.refresh();
       } finally {

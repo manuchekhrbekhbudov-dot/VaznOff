@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { ReactNode } from "react";
 import { InfoPage, InfoSection } from "@/components/InfoPage";
 import { IconChevron } from "@/components/icons";

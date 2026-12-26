@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ExerciseInfo, type ExerciseText } from "@/components/ExerciseInfo";
 import { holdFigure, rewindFigure, runFigures } from "./figure-clock";
 import { loadFigures, type Figures } from "./figures-lazy";

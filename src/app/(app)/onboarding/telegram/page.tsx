@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { requireUser, homePathFor } from "@/lib/auth";
 import { PushToggle } from "@/components/PushToggle";
 import { TelegramConnect } from "@/components/TelegramConnect";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { requireUser } from "@/lib/auth";
 import { getClientProfile } from "@/lib/data/client";
 import { finisherResult } from "@/lib/data/reviews";

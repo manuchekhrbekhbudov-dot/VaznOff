@@ -2,10 +2,12 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Suspense } from "react";
 import { NavProgress } from "@/components/NavProgress";
+import { NetStatus } from "@/components/NetStatus";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import { FIGURE_DEFS } from "@/lib/exercise-figure/model";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, THEME_STORAGE } from "@/i18n/config";
 import { TG_MESSAGES } from "@/i18n/load";
+import { RESCUE_SCRIPT } from "@/lib/rescue";
 import { BAR_COLOR, SEASON_JS } from "@/lib/season";
 import { siteUrl } from "@/lib/telegram";
 import { createT } from "@/i18n/translate";
@@ -48,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={DEFAULT_LOCALE} data-theme="light" className={`${geologica.variable} ${onest.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
+        <script type="module" async dangerouslySetInnerHTML={{ __html: RESCUE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* Пайвасти пешакӣ ба Supabase: воридшавӣ ва сабти ном тезтар оғоз мешаванд */}
         {process.env.NEXT_PUBLIC_SUPABASE_URL && <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />}
@@ -56,6 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Филтри стикер ва нуқтаҳои одамчаи машқ — як бор барои ҳамаи расмҳо */}
         <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: FIGURE_DEFS }} />
         <Suspense fallback={null}><NavProgress /></Suspense>
+        <NetStatus />
         {children}
         <RegisterServiceWorker />
       </body>

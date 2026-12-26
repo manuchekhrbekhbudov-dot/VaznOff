@@ -11,10 +11,10 @@ import { formatPhone } from "@/lib/phone";
 import { addDays, isSafeFor, isStepEachSide, swapReps, STOPPED_MESSAGE, type DayPlan, type PlanItem } from "@/lib/training/plan";
 import { activeSeconds, kcalOf } from "@/lib/training/energy";
 import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT } from "@/lib/safety";
-import { adjustDays } from "@/lib/training/progress";
+import { adjustDays, isStopped } from "@/lib/training/progress";
 import { MAX_TRAINING_DAYS, MIN_TRAINING_DAYS } from "@/lib/training/week";
 import {
-  exerciseRange, MAX_KG, MIN_KG, nextRepsBonus, nextWeight, weightWarning, WARNING_TEXT,
+  exerciseRange, MAX_KG, MIN_KG, nextRepsBonus, nextWeight, undoRating, weightWarning, WARNING_TEXT, type Rating,
 } from "@/lib/training/dumbbell";
 import type { ActionResult } from "./account";
 
@@ -46,7 +46,10 @@ export async function startWorkout(): Promise<ActionResult> {
   // база ҳам ҳаминро манъ мекунад (триггери workouts_medical)
   if (state.medical.length) return { ok: false, error: `${DOCTOR_FIRST}. ${DOCTOR_FIRST_TEXT}` };
   if (state.todayRow?.status === "done") return { ok: false, error: "Тренировкаи имрӯз аллакай тамом шудааст" };
-  if (state.todayRow?.started_at) return { ok: true };
+  if (state.todayRow?.started_at) {
+    refresh();
+    return { ok: true };
+  }
   const plan = await todayPlan(state);
   if (plan.kind !== "workout") return { ok: false, error: "Имрӯз рӯзи истироҳат аст" };
 
@@ -82,9 +85,9 @@ type State = NonNullable<Awaited<ReturnType<typeof loadTrainingState>>>;
 /** Як машқро қайд мекунад ва вазн ё такрори навбатиро ҳисоб мекунад. Матни натиҷа ё null (хато). */
 async function saveItem(o: {
   supabase: Db; state: State; userId: string; workoutId: number; plan: WorkoutPlan; item: PlanItem;
-  weight: number | null; rating: "easy" | "ok" | "hard" | null; failedTest: boolean;
+  weight: number | null; rating: Rating | null; was: Rating | null | undefined; failedTest: boolean;
 }): Promise<string | null> {
-  const { supabase, state, userId, workoutId, plan, item, weight, rating, failedTest } = o;
+  const { supabase, state, userId, workoutId, plan, item, weight, rating, was, failedTest } = o;
   const id = item.exercise_id;
   const { error } = await supabase.from("exercise_logs").upsert({
     client_id: userId, workout_id: workoutId, exercise_id: id, log_date: state.today,
@@ -105,18 +108,18 @@ async function saveItem(o: {
       : next < weight ? `Дафъаи навбатӣ вазн камтар: ${next} кг` : `Дафъаи навбатӣ ҳамин вазн: ${next} кг`;
     return warn ? `${text}. ${WARNING_TEXT.above_norm}` : text;
   }
-  const before = stored?.reps_bonus ?? 0;
+  const before = undoRating(stored?.reps_bonus ?? 0, was);
   const bonus = nextRepsBonus(before, rating);
   await supabase.from("exercise_weights").upsert({ client_id: userId, exercise_id: id, weight_kg: null, reps_bonus: bonus, set_by: "auto" });
   return bonus > before ? "Офарин! Дафъаи навбатӣ +2 такрор" : bonus < before ? "Дафъаи навбатӣ 2 такрор камтар" : "Қайд шуд";
 }
 
 /** Тренировкаи имрӯзаи худи мизоҷ */
-async function openWorkout(supabase: Db, state: State, workoutId: number): Promise<{ plan: WorkoutPlan } | { error: string }> {
-  const { data: w } = await supabase.from("workouts").select("id, workout_date, status, plan").eq("id", workoutId).single();
+async function openWorkout(supabase: Db, state: State, workoutId: number): Promise<{ plan: WorkoutPlan; rated: Map<number, Rating | null> } | { error: string }> {
+  const { data: w } = await supabase.from("workouts").select("id, workout_date, status, plan, exercise_logs(exercise_id, rating)").eq("id", workoutId).single();
   const plan = w?.plan as DayPlan | null | undefined;
   if (!w || w.workout_date !== state.today || plan?.kind !== "workout") return { error: "Танҳо тренировкаи имрӯзро қайд кардан мумкин аст" };
-  return { plan };
+  return { plan, rated: new Map(w.exercise_logs.map((l) => [l.exercise_id, l.rating as Rating | null])) };
 }
 
 /** «Иҷро кардам» + «Осон / Мӯътадил / Душвор» → вазни навбатӣ худкор */
@@ -130,7 +133,7 @@ export async function completeExercise(input: z.input<typeof completeSchema>): P
   if ("error" in w) return { ok: false, error: w.error };
   const item = findItem(w.plan, exerciseId);
   if (!item) return { ok: false, error: "Машқ дар нақшаи имрӯз нест" };
-  const message = await saveItem({ supabase, state, userId: user.id, workoutId, plan: w.plan, item, weight, rating, failedTest });
+  const message = await saveItem({ supabase, state, userId: user.id, workoutId, plan: w.plan, item, weight, rating, was: w.rated.get(exerciseId), failedTest });
   if (message == null) return { ok: false, error: GENERIC_ERROR };
   refresh();
   return { ok: true, message };
@@ -154,7 +157,7 @@ export async function completeCircuit(input: z.input<typeof circuitSchema>): Pro
   const items = w.plan.sections.find((s) => s.key === section)?.items ?? [];
   if (!items.length) return { ok: false, error: "Машқ дар нақшаи имрӯз нест" };
   const done = await Promise.all(items.map((item) =>
-    saveItem({ supabase, state, userId: user.id, workoutId, plan: w.plan, item, weight: item.weight_kg, rating, failedTest: false })));
+    saveItem({ supabase, state, userId: user.id, workoutId, plan: w.plan, item, weight: item.weight_kg, rating, was: w.rated.get(item.exercise_id), failedTest: false })));
   refresh();
   if (done.some((m) => m == null)) return { ok: false, error: GENERIC_ERROR };
   return { ok: true, message: rating === "easy" ? "Офарин! Дафъаи навбатӣ каме душвортар мешавад" : rating === "hard" ? "Дафъаи навбатӣ каме осонтар мешавад" : "Қайд шуд" };
@@ -198,8 +201,14 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
   if (!allowed || !sub) return { ok: false, error: "Ин машқ ивазкунанда нест" };
   if (!isSafeFor(state.profile, sub)) return { ok: false, error: "Ин машқ барои шумо мувофиқ нест: бо дард ё BMI аз 30 боло ҷаҳиш мумкин нест" };
   const plan = w.plan as WorkoutPlan;
-  if (!findItem(plan, exerciseId)) return { ok: false, error: GENERIC_ERROR };
-  if (findItem(plan, substituteId)) return { ok: false, error: "Ин машқ аллакай дар нақша ҳаст" };
+  const done: ActionResult = { ok: true, message: `Иваз шуд: ${sub.name_tj}` };
+  const there = findItem(plan, substituteId);
+  if (!findItem(plan, exerciseId)) {
+    if (!there) return { ok: false, error: GENERIC_ERROR };
+    refresh(); // дархости такрорӣ: машқ аллакай иваз шудааст
+    return done;
+  }
+  if (there) return { ok: false, error: "Ин машқ аллакай дар нақша ҳаст" };
 
   for (const s of plan.sections) {
     const idx = s.items.findIndex((i) => i.exercise_id === exerciseId);
@@ -225,7 +234,7 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
     const { error } = await supabase.from("workouts").update({ plan }).eq("id", workoutId);
     if (error) return { ok: false, error: GENERIC_ERROR };
     refresh();
-    return { ok: true, message: `Иваз шуд: ${sub.name_tj}` };
+    return done;
   }
   return { ok: false, error: GENERIC_ERROR };
 }
@@ -234,6 +243,10 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
 export async function stopFeelingBad(workoutId: number): Promise<ActionResult> {
   const { user, supabase, state } = await clientState();
   if (!state) return { ok: false, error: GENERIC_ERROR };
+  if (state.todayRow?.id === workoutId && isStopped(state.todayRow.plan)) {
+    refresh(); // дархости такрорӣ: тренер аллакай хабар гирифт
+    return { ok: true };
+  }
   const w = await openWorkout(supabase, state, workoutId);
   if ("error" in w) return { ok: false, error: w.error };
   const plan: DayPlan = { kind: "rest", date: state.today, message: STOPPED_MESSAGE, stopped: true };
@@ -275,7 +288,11 @@ export async function finishWorkout(workoutId: number, fatigue: "low" | "medium"
 /** Пешниҳоди баланд кардани сатҳ: мизоҷ тасдиқ ё рад мекунад */
 export async function answerLevelOffer(accept: boolean): Promise<ActionResult> {
   const { user, supabase, state } = await clientState();
-  if (!state?.cp.level_offer) return { ok: false, error: GENERIC_ERROR };
+  if (!state) return { ok: false, error: GENERIC_ERROR };
+  if (!state.cp.level_offer) {
+    refresh(); // ҷавоб аллакай дода шудааст
+    return { ok: true };
+  }
   if (!accept) {
     await supabase.from("client_profiles").update({ level_offer: null }).eq("user_id", user.id);
     refresh();

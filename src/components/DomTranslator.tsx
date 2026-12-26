@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/i18n/client";
+import { once } from "@/lib/net";
 
+const loadEngine = once(() => import("@/i18n/dom/engine"));
 const ATTRS = ["placeholder", "aria-label", "title", "alt"] as const;
 const SKIP = "script,style,[translate='no']";
 // React гидратсияро тамом кард? (то он вақт матнро иваз кардан хатои #418 медиҳад)
@@ -33,8 +35,10 @@ export function DomTranslator({ names = [] }: { names?: readonly (readonly [stri
     const origAlert = window.alert;
 
     const start = async () => {
-      const { makeTranslator } = await import("@/i18n/dom/engine");
+      const engine = await loadEngine().catch(() => null);
       if (stopped) return;
+      if (!engine) { setTimeout(() => { if (!stopped) void start(); }, 3000); return; } // интернет канда шуд
+      const { makeTranslator } = engine;
       const tr = makeTranslator(locale, namesRef.current);
       const doneText = new WeakMap<Text, string>();
       const waiting = new Set<Node>();

@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { QueryNotice } from "@/components/QueryNotice";
 import { Alert, Button, Card, Field, PhoneInput } from "@/components/ui";
-import { createClient, noAnswer, warmClient } from "@/lib/supabase/client";
-import { normalizePhone, phoneToLoginEmail } from "@/lib/phone";
+import { createClient, noAnswer, signIn, warmClient } from "@/lib/supabase/client";
+import { waiting } from "@/lib/net";
+import { normalizePhone } from "@/lib/phone";
 import { useT } from "@/i18n/client";
 import { PasswordInput } from "@/components/PasswordInput";
 
@@ -59,9 +60,9 @@ export function LoginForm({ figure }: { figure: ReactNode }) {
     if (!password) return setError(t("login.errPassword"));
     sending.current = true;
     startTransition(async () => {
-      const error = await createClient()
-        .then((sb) => sb.auth.signInWithPassword({ email: phoneToLoginEmail(n), password }))
-        .then((r) => r.error, () => ({ code: "", status: 0 }));
+      const done = waiting();
+      const error = await signIn(n, password);
+      done();
       sending.current = false;
       if (error) {
         setError(t(error.code === "user_banned" ? "login.errBlocked" : noAnswer(error) ? "login.errNet"

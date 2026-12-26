@@ -46,22 +46,26 @@ export async function requestTrainer(trainerId: string): Promise<ActionResult> {
   const user = await requireUser(["client"]);
   if (!uuid.safeParse(trainerId).success) return { ok: false, error: GENERIC_ERROR };
   const supabase = await createClient();
-  const { data: open } = await supabase.from("trainer_clients").select("id, status")
+  const sent = "Дархост фиристода шуд. Вақте тренер тасдиқ кунад, ӯ маълумоти шуморо мебинад.";
+  const { data: open } = await supabase.from("trainer_clients").select("id, status, trainer_id")
     .eq("client_id", user.id).in("status", ["pending", "active"]).maybeSingle();
+  if (open) revalidatePath("/profile/trainer");
+  // дархости такрорӣ ба ҳамон тренер
+  if (open?.status === "pending" && open.trainer_id === trainerId) return { ok: true, message: sent };
   if (open) return { ok: false, error: open.status === "active" ? "Шумо аллакай тренер доред. Аввал онро бекор кунед." : "Дархости шумо аллакай фиристода шудааст — интизор шавед ё онро бекор кунед." };
   const { error } = await supabase.from("trainer_clients").insert({ trainer_id: trainerId, client_id: user.id, status: "pending" });
   if (error) return { ok: false, error: error.code === "23503" ? "Тренер ёфт нашуд" : GENERIC_ERROR };
   revalidatePath("/profile/trainer");
-  return { ok: true, message: "Дархост фиристода шуд. Вақте тренер тасдиқ кунад, ӯ маълумоти шуморо мебинад." };
+  return { ok: true, message: sent };
 }
 
 /** Мизоҷ дархост ё тренерашро бекор мекунад (таърихи маълумот нигоҳ дошта мешавад) */
 export async function endMyTrainer(): Promise<ActionResult> {
   const user = await requireUser(["client"]);
   const supabase = await createClient();
-  const { data, error } = await supabase.from("trainer_clients").update({ status: "ended" })
-    .eq("client_id", user.id).in("status", ["pending", "active"]).select("id");
-  if (error || !data?.length) return { ok: false, error: GENERIC_ERROR };
+  const { error } = await supabase.from("trainer_clients").update({ status: "ended" })
+    .eq("client_id", user.id).in("status", ["pending", "active"]);
+  if (error) return { ok: false, error: GENERIC_ERROR };
   revalidatePath("/profile/trainer");
   revalidatePath("/home");
   return { ok: true, message: "Бекор карда шуд" };
@@ -81,18 +85,25 @@ export async function respondRequest(linkId: number, accept: boolean): Promise<A
   const user = await requireUser(["trainer"]);
   if (!Number.isInteger(linkId) || linkId <= 0) return { ok: false, error: GENERIC_ERROR };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("trainer_clients").update({ status: accept ? "active" : "rejected" })
+  const status = accept ? "active" : "rejected";
+  const { data, error } = await supabase.from("trainer_clients").update({ status })
     .eq("id", linkId).eq("trainer_id", user.id).eq("status", "pending").select("id");
-  if (error || !data?.length) return { ok: false, error: GENERIC_ERROR };
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  if (!data.length) {
+    // мизоҷ дархостро бекор кард ё ин дархости такрорӣ аст
+    const { data: now } = await supabase.from("trainer_clients").select("status").eq("id", linkId).eq("trainer_id", user.id).maybeSingle();
+    revalidatePath("/trainer");
+    if (now?.status !== status) return { ok: false, error: "Ин дархост дигар нест: мизоҷ онро бекор кард" };
+  }
   revalidatePath("/trainer");
   return { ok: true, message: accept ? "Мизоҷ қабул шуд" : "Дархост рад шуд" };
 }
 
 export async function removeClient(clientId: string): Promise<ActionResult> {
-  const ctx = await assertMyClient(clientId);
-  if (!ctx) return { ok: false, error: "Ин мизоҷ дар рӯйхати шумо нест" };
-  const { error } = await ctx.supabase.from("trainer_clients").update({ status: "ended" })
-    .eq("trainer_id", ctx.user.id).eq("client_id", clientId).eq("status", "active");
+  const user = await requireUser(["trainer"]);
+  if (!uuid.safeParse(clientId).success) return { ok: false, error: GENERIC_ERROR };
+  const { error } = await (await createClient()).from("trainer_clients").update({ status: "ended" })
+    .eq("trainer_id", user.id).eq("client_id", clientId).eq("status", "active");
   if (error) return { ok: false, error: GENERIC_ERROR };
   revalidatePath("/trainer");
   return { ok: true, message: "Мизоҷ аз рӯйхат хориҷ шуд" };

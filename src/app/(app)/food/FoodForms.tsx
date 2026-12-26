@@ -4,8 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Button, Field, Input } from "@/components/ui";
 import { Msg, useAction } from "@/components/useAction";
 import { IconCamera, IconCheck, IconClock, IconSwap, IconTrash, IconUndo } from "@/components/icons";
-import { createClient } from "@/lib/supabase/client";
-import { compressImage } from "@/lib/compress-image";
+import { uploadPhoto } from "@/lib/upload-photo";
 import { attachFoodPhoto, deleteFoodLog, logCustomFood, logFood, logMenuMeal, resetMenuDish, swapMenuDish } from "@/app/actions/food";
 import { PORTION_LABEL, PORTION_MULT, SWAP_COUNT, searchFoods, type Meal } from "@/lib/nutrition";
 
@@ -26,7 +25,7 @@ export function DishActions({ date, meal, canLog, logged, canReset, options }: {
       <div className="flex gap-2">
         {canLog && (
           <Button className="btn-sm btn-pair" variant={logged ? "secondary" : "primary"} loading={a.pending && !open}
-            onClick={() => a.run(() => logMenuMeal({ date, meal }))}>
+            onClick={() => { const at = Date.now(); a.run(() => logMenuMeal({ date, meal }, at)); }}>
             {logged ? "Боз аз меню" : <><IconCheck size={18} /> Аз меню хӯрдам</>}
           </Button>
         )}
@@ -102,7 +101,8 @@ export function AddFood({ meal, foods }: { meal: Meal; foods: PickFood[] }) {
         <form noValidate className="space-y-3" onSubmit={(e) => {
           e.preventDefault();
           if (!sel) return;
-          a.run(() => logFood({ meal, food_id: sel.id, portion, grams: portion === "custom" ? grams : undefined }), reset);
+          const at = Date.now();
+          a.run(() => logFood({ meal, food_id: sel.id, portion, grams: portion === "custom" ? grams : undefined }, at), reset);
         }}>
           {!sel ? (
             <Field label="Хӯрокро ёбед" htmlFor={`q-${meal}`} hint="Масалан: ош, тухм, себ, нон">
@@ -161,7 +161,11 @@ export function AddFood({ meal, foods }: { meal: Meal; foods: PickFood[] }) {
           )}
         </form>
       ) : (
-        <form noValidate className="space-y-3" onSubmit={(e) => { e.preventDefault(); a.run(() => logCustomFood({ meal, name, kcal, grams: grams || undefined }), reset); }}>
+        <form noValidate className="space-y-3" onSubmit={(e) => {
+          e.preventDefault();
+          const at = Date.now();
+          a.run(() => logCustomFood({ meal, name, kcal, grams: grams || undefined }, at), reset);
+        }}>
           <Field label="Чӣ хӯрдед?" htmlFor={`n-${meal}`} error={a.errors.name}>
             <Input id={`n-${meal}`} value={name} onChange={(e) => setName(e.target.value)} placeholder="масалан: кабоби гӯшт" invalid={!!a.errors.name} />
           </Field>
@@ -185,26 +189,15 @@ export function AddFood({ meal, foods }: { meal: Meal; foods: PickFood[] }) {
 // ---------------------------------------------------------------- як сатри хӯрдашуда
 export function LogActions({ id, userId, hasPhoto }: { id: number; userId: string; hasPhoto: boolean }) {
   const a = useAction();
-  const [busy, setBusy] = useState(false);
   return (
     <div className="flex items-center gap-1">
-      <label className={`grid min-h-11 min-w-11 cursor-pointer place-items-center rounded-xl text-fg-subtle transition hover:bg-muted hover:text-fg ${busy ? "animate-pulse" : ""}`}
+      <label className={`grid min-h-11 min-w-11 cursor-pointer place-items-center rounded-xl text-fg-subtle transition hover:bg-muted hover:text-fg ${a.pending ? "animate-pulse" : ""}`}
         aria-label={hasPhoto ? "Акси табақро иваз кардан" : "Акси табақро илова кардан"} title="Акси табақ">
         <IconCamera size={20} />
-        <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={async (e) => {
+        <input type="file" accept="image/*" className="sr-only" disabled={a.pending} onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = ""; // вагарна ҳамон аксро дубора интихоб кардан мумкин нест
-          if (!file) return;
-          setBusy(true);
-          try {
-            const blob = await compressImage(file, 1080, 0.8);
-            const path = `${userId}/food-${id}-${Date.now()}.${blob.type === "image/jpeg" ? "jpg" : "webp"}`;
-            const { error } = await (await createClient()).storage.from("food-photos").upload(path, blob, { contentType: blob.type });
-            if (error) throw error;
-            a.run(() => attachFoodPhoto(id, path));
-          } catch {
-            a.run(async () => ({ ok: false, error: "Акс бор нашуд. Интернетро санҷед ва боз кӯшиш кунед." }));
-          } finally { setBusy(false); }
+          if (file) a.run(uploadPhoto("food-photos", [[file, `${userId}/food-${id}`]], ([path]) => attachFoodPhoto(id, path)));
         }} />
       </label>
       <button type="button" disabled={a.pending} aria-label="Нест кардан"

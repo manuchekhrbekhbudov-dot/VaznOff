@@ -1,9 +1,10 @@
 import "server-only";
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { clientRow } from "./data/row";
 import { createClient } from "./supabase/server";
-import { readClaims } from "./supabase/wait";
+import { SILENT, readClaims } from "./supabase/wait";
 
 export type Role = "client" | "trainer" | "admin";
 export type CurrentUser = {
@@ -23,7 +24,7 @@ export type CurrentUser = {
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
-  const { claims, unsure } = await readClaims(supabase.auth);
+  const { claims, unsure } = (await headers()).has(SILENT) ? { claims: null, unsure: true } : await readClaims(supabase.auth);
   if (unsure) throw new Error("AUTH no answer");
   const uid = claims?.sub;
   if (!uid) return null;

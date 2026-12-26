@@ -1,5 +1,5 @@
 import Form from "next/form";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { requireUser } from "@/lib/auth";
 import { getAllFoods, type FoodFull } from "@/lib/data/foods";
 import { one } from "@/lib/admin-search";

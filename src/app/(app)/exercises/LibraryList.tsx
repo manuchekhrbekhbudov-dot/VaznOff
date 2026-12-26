@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useSearchParams } from "next/navigation";
 import { FigureZoom } from "@/components/FigureZoom";
 import { LazyFigure } from "@/components/LazyFigure";
@@ -133,7 +133,7 @@ function Rows({ list, children }: { list: Row[]; children?: ReactNode }) {
     <ul className="cascade card divide-y divide-line">
       {list.map((r) => (
         <li key={r.slug}>
-          <Link href={`/exercises/${r.slug}`} prefetch={false} className="flex items-center gap-3 p-2.5 pr-3.5">
+          <Link href={`/exercises/${r.slug}`} className="flex items-center gap-3 p-2.5 pr-3.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {r.image ? <img src={r.image} alt="" loading="lazy" className={`${THUMB} shrink-0 object-cover`} /> : <LazyFigure slug={r.slug} className={THUMB} />}
             <span className="min-w-0 flex-1">

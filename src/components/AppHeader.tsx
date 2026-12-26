@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { Logo } from "./Logo";
 import { getCurrentUserOrNull, homePathFor, type CurrentUser } from "@/lib/auth";
 import { HeaderShell, DesktopNav } from "./HeaderShell";

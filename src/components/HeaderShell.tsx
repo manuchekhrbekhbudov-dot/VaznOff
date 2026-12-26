@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/i18n/client";
@@ -44,7 +44,7 @@ export function DesktopNav({ role }: { role: Role }) {
       {navItemsFor(role).map((it) => {
         const active = isActive(pathname, it.href);
         return (
-          <Link key={it.href} href={it.href} prefetch aria-current={active ? "page" : undefined}
+          <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined}
             className={`relative flex h-10 items-center rounded-full px-2.5 text-sm font-semibold transition-colors lg:px-3.5 duration-150 ${active ? "bg-brand-soft text-brand-ink" : "text-fg-muted hover:bg-muted hover:text-fg"}`}>
             {t(it.key)}
           </Link>

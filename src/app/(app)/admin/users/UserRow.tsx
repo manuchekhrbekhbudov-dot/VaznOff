@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { formatPhone } from "@/lib/phone";
 import { ROLE_LABEL } from "@/lib/labels";
 import type { Role } from "@/lib/auth";

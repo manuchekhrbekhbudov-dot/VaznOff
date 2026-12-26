@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { Msg, useAction } from "@/components/useAction";
-import { createClient } from "@/lib/supabase/client";
-import { compressImage } from "@/lib/compress-image";
+import { uploadPhoto } from "@/lib/upload-photo";
 import {
   deleteProgressPhoto, deleteWeight, saveDailyMetrics, saveMeasurements, saveProgressPhoto,
 } from "@/app/actions/progress";
@@ -191,30 +190,15 @@ export function PhotoUpload({ userId }: { userId: string }) {
   const a = useAction();
   const [front, setFront] = useState<File | null>(null);
   const [side, setSide] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const upload = async (file: File, kind: string) => {
-    const blob = await compressImage(file, 1080, 0.8);
-    const ext = blob.type === "image/jpeg" ? "jpg" : "webp";
-    const path = `${userId}/${kind}-${Date.now()}.${ext}`;
-    const { error } = await (await createClient()).storage.from("progress-photos").upload(path, blob, { contentType: blob.type });
-    if (error) throw error;
-    return path;
-  };
+  const files = ([[front, "front"], [side, "side"]] as const).flatMap(([f, k]): [File, string][] => (f ? [[f, `${userId}/${k}`]] : []));
   return (
-    <form noValidate className="space-y-3" onSubmit={async (e) => {
+    <form noValidate className="space-y-3" onSubmit={(e) => {
       e.preventDefault();
-      if (!front && !side) return;
+      if (!files.length) return;
       const form = e.currentTarget;
-      setBusy(true);
-      try {
-        const fp = front ? await upload(front, "front") : null;
-        const sp = side ? await upload(side, "side") : null;
-        a.run(() => saveProgressPhoto({ front_path: fp, side_path: sp }), () => { setFront(null); setSide(null); form.reset(); });
-      } catch {
-        a.run(async () => ({ ok: false, error: "Акс бор нашуд. Интернетро санҷед ва боз кӯшиш кунед." }));
-      } finally {
-        setBusy(false);
-      }
+      a.run(uploadPhoto("progress-photos", files, (paths) => saveProgressPhoto({
+        front_path: front && paths[0], side_path: side && paths[files.length - 1],
+      })), () => { setFront(null); setSide(null); form.reset(); });
     }}>
       <div className="grid grid-cols-2 gap-3">
         {([["front", "Рӯ ба рӯ", front, setFront], ["side", "Аз паҳлӯ", side, setSide]] as const).map(([k, label, f, set]) => (
@@ -228,7 +212,7 @@ export function PhotoUpload({ userId }: { userId: string }) {
       </div>
       <p className="flex gap-2 text-sm text-fg-muted"><IconLock size={18} className="mt-px shrink-0" /> <span>Аксҳоро танҳо шумо мебинед: на тренер, на админ.</span></p>
       <Msg m={a.msg} />
-      <Button type="submit" loading={busy || a.pending} disabled={!front && !side}>Аксҳоро бор кардан</Button>
+      <Button type="submit" loading={a.pending} disabled={!files.length}>Аксҳоро бор кардан</Button>
     </form>
   );
 }
