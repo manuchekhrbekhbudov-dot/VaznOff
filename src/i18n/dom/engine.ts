@@ -98,9 +98,10 @@ export function translator(d: XlBase, key: typeof hash): Translate {
       if (i % 2 === 0) { re += esc(p); return; }
       re += "(.+?)";
       order.push(Number(p));
-      // Ҷойи ном (номи одам, машқ, хӯрок): «Тренер: {0}», «{0}-ро …», «барои {0}», «{0} (…)», «{0} ҷумлаи дароз…»
+      // Ҷойи ном (номи одам, машқ, хӯрок): «Тренер: {0}», «{0}-ро …», «барои {0}», «{0} (…)», «{0} ҷумлаи дароз…»,
+      // ва матни озод дар охир: «… хӯрок. {3}» (шарҳи тренер тарҷума намешавад, боқӣ мешавад)
       names.push(/(: |«|барои |Акси |омадед, )$/.test(parts[i - 1]) || /^(-ро|»| \(|, соати )/.test(parts[i + 1] ?? "")
-        || (i === 1 && !parts[0] && text.length > 25));
+        || (i === 1 && !parts[0] && text.length > 25) || (i === parts.length - 2 && parts[i - 1] === ". "));
     });
     patterns.push({ re: new RegExp(`${re}$`, "s"), order, names, dst, weight: text.length, len: src.length });
   };
