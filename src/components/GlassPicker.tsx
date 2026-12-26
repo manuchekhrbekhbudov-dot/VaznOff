@@ -3,20 +3,23 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { IconCheck, IconChevron } from "./icons";
 
-type City = { id: number; name: string };
+type Option<T> = { value: T; label: string };
+type Props<T> = {
+  id: string; value: T | null; onChange: (v: T) => void; options: Option<T>[]; icon: React.ReactNode;
+  /** Барои тарҷума: "city" — «Душанбе» шаҳр аст, на рӯзи ҳафта */
+  xl?: string; placeholder?: string; invalid?: boolean;
+};
 
 /**
- * Интихоби шаҳр бо «шишаи моеъ»: майдон ва рӯйхати шишагӣ зери он (дар ҷараёни саҳифа, то ҳеҷ ҷо набурад).
+ * Интихоб бо «шишаи моеъ»: майдон ва рӯйхати шишагӣ зери он (дар ҷараёни саҳифа, то ҳеҷ ҷо набурад).
  * Клавиатура: тирчаҳо, Home/End, Enter, Escape.
  */
-export function CityPicker({ id, value, onChange, cities, invalid }: {
-  id: string; value: number | null; onChange: (v: number | null) => void; cities: City[]; invalid?: boolean;
-}) {
+export function GlassPicker<T extends string | number>({ id, value, onChange, options, icon, xl, placeholder, invalid }: Props<T>) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const listId = useId();
-  const current = cities.find((c) => c.id === value);
+  const current = options.find((o) => o.value === value);
 
   useEffect(() => {
     if (!open) return;
@@ -47,26 +50,34 @@ export function CityPicker({ id, value, onChange, cities, invalid }: {
       <button ref={button} type="button" id={id} role="combobox" aria-haspopup="listbox" aria-expanded={open}
         aria-controls={listId} aria-invalid={invalid || undefined} onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setOpen(true); } }}
-        className={`city-field ${invalid ? "border-danger" : ""}`}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0 text-brand">
-          <path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" />
-        </svg>
+        className={`pick-field ${invalid ? "border-danger" : ""}`}>
+        <span aria-hidden="true" className="flex shrink-0 text-brand">{icon}</span>
         {current
-          ? <span key={current.id} data-xl="city" className="min-w-0 flex-1 truncate text-left font-semibold">{current.name}</span>
-          : <span key="none" className="min-w-0 flex-1 truncate text-left">— Интихоб кунед —</span>}
+          ? <span key={current.value} data-xl={xl} className="min-w-0 flex-1 truncate text-left font-semibold">{current.label}</span>
+          : <span key="none" className="min-w-0 flex-1 truncate text-left">{placeholder}</span>}
         <IconChevron size={18} className={`shrink-0 transition-transform duration-200 ease-premium ${open ? "-rotate-90" : "rotate-90"}`} />
       </button>
       {open && (
-        <div id={listId} role="listbox" aria-labelledby={id} onKeyDown={onKey} className="city-list">
-          {cities.map((c) => (
-            <button key={c.id} type="button" role="option" aria-selected={c.id === value} tabIndex={-1}
-              onClick={() => { onChange(c.id); close(); }} className="city-option">
-              <span data-xl="city">{c.name}</span>
-              {c.id === value && <IconCheck size={18} />}
+        <div id={listId} role="listbox" aria-labelledby={id} onKeyDown={onKey} className="pick-list">
+          {options.map((o) => (
+            <button key={o.value} type="button" role="option" aria-selected={o.value === value} tabIndex={-1}
+              onClick={() => { onChange(o.value); close(); }} className="pick-option">
+              <span data-xl={xl}>{o.label}</span>
+              {o.value === value && <IconCheck size={18} />}
             </button>
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+export function CityPicker({ cities, onChange, ...props }: {
+  id: string; value: number | null; onChange: (v: number | null) => void; cities: { id: number; name: string }[]; invalid?: boolean;
+}) {
+  return (
+    <GlassPicker {...props} onChange={onChange} xl="city" placeholder="— Интихоб кунед —"
+      options={cities.map((c) => ({ value: c.id, label: c.name }))}
+      icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>} />
   );
 }

@@ -6,7 +6,7 @@
 import { Alert, Choice, Field, Input, Select, Textarea, YesNo } from "@/components/ui";
 import { IconDoctor, IconDumbbell, IconHome, IconMoon, IconWalk } from "@/components/icons";
 import { estimateGoal } from "@/lib/energy";
-import { CityPicker } from "@/components/CityPicker";
+import { CityPicker, GlassPicker } from "@/components/GlassPicker";
 import { dec } from "@/lib/format";
 import {
   bmi, defaultDays, goalTooLow, healthyWeight, riskReasons, sessionMinutes, type Level, type Sex,
@@ -260,9 +260,9 @@ export function ScheduleSection({ value, onChange, errors, prefix = "schedule", 
       {value.level && count >= MIN_TRAINING_DAYS && <WeekPreview days={value.training_days} stage={stage ?? (value.level === "beginner" ? 1 : 2)} />}
 
       <Field label="Соати тренировка" htmlFor="time" error={err("training_time")} hint="Ёдраскунӣ 30 дақиқа пеш аз он меояд">
-        <Select id="time" value={value.training_time} onChange={(e) => onChange({ ...value, training_time: e.target.value })}>
-          {TIMES.map((t) => <option key={t} value={t}>{t}</option>)}
-        </Select>
+        <GlassPicker id="time" value={value.training_time} onChange={(training_time) => onChange({ ...value, training_time })}
+          options={TIMES.map((t) => ({ value: t, label: t }))}
+          icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>} />
       </Field>
     </div>
   );

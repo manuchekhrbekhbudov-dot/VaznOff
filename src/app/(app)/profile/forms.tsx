@@ -20,7 +20,7 @@ import { changePhone, deleteAccount } from "@/app/actions/account";
 import { updateClientProfile, updatePersonal, updateTrainerProfile } from "@/app/actions/profile";
 import { PasswordInput } from "@/components/PasswordInput";
 import { Fold } from "@/components/Fold";
-import { CityPicker } from "@/components/CityPicker";
+import { CityPicker } from "@/components/GlassPicker";
 import { Msg, useAction } from "@/components/useAction";
 import { IconCalendar, IconHeart, IconHome, IconScale } from "@/components/icons";
 
