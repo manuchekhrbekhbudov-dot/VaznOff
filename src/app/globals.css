@@ -293,6 +293,9 @@ body {
 [data-theme="dark"] .theme-glass.is-wide { color: #fff; }
 @media (max-width: 399px) { .theme-glass.is-wide { padding-inline: 0.5rem; } }
 @media (max-width: 359px) { .theme-glass.is-wide { padding-inline: 0.375rem; } }
+/* тугмаи забон: парчам, ном ва тирча паҳлӯи ҳам */
+.theme-glass.is-flag { display: flex; align-items: center; gap: 0.375rem; }
+@media (max-width: 359px) { .theme-glass.is-flag { gap: 0.25rem; } }
 .group:active .theme-glass { transform: scale(0.88); }
 /* телефони суст ва саҳифаи пинҳон: дурахш намеҷунбад */
 :is([data-lite], [data-slow]) .theme-glass::after { animation: none; }
