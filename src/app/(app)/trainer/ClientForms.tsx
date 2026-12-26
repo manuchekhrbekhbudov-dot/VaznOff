@@ -78,9 +78,13 @@ export function CommentForm({ logId, initial }: { logId: number; initial: string
   const [text, setText] = useState(initial ?? "");
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink">
-        <IconChat size={16} /> {initial ? "Шарҳро иваз кардан" : "Шарҳ навиштан"}
-      </button>
+      <>
+        <button type="button" onClick={() => { a.setMsg(null); setOpen(true); }} className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink">
+          <IconChat size={16} /> {initial ? "Шарҳро иваз кардан" : "Шарҳ навиштан"}
+        </button>
+        {/* шарҳ баъди навшавии саҳифа мебарояд: дар интернети суст бе ин паём намефаҳмед, ки рафт ё не */}
+        <Msg m={a.msg} />
+      </>
     );
   }
   return (

@@ -143,8 +143,11 @@ async function main() {
     await p.getByRole("button", { name: "Шарҳ навиштан" }).first().click();
     await p.getByRole("button", { name: "Офарин!" }).click();
     await p.getByRole("button", { name: "Шарҳро фиристодан" }).click();
-    await p.getByText("Офарин!").first().waitFor({ timeout: 10000 }).catch(() => {});
-    check(await p.getByText("Офарин!").first().isVisible(), "Тренер ба хӯрок шарҳ навишт");
+    // «Офарин!» дар тугмаи тайёр ҳам ҳаст, пас худи шарҳи сабтшударо интизор мешавем
+    const note = p.locator("li p", { hasText: "Офарин!" }).first();
+    await p.getByText("Шарҳ нигоҳ дошта шуд").waitFor({ timeout: 10000 }).catch(() => {});
+    await note.waitFor({ timeout: 10000 }).catch(() => {});
+    check(await note.isVisible() && await p.getByText("Шарҳ нигоҳ дошта шуд").isVisible(), "Тренер ба хӯрок шарҳ навишт, паёми тасдиқ ҳаст");
     await shot(p, "s5-02-trainer-client");
     // Хӯроки вазнинро ба мизоҷ фиристодан мумкин нест
     await p.locator("button[aria-expanded]").filter({ hasText: "нисфирӯзӣ" }).first().click();
