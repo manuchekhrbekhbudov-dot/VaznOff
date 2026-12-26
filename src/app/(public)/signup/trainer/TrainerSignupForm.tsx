@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Alert, Button, Card, Choice, Field, Input, Select, Textarea } from "@/components/ui";
 import { ConsentBox } from "@/components/ConsentBox";
-import { CityPicker } from "@/components/CityPicker";
+import { CityPicker } from "@/components/GlassPicker";
 import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
 import type { City, Errors, Gym } from "@/components/client-form/sections";
 import { signIn, warmClient } from "@/lib/supabase/client";
