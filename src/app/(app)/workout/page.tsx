@@ -92,7 +92,7 @@ export default async function WorkoutPage() {
 
   // тренировка рафта истодааст
   const [{ data: logs }, lib] = await Promise.all([
-    supabase.from("exercise_logs").select("exercise_id, rating, weight_kg").eq("workout_id", row.id),
+    supabase.from("exercise_logs").select("exercise_id, rating, weight_kg").eq("workout_id", row.id).throwOnError(),
     getLibrary(),
   ]);
   const logged = Object.fromEntries((logs ?? []).map((l) => [l.exercise_id, { rating: l.rating, weight: l.weight_kg == null ? null : Number(l.weight_kg) }]));

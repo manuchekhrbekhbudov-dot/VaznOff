@@ -4,7 +4,8 @@ import { deliverPendingNotifications } from "@/lib/telegram-bot";
 import { deliverPush } from "@/lib/data/push";
 import { maybeSendDailyReport } from "@/lib/admin-telegram";
 
-export const maxDuration = 30;
+/** Паёмҳо то 40 сония мераванд (DELIVERY_MS) ва боз ҳисоботи шабона */
+export const maxDuration = 60;
 
 /**
  * Ҳар 5 дақиқа pg_cron (функсияи cron_tick дар база) ин ҷоро даъват мекунад.
@@ -17,10 +18,13 @@ export async function POST(request: Request) {
   const { data: ok } = await admin.rpc("cron_secret_ok", { p_secret: got });
   if (!ok) return new Response("forbidden", { status: 403 });
 
-  // Хабар ба худи телефон аз Telegram вобаста нест
-  const push = await deliverPush();
-  if (!telegramConfigured()) return Response.json({ telegram: "not configured", ...push });
+  // Хабар ба худи телефон аз Telegram вобаста нест: якҷоя мераванд, якдигарро интизор намешаванд
+  const [push, telegram] = await Promise.all([deliverPush(), telegramTick()]);
+  return Response.json({ ...telegram, ...push });
+}
 
+async function telegramTick() {
+  if (!telegramConfigured()) return { telegram: "not configured" };
   // Webhook-и бот: агар суроға дигар бошад, худкор насб мекунем
   const want = `${siteUrl()}/api/telegram/webhook`;
   const info = await tgApi<{ url: string }>("getWebhookInfo", {});
@@ -43,5 +47,5 @@ export async function POST(request: Request) {
 
   const delivered = await deliverPendingNotifications();
   const report = await maybeSendDailyReport();
-  return Response.json({ webhook, ...delivered, ...push, report });
+  return { webhook, ...delivered, report };
 }

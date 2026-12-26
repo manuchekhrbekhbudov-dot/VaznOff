@@ -1,10 +1,10 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/phone";
-import { escapeHtml, sendTelegramMessage, siteUrl } from "@/lib/telegram";
+import { escapeHtml, sendTelegramMessage, siteUrl, tgBusy, tgSend } from "@/lib/telegram";
 import { adminChatId, buildReportText, isAdminChat, notifyAdmin } from "@/lib/admin-telegram";
 import { periodDay } from "@/lib/admin-report";
-import { DAY_ONLY, isQuiet } from "@/lib/web-push";
+import { DAY_ONLY, DELIVERY_MS, freshOnly, isQuiet } from "@/lib/web-push";
 
 /** Қисмҳои лозимии Update аз Telegram */
 export type TgUpdate = {
@@ -98,7 +98,8 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
   // 1б) Чати админ: ҷавоб ба паёми корбар (Reply) ва /report
   if (isAdminChat(chatId)) {
     if (text === "/report") {
-      await sendTelegramMessage(chatId, await buildReportText(periodDay(new Date())));
+      await sendTelegramMessage(chatId, await buildReportText(periodDay(new Date()))
+        .catch(() => "Ҳисобот ҳоло тайёр нашуд. Баъди якчанд дақиқа боз /report нависед."));
       return;
     }
     const target = msg.reply_to_message?.text?.match(/🆔\s*(-?\d{3,20})/)?.[1];
@@ -184,30 +185,48 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
   await sendTelegramMessage(chatId, helpText());
 }
 
-const SEND_LIMIT = 60;
+/** Telegram дар як сония то 30 паём мегирад */
+const PER_SECOND = 25;
 
-/** Хабарҳои навро (24 соати охир) ба Telegram мефиристад. */
-export async function deliverPendingNotifications(): Promise<{ sent: number; failed: number }> {
+/**
+ * Хабарҳои навро (24 соати охир) ба Telegram мефиристад, то вақти тик тамом шавад. Ёдраскунии машқи соати 18:00
+ * ба ҳама якбора пайдо мешавад: яке баъди дигар ба ҳазор мизоҷ баъди як соат мерасид.
+ */
+export async function deliverPendingNotifications(now = new Date()): Promise<{ sent: number; failed: number }> {
   const admin = createAdminClient();
-  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
-  let q = admin.from("notifications")
-    .select("id, title, body, data, profiles!inner(telegram_chat_id)")
-    .is("telegram_sent_at", null).gte("created_at", since)
-    .not("profiles.telegram_chat_id", "is", null).eq("profiles.status", "active")
-    .order("created_at").limit(SEND_LIMIT);
-  // «Мо шуморо интизорем» нисфи шаб сохта мешавад: онро саҳар мефиристем
-  if (isQuiet(new Date())) q = q.not("kind", "in", `(${DAY_ONLY.join(",")})`);
-  const { data: rows } = await q;
+  const end = Date.now() + DELIVERY_MS;
   let sent = 0, failed = 0;
-  for (const n of rows ?? []) {
-    const chat = (n.profiles as unknown as { telegram_chat_id: number | null }).telegram_chat_id;
-    if (!chat) continue;
-    const { path } = n.data as { path?: string };
-    const text = `🔔 <b>${escapeHtml(n.title)}</b>${n.body ? `\n${escapeHtml(n.body)}` : ""}\n\n${siteUrl()}${path ?? ""}`;
-    const ok = await sendTelegramMessage(chat, text);
-    if (ok) sent++; else failed++;
-    // Агар фиристода нашуд (масалан, бот баста шуд), такрор намекунем — хабар дар сайт ҳаст.
-    await admin.from("notifications").update({ telegram_sent_at: new Date().toISOString() }).eq("id", n.id);
+  /** Telegram банд буд: баъди кор қайдашро мегирем, то бо тики навбатӣ раванд */
+  const later: number[] = [];
+  while (Date.now() < end) {
+    const second = new Promise((ok) => setTimeout(ok, 1000));
+    let q = admin.from("notifications")
+      .select("id, title, body, data, profiles!inner(telegram_chat_id)")
+      .is("telegram_sent_at", null).gte("created_at", new Date(now.getTime() - 24 * 3600_000).toISOString())
+      .or(freshOnly(now))
+      .not("profiles.telegram_chat_id", "is", null).eq("profiles.status", "active")
+      .order("created_at").order("id").limit(PER_SECOND);
+    // «Мо шуморо интизорем» нисфи шаб сохта мешавад: онро саҳар мефиристем
+    if (isQuiet(now)) q = q.not("kind", "in", `(${DAY_ONLY.join(",")})`);
+    const { data: rows } = await q;
+    if (!rows?.length) break;
+    // Аввал қайд мекунем: агар сервер дар миёна қатъ шавад, ҳамон хабар дубора намеояд
+    const { data: mine } = await admin.from("notifications").update({ telegram_sent_at: now.toISOString() })
+      .in("id", rows.map((r) => r.id)).is("telegram_sent_at", null).select("id");
+    const taken = new Set((mine ?? []).map((r) => r.id));
+    const before = later.length;
+    await Promise.all(rows.filter((n) => taken.has(n.id)).map(async (n) => {
+      const { path } = n.data as { path?: string };
+      const r = await tgSend(n.profiles.telegram_chat_id!,
+        `🔔 <b>${escapeHtml(n.title)}</b>${n.body ? `\n${escapeHtml(n.body)}` : ""}\n\n${siteUrl()}${path ?? ""}`);
+      if (r.ok) sent++; else failed++;
+      // Бот баста шуд: такрор намекунем, хабар дар сайт ҳаст
+      if (tgBusy(r)) later.push(n.id);
+    }));
+    // нисфи даста нарафт: Telegram ҳоло ҷавоб намедиҳад, бештар фишор намеоварем
+    if (rows.length < PER_SECOND || later.length - before > PER_SECOND / 2) break;
+    await second;
   }
+  if (later.length) await admin.from("notifications").update({ telegram_sent_at: null }).in("id", later);
   return { sent, failed };
 }

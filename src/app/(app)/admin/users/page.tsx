@@ -26,7 +26,7 @@ export default async function AdminUsers({ searchParams }: PageProps<"/admin/use
   if (tab === "blocked") query = query.eq("status", "blocked");
   else if (tab) query = query.eq("role", tab);
   if (filter) query = query.ilike(filter.column, filter.pattern);
-  const { data, count } = await query.order("created_at", { ascending: false }).order("id").range((page - 1) * PAGE, page * PAGE - 1);
+  const { data, count } = await query.order("created_at", { ascending: false }).order("id").range((page - 1) * PAGE, page * PAGE - 1).throwOnError();
   const users = data ?? [], total = count ?? 0;
   const last = await lastActivity(users.filter((u) => u.role === "client").map((u) => u.id));
   const url = (o: { f?: string; page?: number }) => {

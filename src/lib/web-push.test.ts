@@ -1,6 +1,6 @@
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, verify } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { encryptPush, isQuiet, newPushKeys, pushEndpointOk, pushKeysOk, vapidHeader } from "./web-push";
+import { encryptPush, freshOnly, isQuiet, newPushKeys, pushEndpointOk, pushKeysOk, vapidHeader } from "./web-push";
 
 const raw = (s: string) => Buffer.from(s, "base64url");
 // Мисоли худи RFC 8291, қисми 5: https://www.rfc-editor.org/rfc/rfc8291#section-5
@@ -69,5 +69,9 @@ describe("Web Push", () => {
   it("аз 22:00 то 7:00 (Душанбе) шаб аст", () => {
     const at = (h: string) => isQuiet(new Date(`2026-12-24T${h}:00+05:00`));
     expect([at("21:59"), at("22:00"), at("00:05"), at("06:59"), at("07:00"), at("12:00")]).toEqual([false, true, true, true, false, false]);
+  });
+
+  it("«тренировка баъд аз 30 дақиқа» баъди 30 дақиқа фиристода намешавад, дигар паёмҳо мераванд", () => {
+    expect(freshOnly(new Date("2026-12-24T18:00:00Z"))).toBe("kind.neq.workout_reminder,created_at.gte.2026-12-24T17:30:00.000Z");
   });
 });

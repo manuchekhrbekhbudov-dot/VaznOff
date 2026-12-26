@@ -15,7 +15,7 @@ export const metadata = { title: "Отзывҳо — админ" };
 export default async function AdminReviews() {
   await requireUser(["admin"]);
   const { data } = await createAdminClient().from("reviews")
-    .select("*, profile:profiles!inner(full_name, status)").order("updated_at", { ascending: false }).limit(300);
+    .select("*, profile:profiles!inner(full_name, status)").order("updated_at", { ascending: false }).limit(300).throwOnError();
   const rows = await Promise.all((data ?? []).map(async (r) => {
     const p = r.status === "waiting" ? await getClientProfile(r.client_id) : null;
     return { ...r, why: p && waitReason(finisherResult(p), r.body) };

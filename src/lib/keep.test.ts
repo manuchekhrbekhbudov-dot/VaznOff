@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KEEP_PCT, keepOf, keepPercent, keepTicks, keptWeeks } from "./keep";
+import { KEEP_PCT, keepOf, keepPercent, keepTicks, keepingNow, keptWeeks } from "./keep";
 
 const at = (...kg: number[]) => kg.map((k, i) => ({ date: `2026-10-${String(1 + i * 7).padStart(2, "0")}`, kg: k }));
 
@@ -16,6 +16,15 @@ describe("нигоҳ доштани вазн", () => {
     expect(k.since).toBe("2026-10-15");
     expect(k.reached).toEqual({ date: "2026-10-15", kg: 80 });
     expect(k.below).toBe(false);
+  });
+  it("аз як вазн маълум аст, ки нигоҳ медорад ё не; танҳо дар байни мақсад ва ҳадди боло таърих лозим", () => {
+    expect([80, 79.9, 70, 82.5, 95, 80.1, 82.4].map((kg) => keepingNow(kg, 80))).toEqual([true, true, true, false, false, null, null]);
+    // ҷавоби зуд ҳеҷ гоҳ ба ҳисоби пурра мухолиф нест
+    for (const past of [[90, 79.8], [90, 85], [80, 81]])
+      for (let kg = 74; kg < 90; kg += 0.1) {
+        const quick = keepingNow(kg, 80);
+        if (quick !== null) expect(keepOf(at(...past, kg), 80, past[0]).since !== null, `${past} → ${kg}`).toBe(quick);
+      }
   });
   it("фарқи муқаррарӣ дар дохили доира нақшаро иваз намекунад", () => {
     const k = keepOf(at(90, 79.8, 81.5, 82.4), 80, 90);

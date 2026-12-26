@@ -69,7 +69,7 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
   // таърихи вазнҳои худи мизоҷ
   const { data: history } = user.role === "client" && e.uses_weight
     ? await supabase.from("exercise_logs").select("log_date, weight_kg, rating")
-        .eq("client_id", user.id).eq("exercise_id", e.id).order("log_date", { ascending: false }).limit(10)
+        .eq("client_id", user.id).eq("exercise_id", e.id).order("log_date", { ascending: false }).limit(10).throwOnError()
     : { data: null };
 
   return (

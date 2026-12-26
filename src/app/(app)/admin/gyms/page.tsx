@@ -12,7 +12,7 @@ export default async function AdminGyms() {
   await requireUser(["admin"]);
   const { data } = await createAdminClient().from("gyms")
     .select("id, name, approved, city_id, city:cities(name), author:profiles!gyms_created_by_fk(full_name), clients:client_profiles(count), trainers:trainer_profiles(count)")
-    .is("merged_into_id", null).order("city_id").order("name");
+    .is("merged_into_id", null).order("city_id").order("name").throwOnError();
   const gyms = (data ?? []).map((g) => ({ ...g, people: count(g.clients) + count(g.trainers) }));
   const groups = [
     { id: "new", title: "Интизори тасдиқ", list: gyms.filter((g) => !g.approved), empty: "Зали нав нест." },

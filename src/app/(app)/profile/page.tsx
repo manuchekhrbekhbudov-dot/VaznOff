@@ -26,8 +26,8 @@ export default async function ProfilePage() {
     user.role === "admin" ? { cities: [], gyms: [] } : getPlaces(),
     user.role === "client" ? clientRow(user.id) : null,
     user.role === "client" ? supabase.from("trainer_clients").select("status, trainer:profiles!trainer_clients_trainer_id_fkey(full_name)")
-      .eq("client_id", user.id).in("status", ["pending", "active"]).maybeSingle() : null,
-    user.role === "trainer" ? supabase.from("trainer_profiles").select("*").eq("user_id", user.id).single() : null,
+      .eq("client_id", user.id).in("status", ["pending", "active"]).maybeSingle().throwOnError() : null,
+    user.role === "trainer" ? supabase.from("trainer_profiles").select("*").eq("user_id", user.id).single().throwOnError() : null,
   ]);
 
   let clientInitial: ClientInitial | null = null;

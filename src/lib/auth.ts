@@ -1,8 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { DB_WAIT_MS, clientRow } from "./data/row";
+import { clientRow } from "./data/row";
 import { createClient } from "./supabase/server";
+import { readClaims } from "./supabase/wait";
 
 export type Role = "client" | "trainer" | "admin";
 export type CurrentUser = {
@@ -22,14 +23,14 @@ export type CurrentUser = {
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const uid = data?.claims?.sub;
+  const { claims, unsure } = await readClaims(supabase.auth);
+  if (unsure) throw new Error("AUTH no answer");
+  const uid = claims?.sub;
   if (!uid) return null;
   const { data: p, error } = await supabase
     .from("profiles")
     .select("id, role, full_name, phone, phone2, status, telegram_verified, telegram_chat_id")
     .eq("id", uid)
-    .abortSignal(AbortSignal.timeout(DB_WAIT_MS))
     .maybeSingle();
   // PGRST30x — токен кӯҳна ё нодуруст аст: аз нав ворид шудан лозим
   if (error && !error.code?.startsWith("PGRST30")) throw new Error(`DB no answer: ${error.message}`);

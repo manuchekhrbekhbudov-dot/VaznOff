@@ -16,6 +16,10 @@ const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00
 /** Доираи вазн баъди мақсад, кг */
 export const keepRange = (goalKg: number) => ({ lo: round1(goalKg * (1 - KEEP_PCT / 100)), hi: round1(goalKg * (1 + KEEP_PCT / 100)) });
 
+/** Аз вазни охирин: нигоҳ медорад ё не. null: вазн байни мақсад ва болои доира аст, инро танҳо таърих мегӯяд (keepOf). */
+export const keepingNow = (nowKg: number, goalKg: number): boolean | null =>
+  nowKg <= goalKg ? true : nowKg > keepRange(goalKg).hi ? false : null;
+
 export type Keep = {
   /** аз кадом рӯз вазнро нигоҳ медорем; null — ҳоло кам мекунем (ё аз нав кам мекунем) */
   since: string | null;

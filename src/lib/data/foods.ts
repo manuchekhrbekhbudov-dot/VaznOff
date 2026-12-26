@@ -6,28 +6,18 @@ import { createAdminClient } from "../supabase/admin";
 import { createClient } from "../supabase/server";
 import { addDays } from "../training/plan";
 import { LIBRARY_CACHE, light } from "./library";
+import { allRows } from "./rows";
 import { buildWeekMenu, mondayOf, type FoodRow, type Meal, type MenuPick } from "../nutrition";
 import type { ClientProfile } from "./client";
-
-const PAGE = 1000;
 
 export type FoodFull = FoodRow & { needs_verification: boolean; active: boolean; is_recipe: boolean; source: string | null; source_url?: string | null };
 
 /** `select("*")`: то миграция сутунҳои нав набошанд ҳам, саҳифа кор мекунад */
 async function readFoods(db: Awaited<ReturnType<typeof createClient>>): Promise<FoodFull[]> {
-  const items: { recipe_id: number; ingredient_id: number; grams: number }[] = [];
-  const loadItems = async () => {
-    for (let from = 0; ; from += PAGE) {
-      const { data, error } = await db.from("food_recipe_items").select("recipe_id, ingredient_id, grams")
-        .order("recipe_id").order("grams", { ascending: false }).order("ingredient_id").range(from, from + PAGE - 1);
-      if (error) throw new Error(error.message);
-      items.push(...data);
-      if (data.length < PAGE) return;
-    }
-  };
-  const [{ data: foods, error }] = await Promise.all([
+  const [{ data: foods, error }, items] = await Promise.all([
     db.from("foods").select("*").order("name_tj").order("id"),
-    loadItems(),
+    allRows((from, to) => db.from("food_recipe_items").select("recipe_id, ingredient_id, grams")
+      .order("recipe_id").order("grams", { ascending: false }).order("ingredient_id").range(from, to)),
   ]);
   // хато дар хотира нигоҳ дошта намешавад ва ҳамчун «меню холист» нишон дода намешавад
   if (error) throw new Error(error.message);

@@ -39,4 +39,14 @@ describe("ҳисоботи шабонаи админ", () => {
     expect(t).toContain("Рафтанд (аккаунтро нест карданд):</b> 1");
     expect(t).toContain("10 мизоҷ · 2 тренер");
   });
+  it("рӯзи сернуфуз: паём аз ҳадди Telegram намегузарад, шумора дуруст мемонад", () => {
+    const people = (n: number, name: string) => Array.from({ length: n }, () => ({ full_name: name, phone: "+992900000001" }));
+    const base = { day: "2026-12-21", left: { client: 0, trainer: 0 }, activeClients: 300, workoutsDone: 120, totalClients: 900, totalTrainers: 80 };
+    const usual = formatDailyReport({ ...base, newClients: people(40, "Фаррух Раҳимов"), newTrainers: people(2, "Зебо Саидова") });
+    expect(usual).toContain("… ва боз 10 нафар");
+    const long = formatDailyReport({ ...base, newClients: people(120, "Ф".repeat(80)), newTrainers: people(40, "Р".repeat(80)) });
+    expect(long.length).toBeLessThanOrEqual(4096);
+    expect(long).toContain("Мизоҷон: 120");
+    expect(long).toContain("Тренерон: 40");
+  });
 });

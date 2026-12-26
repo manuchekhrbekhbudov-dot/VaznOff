@@ -75,5 +75,10 @@ export function vapidHeader(endpoint: string, keys: PushKeys, subject: string, n
 
 /** Ин паёмҳо шабона намераванд: телефон касеро аз хоб бедор накунад */
 export const DAY_ONLY = ["missed_3", "client_missed_3", "weigh_reminder", "comeback", "weekly_summary"];
+/** Ҳар тик (5 дақиқа) чанд вақт мефиристад; боқимонда бо тики навбатӣ меравад. Ҳадди роут: maxDuration. */
+export const DELIVERY_MS = 40_000;
+/** «Тренировка баъд аз 30 дақиқа» баъди 30 дақиқа маъно надорад: онро дигар намефиристем (филтри PostgREST) */
+export const freshOnly = (now: Date): string =>
+  `kind.neq.workout_reminder,created_at.gte.${new Date(now.getTime() - 30 * 60_000).toISOString()}`;
 /** Аз 22:00 то 7:00 бо вақти Душанбе (UTC+5) */
 export const isQuiet = (now: Date): boolean => { const h = (now.getUTCHours() + 5) % 24; return h >= 22 || h < 7; };

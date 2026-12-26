@@ -32,7 +32,7 @@ export default async function MyTrainerPage({ searchParams }: PageProps<"/profil
   const supabase = await createClient();
   const [{ data: link }, { data: trainers }, woman] = await Promise.all([
     supabase.from("trainer_clients").select("id, status, trainer_id, trainer:profiles!trainer_clients_trainer_id_fkey(full_name)")
-      .eq("client_id", user.id).in("status", ["pending", "active"]).maybeSingle(),
+      .eq("client_id", user.id).in("status", ["pending", "active"]).maybeSingle().throwOnError(),
     supabase.rpc("list_trainers", {}),
     isWoman(user),
   ]);

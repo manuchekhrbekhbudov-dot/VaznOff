@@ -50,9 +50,9 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
     getClientProfile(user.id),
     loadTrainingState(user.id, supabase),
     unread(),
-    supabase.from("group_members").select("group:trainer_groups(name)").eq("client_id", user.id).maybeSingle(),
-    supabase.from("food_logs").select("kcal, meal").eq("client_id", user.id).eq("eaten_on", today),
-    supabase.from("weight_logs").select("id").eq("client_id", user.id).eq("log_date", today).limit(1),
+    supabase.from("group_members").select("group:trainer_groups(name)").eq("client_id", user.id).maybeSingle().throwOnError(),
+    supabase.from("food_logs").select("kcal, meal").eq("client_id", user.id).eq("eaten_on", today).throwOnError(),
+    supabase.from("weight_logs").select("id").eq("client_id", user.id).eq("log_date", today).limit(1).throwOnError(),
     publicReviews(),
   ]);
   if (!p || !loaded) redirect("/profile");

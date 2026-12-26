@@ -88,14 +88,14 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
   for (const week of [today, addDays(monday, 7)]) preloadPicks(id, week);
   const [{ data: link }, p, { data: prof }, { data: logs }, { data: ms }, { data: done }, { data: daily }] = await Promise.all([
     supabase.from("trainer_clients").select("id, created_at, responded_at")
-      .eq("trainer_id", user.id).eq("client_id", id).eq("status", "active").maybeSingle(),
+      .eq("trainer_id", user.id).eq("client_id", id).eq("status", "active").maybeSingle().throwOnError(),
     getClientProfile(id),
-    supabase.from("profiles").select("full_name, phone").eq("id", id).maybeSingle(),
+    supabase.from("profiles").select("full_name, phone").eq("id", id).maybeSingle().throwOnError(),
     supabase.from("food_logs").select("id, eaten_on, meal, custom_name, grams, kcal, photo_path, trainer_comment, from_menu, food:foods(name_tj)")
-      .eq("client_id", id).gte("eaten_on", addDays(today, -6)).order("eaten_on", { ascending: false }).order("created_at"),
-    supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", id).order("measured_on"),
-    supabase.from("workouts").select("workout_date, status").eq("client_id", id).or(DONE_OR_STOPPED).gte("workout_date", addDays(monday, -21)),
-    supabase.from("daily_metrics").select("day, sleep_hours, steps").eq("client_id", id).gte("day", addDays(today, -6)).order("day", { ascending: false }),
+      .eq("client_id", id).gte("eaten_on", addDays(today, -6)).order("eaten_on", { ascending: false }).order("created_at").throwOnError(),
+    supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", id).order("measured_on").throwOnError(),
+    supabase.from("workouts").select("workout_date, status").eq("client_id", id).or(DONE_OR_STOPPED).gte("workout_date", addDays(monday, -21)).throwOnError(),
+    supabase.from("daily_metrics").select("day, sleep_hours, steps").eq("client_id", id).gte("day", addDays(today, -6)).order("day", { ascending: false }).throwOnError(),
   ]);
   if (!link || !p || !prof) notFound();
   const medical = p.medical.length > 0;

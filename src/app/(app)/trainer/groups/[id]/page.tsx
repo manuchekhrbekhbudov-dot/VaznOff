@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { todayISO } from "@/lib/health";
+import { medicalFlags, minGoalKg } from "@/lib/safety";
+import { groupMembers } from "@/lib/data/trainer";
 import { addDays, isoDow } from "@/lib/training/plan";
 import { formatISODateTj } from "@/lib/labels";
 import { dec } from "@/lib/format";
@@ -19,49 +21,32 @@ export default async function TrainerGroupPage({ params }: PageProps<"/trainer/g
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const supabase = await createClient();
-  const { data: g } = await supabase.from("trainer_groups")
-    .select("*")
-    .eq("id", id).eq("trainer_id", user.id).maybeSingle();
-  if (!g) notFound();
-
   const today = todayISO();
-  const weekStart = addDays(today, 1 - isoDow(today));
-  const { data: memberRows } = await supabase.from("group_members")
-    .select("client_id, show_in_rating, joined_at").eq("group_id", id).order("joined_at");
-  const ids = (memberRows ?? []).map((m) => m.client_id);
-
-  const [{ data: profiles }, { data: cps }, { data: weights }, { data: workouts }, { data: lastDone }, board] = await Promise.all([
-    supabase.from("profiles").select("id, full_name").in("id", ids),
-    supabase.from("client_profiles").select("user_id, start_weight, goal_weight, training_days").in("user_id", ids),
-    supabase.from("effective_weights").select("client_id, log_date, weight").in("client_id", ids)
-      .order("log_date", { ascending: false }),
-    supabase.from("workouts").select("client_id").in("client_id", ids).eq("status", "done")
-      .gte("workout_date", weekStart).lte("workout_date", today),
-    supabase.from("workouts").select("client_id, workout_date").in("client_id", ids).eq("status", "done")
-      .order("workout_date", { ascending: false }).limit(500),
+  // гурӯҳи бегонаро RLS нишон намедиҳад: рӯйхат холӣ меояд ва саҳифа «Ёфт нашуд» мегӯяд
+  const [{ data: g }, rows, board] = await Promise.all([
+    supabase.from("trainer_groups").select("*").eq("id", id).eq("trainer_id", user.id).maybeSingle().throwOnError(),
+    groupMembers(id, addDays(today, 1 - isoDow(today)), today),
     supabase.rpc("group_leaderboard", { p_group: id }),
   ]);
+  if (!g) notFound();
 
   const host = (await headers()).get("host");
   const proto = host?.startsWith("localhost") || host?.startsWith("127.") ? "http" : "https";
   const link = `${proto}://${host}/group?code=${g.join_code}`;
 
-  const members = (memberRows ?? []).map((m) => {
-    const p = profiles?.find((x) => x.id === m.client_id);
-    const cp = cps?.find((x) => x.user_id === m.client_id);
-    const current = weights?.find((w) => w.client_id === m.client_id);
-    const week = (workouts ?? []).filter((w) => w.client_id === m.client_id);
-    const last = lastDone?.find((w) => w.client_id === m.client_id);
+  const members = rows.map(({ client_id, client: p }) => {
+    const cp = p?.cp;
     const start = cp ? Number(cp.start_weight) : null;
-    const now = current?.weight != null ? Number(current.weight) : null;
+    const now = p?.weights[0] ? Number(p.weights[0].weight) : null;
     return {
-      id: m.client_id,
+      id: client_id,
       name: p?.full_name ?? "–",
-      done: week.length,
-      planned: cp?.training_days?.length ?? 0,
-      last: last?.workout_date ?? null,
+      done: p?.week.length ?? 0,
+      planned: cp?.training_days.length ?? 0,
+      last: p?.last[0]?.workout_date ?? null,
       start, now,
-      goal: cp ? Number(cp.goal_weight) : null,
+      // ҳамон қоидаи рӯйхати мизоҷон: мақсади аз ҳад кам бардошта мешавад, бо беморӣ нишон дода намешавад
+      goal: cp && !medicalFlags(cp).length ? Math.max(Number(cp.goal_weight), minGoalKg(Number(cp.height_cm))) : null,
       diff: start != null && now != null ? Math.round((now - start) * 10) / 10 : null,
     };
   });

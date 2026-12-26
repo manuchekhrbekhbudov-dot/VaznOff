@@ -45,13 +45,13 @@ export default async function ProgressPage() {
   const [p, { data: own }, { data: ms }, { data: photos }, { data: daily }, { data: wk }] = await Promise.all([
     getClientProfile(user.id),
     supabase.from("weight_logs").select("id, log_date, weight, by_trainer").eq("client_id", user.id)
-      .order("log_date", { ascending: false }).limit(12),
-    supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", user.id).order("measured_on"),
-    supabase.from("progress_photos").select("id, taken_on, front_path, side_path").eq("client_id", user.id).order("taken_on"),
+      .order("log_date", { ascending: false }).limit(12).throwOnError(),
+    supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", user.id).order("measured_on").throwOnError(),
+    supabase.from("progress_photos").select("id, taken_on, front_path, side_path").eq("client_id", user.id).order("taken_on").throwOnError(),
     supabase.from("daily_metrics").select("day, sleep_hours, steps").eq("client_id", user.id)
-      .gte("day", addDays(today, -13)).order("day", { ascending: false }),
+      .gte("day", addDays(today, -13)).order("day", { ascending: false }).throwOnError(),
     supabase.from("workouts").select("workout_date, status").eq("client_id", user.id).lte("workout_date", today)
-      .order("workout_date", { ascending: false }).limit(400),
+      .order("workout_date", { ascending: false }).limit(1000).throwOnError(),
   ]);
   if (!p) redirect("/profile");
   const medical = p.medical.length > 0;

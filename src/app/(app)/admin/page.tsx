@@ -19,24 +19,24 @@ export default async function AdminHome() {
   await requireUser(["admin"]);
   const db = createAdminClient();
   const today = todayISO();
-  const [o, { data: recent }, { data: pending }, { data: ex }, { data: dishes }, { count: noSource }, { data: reviews }] = await Promise.all([
+  const [o, { data: recent }, { data: pending }, { data: ex }, { data: dishes }, { count: noSource }, { count: shown }, { count: waiting }] = await Promise.all([
     getOverview(),
-    db.from("profiles").select("id, full_name, phone, role, status, created_at").neq("role", "admin").order("created_at", { ascending: false }).limit(5),
+    db.from("profiles").select("id, full_name, phone, role, status, created_at").neq("role", "admin").order("created_at", { ascending: false }).limit(5).throwOnError(),
     db.from("trainer_profiles")
       .select("user_id, experience_years, bio, city:cities(name), gym:gyms(name), profile:profiles!inner(full_name, phone, status)")
-      .eq("approved", false).eq("profile.status", "active").order("created_at"),
-    db.from("exercises").select("id, video_url, image_url").eq("active", true),
-    db.from("foods").select("id, image_url").eq("active", true).eq("on_menu", true),
-    db.from("foods").select("id", { count: "exact", head: true }).eq("active", true).eq("verified", false),
-    db.from("reviews").select("status"),
+      .eq("approved", false).eq("profile.status", "active").order("created_at").throwOnError(),
+    db.from("exercises").select("id, video_url, image_url").eq("active", true).throwOnError(),
+    db.from("foods").select("id, image_url").eq("active", true).eq("on_menu", true).throwOnError(),
+    db.from("foods").select("id", { count: "exact", head: true }).eq("active", true).eq("verified", false).throwOnError(),
+    db.from("reviews").select("client_id", { count: "exact", head: true }).eq("status", "shown").throwOnError(),
+    db.from("reviews").select("client_id", { count: "exact", head: true }).eq("status", "waiting").throwOnError(),
   ]);
-  const reviewsIn = (status: string) => (reviews ?? []).filter((r) => r.status === status).length;
   const noMedia = (ex ?? []).filter((e) => !e.video_url && !e.image_url).length;
   const noPhoto = (dishes ?? []).filter((d) => !d.image_url).length;
 
   const parts = [
     { href: "/admin/users", icon: IconUsers, title: "Корбарон", text: o ? `${o.clients} мизоҷ, ${o.trainers} тренер` : "Ҷустуҷӯ, бастан, пароли нав", todo: null },
-    { href: "/admin/reviews", icon: IconStar, title: "Отзывҳо", text: `${reviewsIn("shown")} дар сайт`, todo: reviewsIn("waiting") ? `${reviewsIn("waiting")} отзыв тасдиқро интизор аст` : null },
+    { href: "/admin/reviews", icon: IconStar, title: "Отзывҳо", text: `${shown ?? 0} дар сайт`, todo: waiting ? `${waiting} отзыв тасдиқро интизор аст` : null },
     { href: "/admin/foods", icon: IconFood, title: "Хӯрокҳо", text: `${dishes?.length ?? 0} хӯроки меню`, todo: noPhoto ? `${noPhoto} бе акси воқеӣ` : noSource ? `${noSource} бе манбаъ` : null },
     { href: "/admin/exercises", icon: IconBook, title: "Китобхонаи машқҳо", text: `${ex?.length ?? 0} машқ`, todo: noMedia ? `${noMedia} бе видео ё акс` : null },
     { href: "/admin/gyms", icon: IconHome, title: "Залҳо", text: "Тасдиқ, ислоҳи ном, якҷоя кардан", todo: o?.gyms_pending ? `${o.gyms_pending} зали нав интизор аст` : null },

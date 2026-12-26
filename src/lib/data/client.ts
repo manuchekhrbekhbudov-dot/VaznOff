@@ -7,7 +7,7 @@ import { activityDays } from "@/lib/training/week";
 import { keepOf } from "../keep";
 import { mondayOf } from "../nutrition";
 import type { WeightPoint } from "../progress";
-import { clientRow, clientWeights } from "./row";
+import { clientRow, clientWeights, weightHistory } from "./row";
 
 /**
  * Профили мизоҷ бо ҳамаи ҳисобҳо. Норми калория, сафеда ва иловаи бехатарӣ танҳо дар ҳамин ҷо
@@ -19,10 +19,7 @@ export async function getClientProfile(userId: string) {
   const today = todayISO();
   const startDate = cp.created_at.slice(0, 10);
   const startKg = Number(cp.start_weight);
-  const weights: WeightPoint[] = [
-    { date: startDate, kg: logged.find((w) => w.date === startDate)?.kg ?? startKg },
-    ...logged.filter((w) => w.date > startDate),
-  ];
+  const weights: WeightPoint[] = weightHistory(startDate, startKg, logged);
 
   const age = ageFromBirthYear(cp.birth_year);
   const currentWeight = logged.length ? logged[logged.length - 1].kg : startKg;

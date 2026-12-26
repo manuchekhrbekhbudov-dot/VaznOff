@@ -91,6 +91,15 @@ async function main() {
     const r1 = await tick(), r2 = await tick();
     const mine = got.filter((g) => g.m.title.startsWith("Тренировка баъд"));
     check(mine.length === 1 && mine[0].m.path === "/workout" && mine[0].ttl === "1800", `Хабар ба телефон расид ва такрор нашуд (${r1.pushed}, ${r2.pushed})`);
+    // Тик дер монд: «баъд аз 30 дақиқа»-и кӯҳна намеравад, паёми муҳими ҳамон вақт меравад
+    const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+    await admin.from("push_subscriptions").update({ created_at: ago(120) }).eq("user_id", c.id);
+    await admin.from("notifications").insert([
+      { user_id: c.id, kind: "workout_reminder", title: "Ёдраскунии кӯҳна", body: "x", created_at: ago(45) },
+      { user_id: c.id, kind: "stage_up", title: "Паёми ҳамон вақт", body: "x", created_at: ago(45) },
+    ]);
+    await tick();
+    check(!got.some((g) => g.m.title === "Ёдраскунии кӯҳна") && got.filter((g) => g.m.title === "Паёми ҳамон вақт").length === 1, "Ёдраскунии тренировкае, ки вақташ гузашт, фиристода намешавад");
 
     // 3. Service worker-и ҳақиқӣ хабарро нишон медиҳад
     const cdp = await ctx.newCDPSession(p);

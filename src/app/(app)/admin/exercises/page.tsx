@@ -21,7 +21,7 @@ const TABS: [key: string, label: string, test: (e: Row) => boolean][] = [
 export default async function AdminExercises({ searchParams }: PageProps<"/admin/exercises">) {
   await requireUser(["admin"]);
   const f = one((await searchParams).f);
-  const { data } = await (await createClient()).from("exercises").select("*").order("muscle_group").order("name_tj");
+  const { data } = await (await createClient()).from("exercises").select("*").order("muscle_group").order("name_tj").throwOnError();
   const all = data ?? [];
   const tab = TABS.find(([k]) => k === f) ?? TABS[0];
   const list = all.filter(tab[2]);

@@ -145,7 +145,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
     searchParams,
     getClientProfile(user.id),
     supabase.from("food_logs").select("id, meal, custom_name, grams, kcal, protein, from_menu, photo_path, trainer_comment, food:foods(name_tj)")
-      .eq("client_id", user.id).eq("eaten_on", today).order("created_at"),
+      .eq("client_id", user.id).eq("eaten_on", today).order("created_at").throwOnError(),
   ]);
   if (!p) redirect("/profile");
   if (p.askHealth) return <div className="space-y-4"><h1 className="page-title">Хӯрок</h1><HealthQuestions /></div>;
@@ -154,7 +154,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   const viewDay = !p.medical.length && dayParam >= monday && dayParam <= addDays(monday, 6) ? dayParam : today;
 
   const { foods, week } = await getWeekMenu(user.id, p, today);
-  const logs = data ?? [];
+  const logs = data;
   const pick: PickFood[] = foods.filter((f) => f.slug !== "water" && f.category !== "other").map((f) => ({
     id: f.id, name: f.name_tj, alt: f.name_alt ?? null, label: f.portion_label, portion_g: Number(f.portion_g),
     kcal_100: f.kcal_100 == null ? null : Number(f.kcal_100), verify: f.needs_verification,
