@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import foodsJson from "../../tests/fixtures/foods.json";
 import { dailyTargets } from "./energy";
 import {
-  MEALS, PRODUCE_MIN_G, SALT_MAX_G, SWAP_COUNT, WEEKLY_LIMIT, buildWeekMenu, countText, eatingAdvice, indexFoods, makeItem, menuPool, multText,
+  MEALS, PRODUCE_MIN_G, SALT_MAX_G, SWAP_COUNT, SWAP_MAX, WEEKLY_LIMIT, buildWeekMenu, countText, eatingAdvice, indexFoods, isNewDish, makeItem, menuPool, multText,
   searchFoods, swapOptions, timesInWeek, weeklyLimit, type FoodRow, type MenuPick,
 } from "./nutrition";
 
@@ -206,6 +206,21 @@ describe("«Иваз кардан»", () => {
         expect(o.total / o.totalGrams).toBeLessThanOrEqual(1.5);
       }
     }
+  });
+  it("«Таомҳои дигар»: барои ҳар вақт то 12 таом, се таоми аввал ҳамон", () => {
+    for (const m of week[2].meals) {
+      const o = { foods, week, date: "2026-12-23", meal: m.meal, targets, seed: "client-a" };
+      const more = swapOptions({ ...o, max: SWAP_MAX });
+      expect(more.length, m.meal).toBeGreaterThan(SWAP_COUNT * 2);
+      expect(more.length, m.meal).toBeLessThanOrEqual(SWAP_MAX);
+      expect(more.slice(0, SWAP_COUNT)).toEqual(swapOptions(o));
+      expect(new Set(more.map((x) => x.food_id)).size).toBe(more.length);
+    }
+  });
+  it("нишонаи «Нав»: аз рӯзи илова то ду ҳафта баъди душанбеи таом", () => {
+    const at = (today: string) => isNewDish({ menu_from: "2026-12-28" }, today);
+    expect([at("2026-12-26"), at("2026-12-28"), at("2027-01-10"), at("2027-01-11")]).toEqual([true, true, true, false]);
+    expect([isNewDish({ menu_from: null }, "2026-12-26"), isNewDish({}, "2026-12-26")]).toEqual([false, false]);
   });
   it("хӯроке, ки аллакай 2 бор ҳаст, пешниҳод намешавад", () => {
     const [d1, d2, d3] = week;

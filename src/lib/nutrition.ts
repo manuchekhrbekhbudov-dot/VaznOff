@@ -20,6 +20,10 @@ export const WEEKLY_LIMIT = 2;
 /** «Иваз кардан»: фарқи калория на зиёда аз 10 % */
 export const SWAP_TOLERANCE = 0.1;
 export const SWAP_COUNT = 3;
+/** Бо «Таомҳои дигар» то ин қадар таомро варақ задан мумкин */
+export const SWAP_MAX = 12;
+/** Таоми нав дар «Иваз кардан» то ду ҳафта баъди ба меню даромадан нишонаи «Нав» дорад */
+export const isNewDish = (f: Pick<FoodRow, "menu_from">, today: string) => !!f.menu_from && today < addDays(f.menu_from, 14);
 /** WHO: намак то 5 г, сабзавот ва мева аз 400 г дар рӯз */
 export const SALT_MAX_G = 5;
 export const PRODUCE_MIN_G = 400;

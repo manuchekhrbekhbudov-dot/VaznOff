@@ -60,6 +60,22 @@ async function main() {
     await p.goto(`${BASE}/food`);
     await settled(p);
     check(await p.getByText("Норми рӯз:").isVisible(), "Норми калорияи рӯз нишон дода мешавад");
+    // «Иваз кардан»: се таом, «Таомҳои дигар» — се таоми дигар, баъд ба хӯроки аввала
+    const lunch = p.locator("#lunch"), dish = lunch.getByRole("heading", { level: 3 }), was = await dish.innerText();
+    const offers = () => p.locator("#swap-lunch li .font-semibold > span:first-child").allInnerTexts();
+    await lunch.getByRole("button", { name: "Иваз кардан" }).click();
+    const first = await offers();
+    await p.getByRole("button", { name: "Таомҳои дигар" }).click();
+    const second = await offers();
+    check(first.length === 3 && second.length === 3 && !second.some((x) => first.includes(x)), `Боз се таоми дигар: ${second.join(", ")}`);
+    await shot(p, "s3-00-swap");
+    await p.locator("#swap-lunch li button").first().click();
+    await lunch.getByRole("heading", { name: second[0], exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+    await lunch.getByText("Таркиб ва тарзи пухтан").click();
+    check(await dish.innerText() === second[0] && await lunch.locator("ol li").count() >= 2, `Дар меню акнун «${second[0]}» бо тарзи пухтан`);
+    await lunch.getByRole("button", { name: "Хӯроки аввалаи меню" }).click();
+    await lunch.getByRole("heading", { name: was, exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+    check(await dish.innerText() === was, "Хӯроки аввалаи меню баргашт");
     await p.getByRole("button", { name: /Аз меню хӯрдам/ }).first().click();
     await p.getByText("Аз меню сабт шуд").first().waitFor({ timeout: 10000 }).catch(() => {});
     const { data: menuRows } = await admin.from("food_logs").select("kcal, grams, from_menu, food:foods(kcal_100)")
