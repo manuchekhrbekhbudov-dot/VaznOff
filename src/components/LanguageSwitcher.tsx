@@ -7,21 +7,53 @@ import { Flag } from "./Flags";
 
 /** Баландии як сатри чарх (px) — бо .lang-wheel дар globals.css якхела */
 const ROW = 52;
-/** Ҷойи сатр нисбат ба мобайн: -1 боло, 0 мобайн, 1 поён (чарх давр мезанад) */
-const place = (i: number, center: number) => ((i - center + 4) % 3) - 1;
+const N = LOCALES.length;
+const index = (pos: number) => ((Math.round(pos) % N) + N) % N;
+/** Масофаи сатр аз мобайн дар чархи давра (-1.5…1.5): -1 боло, 0 мобайн, 1 поён */
+const wrap = (x: number) => { const d = ((x % N) + N) % N; return d > N / 2 ? d - N : d; };
+
+/** Ҷойи сатр: аз паси ангушт меравад; дар канор (±1.5) нонамоён мешавад, то гузаштанаш ба тарафи дигар дида нашавад */
+function rowStyle(d: number): React.CSSProperties {
+  const a = Math.abs(d);
+  return {
+    transform: `translateY(${d * ROW}px) perspective(260px) rotateX(${-36 * d}deg) scale(${1 - 0.06 * Math.min(a, 1)})`,
+    opacity: a <= 1 ? 1 - 0.35 * a : Math.max(0, 1.3 * (1.5 - a)),
+    zIndex: a < 0.5 ? 1 : 0,
+  };
+}
 
 /**
- * Забон чун чархи iPhone: Тоҷикӣ / Русский / English. Лағжондан чархро мегардонад,
- * пахш интихоб мекунад. Бе reload иваз мешавад.
+ * Забон чун чархи iPhone: Тоҷикӣ / Русский / English. Чарх аз паси ангушт мегардад;
+ * забоне, ки дар мобайн меистад (ё пахш мешавад), интихоб шуда, меню пӯшида мешавад.
  */
 export function LanguageSwitcher() {
   const { locale, setLocale, t, switching } = useI18n();
   const [open, setOpen] = useState(false);
-  // center — сатри мобайн; prev — пеш аз гардиш (сатре, ки аз боло ба поён мегузарад, бе ҳаракат мегузарад)
-  const [{ center, prev }, setWheel] = useState({ center: 0, prev: 0 });
-  const swipe = useRef({ y: 0, down: false, moved: false });
   const ref = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const [pos, setPos] = useState(0);
+  const posRef = useRef(0);
+  const frame = useRef(0);
+  const pick = useRef(0);
+  const drag = useRef({ down: false, moved: false, y: 0, from: 0, at: 0 });
+  const move = (v: number) => { posRef.current = v; setPos(v); };
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  /** Оҳиста то сатри наздиктарин меистад */
+  function spinTo(target: number, done?: () => void) {
+    cancelAnimationFrame(frame.current);
+    const from = posRef.current;
+    let start = 0;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const step = (now: number) => {
+      start ||= now;
+      const k = still ? 1 : Math.min(1, (now - start) / 320);
+      move(from + (target - from) * (1 - (1 - k) ** 3));
+      if (k < 1) frame.current = requestAnimationFrame(step);
+      else done?.();
+    };
+    frame.current = requestAnimationFrame(step);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -30,22 +62,47 @@ export function LanguageSwitcher() {
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
     ref.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
-    return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
+    return () => {
+      // меню пӯшида шуд — интихоби интизорӣ бекор
+      cancelAnimationFrame(frame.current);
+      window.clearTimeout(pick.current);
+      document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
-  const turn = (step: number) => setWheel((w) => ({ center: (w.center + step + 3) % 3, prev: w.center }));
-
   function toggle() {
-    const i = LOCALES.indexOf(locale);
-    setWheel({ center: i, prev: i });
+    cancelAnimationFrame(frame.current);
+    move(LOCALES.indexOf(locale));
     setOpen((o) => !o);
   }
 
+  function onPointerDown(e: React.PointerEvent) {
+    cancelAnimationFrame(frame.current);
+    window.clearTimeout(pick.current);
+    drag.current = { down: true, moved: false, y: e.clientY, from: posRef.current, at: e.timeStamp };
+  }
+
   function onPointerMove(e: React.PointerEvent) {
-    const s = swipe.current;
-    if (!s.down || Math.abs(e.clientY - s.y) < ROW / 2) return;
-    turn(e.clientY < s.y ? 1 : -1);
-    swipe.current = { y: e.clientY, down: true, moved: true };
+    const g = drag.current;
+    if (!g.down || (!g.moved && Math.abs(e.clientY - g.y) < 6)) return;
+    if (!g.moved) e.currentTarget.setPointerCapture(e.pointerId);
+    g.moved = true;
+    move(g.from - (e.clientY - g.y) / ROW);
+  }
+
+  /** Ангушт бардошта шуд: чарх меистад, як лаҳза меистад, то дида шавад, баъд забони мобайн интихоб мешавад */
+  function onPointerUp(e: React.PointerEvent) {
+    const g = drag.current;
+    if (!g.down) return;
+    g.down = false;
+    // пахши оддӣ дар вақти гардиш: танҳо ба ҷояш расонем, боқимонда кори onClick аст
+    if (!g.moved) { spinTo(Math.round(posRef.current)); return; }
+    // лағжондани кӯтоҳу тез — як сатр; кашидани дароз — ҷое, ки ангушт монд (аз як сатр зиёд намепарад)
+    const dist = posRef.current - g.from;
+    let target = Math.round(posRef.current);
+    if (target === Math.round(g.from) && Math.abs(dist) > 0.15 && e.timeStamp - g.at < 300) target += Math.sign(dist);
+    const l = LOCALES[index(target)];
+    spinTo(target, () => { if (l !== locale) pick.current = window.setTimeout(() => choose(l), 350); });
   }
 
   function onMenuKey(e: React.KeyboardEvent) {
@@ -54,11 +111,12 @@ export function LanguageSwitcher() {
     const items = [...(ref.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])];
     const i = items.indexOf(document.activeElement as HTMLButtonElement);
     const next = (i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
-    setWheel((w) => ({ center: next, prev: w.center }));
+    spinTo(posRef.current + wrap(next - posRef.current));
     items[next]?.focus({ preventScroll: true });
   }
 
   function choose(l: Locale) {
+    cancelAnimationFrame(frame.current);
     setOpen(false);
     setLocale(l);
   }
@@ -77,21 +135,18 @@ export function LanguageSwitcher() {
       </button>
       {open && (
         <div id={menuId} role="menu" aria-label={t("lang.choose")} onKeyDown={onMenuKey}
-          onPointerDown={(e) => { swipe.current = { y: e.clientY, down: true, moved: false }; }}
-          onPointerUp={() => { swipe.current.down = false; }} onPointerCancel={() => { swipe.current.down = false; }}
-          onPointerLeave={() => { swipe.current.down = false; }}
-          onPointerMove={onPointerMove}
+          onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
           className="animate-dropdown bg-elevated absolute right-0 top-full z-50 mt-2 w-52 rounded-lg p-1.5 shadow-3 ring-1 ring-line">
           <div className="lang-wheel">
             <span aria-hidden="true" className="lang-band" />
             {LOCALES.map((l, i) => {
-              const at = place(i, center);
+              const d = wrap(i - pos);
               return (
                 <button key={l} type="button" role="menuitemradio" aria-checked={l === locale} lang={l}
-                  data-at={at}
+                  data-at={Math.round(d)} style={rowStyle(d)}
                   // баъди лағжондан ангушт бардоштан интихоб нест (клавиатура: detail = 0)
-                  onClick={(e) => { if (!(e.detail && swipe.current.moved)) choose(l); }}
-                  style={Math.abs(at - place(i, prev)) > 1 ? { transition: "none" } : undefined}
+                  onClick={(e) => { if (!(e.detail && drag.current.moved)) choose(l); }}
                   className="lang-row text-base font-semibold text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
                   <span className="lang-in">
                     <Flag locale={l} className="shrink-0 rounded-[3px]" />
