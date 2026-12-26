@@ -198,7 +198,7 @@ async function main() {
     await n.locator("#password").fill(TEST_PW);
     await n.locator("#password2").fill(TEST_PW);
     await n.getByRole("radio", { name: "Мард", exact: true }).click();
-    await n.locator("#city").selectOption({ label: "Хуҷанд" });
+    await n.locator("#city").click(); await n.getByRole("option", { name: "Хуҷанд" }).click();
     await n.locator("#exp").fill("3");
     await n.getByRole("checkbox").first().check();
     await n.waitForTimeout(1500);

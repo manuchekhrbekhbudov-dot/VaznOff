@@ -20,6 +20,7 @@ import { changePhone, deleteAccount } from "@/app/actions/account";
 import { updateClientProfile, updatePersonal, updateTrainerProfile } from "@/app/actions/profile";
 import { PasswordInput } from "@/components/PasswordInput";
 import { Fold } from "@/components/Fold";
+import { CityPicker } from "@/components/CityPicker";
 import { Msg, useAction } from "@/components/useAction";
 import { IconCalendar, IconHeart, IconHome, IconScale } from "@/components/icons";
 
@@ -178,11 +179,8 @@ export function TrainerProfileForm({ initial, cities, gyms }: {
           options={[{ value: "male", label: "Мард" }, { value: "female", label: "Зан" }]} />
       </Field>
       <Field label="Шаҳр" htmlFor="tp-city" error={a.errors.city_id}>
-        <Select id="tp-city" value={cityId ?? ""} invalid={!!a.errors.city_id}
-          onChange={(e) => { setCityId(e.target.value ? Number(e.target.value) : null); setGymId(null); }}>
-          <option value="">— Интихоб кунед —</option>
-          {cities.map((c) => <option key={c.id} value={c.id} data-xl="city">{c.name}</option>)}
-        </Select>
+        <CityPicker id="tp-city" value={cityId} invalid={!!a.errors.city_id} cities={cities}
+          onChange={(v) => { setCityId(v); setGymId(null); }} />
       </Field>
       {cityId && cityGyms.length > 0 && (
         <Field label="Зал" htmlFor="tp-gym">
