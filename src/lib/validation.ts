@@ -2,12 +2,11 @@
  * Санҷиши майдонҳо (ҳам дар браузер, ҳам дар сервер). Хатоҳо бо забони оддии тоҷикӣ.
  */
 import { z } from "zod";
-import { dec } from "./format";
 import { normalizePhone } from "./phone";
 import type { Sex } from "./health";
 import { MAX_TRAINING_DAYS, MIN_TRAINING_DAYS } from "./training/week";
 import { HOME_EQUIPMENT } from "./labels";
-import { MIN_AGE, UNDER_AGE_TEXT, goalUnsafe, minGoalKg } from "./safety";
+import { MIN_AGE, UNDER_AGE_TEXT, goalUnsafe, goalUnsafeText } from "./safety";
 
 /** «82,5» ва «82.5»-ро қабул мекунад; ҳарф, холӣ ва 0 — хато */
 function num(label: string, min: number, max: number, opts: { int?: boolean } = {}) {
@@ -68,11 +67,6 @@ export const accountSchema = z.object({
   password: passwordSchema,
   password2: z.string(),
 }).refine((d) => d.password === d.password2, { path: ["password2"], message: "Паролҳо мувофиқ нестанд" });
-
-/** «Ин мақсад хеле кам аст …» — ҳам дар форма ва ҳам дар сервер */
-export function goalUnsafeText(heightCm: number): string {
-  return `Ин мақсад хеле кам аст: BMI аз 18,5 поён меравад. Барои қади шумо аз ${dec(minGoalKg(heightCm))} кг кам намешавад.`;
-}
 
 export const bodySchema = z.object({
   sex: z.enum(["male", "female"], { error: "Мард ё зан-ро интихоб кунед" }),

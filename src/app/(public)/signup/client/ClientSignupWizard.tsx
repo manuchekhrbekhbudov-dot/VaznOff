@@ -16,11 +16,10 @@ import {
   BodySection, HealthSection, PlaceSection, ScheduleSection, healthQuestions,
   type BodyState, type City, type Errors, type Gym, type HealthState, type PlaceState, type ScheduleState,
 } from "@/components/client-form/sections";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, warmClient } from "@/lib/supabase/client";
 import { bmi } from "@/lib/health";
-import {
-  accountSchema, bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema,
-} from "@/lib/validation";
+import { NO_NET } from "@/lib/net";
+import { loadChecks, type Checks } from "@/lib/validation-lazy";
 import { signupClient } from "@/app/actions/account";
 import { useSignupMeta } from "@/components/Honeypot";
 import type { ZodError } from "zod";
@@ -73,6 +72,9 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
   const [restored, setRestored] = useState(false);
   const loaded = useRef(false);
   const sending = useRef(false);
+  /** Қоидаҳои шакл: пас аз кушода шудани саҳифа бор мешаванд, то пахши «Давом» омодаанд */
+  const [checks, setChecks] = useState<Checks | null>(null);
+  useEffect(() => { loadChecks().then(setChecks).catch(() => { /* ҳангоми пахш боз кӯшиш мешавад */ }); }, []);
 
   // Пас аз refresh: навиштаҳо (ғайр аз парол) ва қадам барқарор мешаванд
   useEffect(() => {
@@ -109,18 +111,14 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
   const healthPayload = () => ({ ...health, ...Object.fromEntries(healthQuestions(body.sex).map((q) => [q.key, health[q.key] ?? undefined])) });
 
   /** Санҷиши қадами ҷорӣ дар браузер */
-  function validateStep(i: number): boolean {
-    const checks: [string, { success: boolean; error?: ZodError }][] = [];
-    if (i === 0) checks.push(["account", accountSchema.safeParse(account)]);
-    if (i === 1) checks.push(["body", bodySchema.safeParse(body)]);
-    if (i === 2) checks.push(["place", placeSchema.safeParse(placePayload())]);
-    if (i === 3) checks.push(["schedule", scheduleSchema.safeParse(schedule)]);
-    if (i === 4) {
-      const r = healthSchema.safeParse(healthPayload());
-      checks.push(["health", r]);
-    }
-    const errs: Errors = {};
-    for (const [prefix, r] of checks) if (!r.success && r.error) Object.assign(errs, prefixErrors(prefix, fieldErrors(r.error)));
+  function validateStep(v: Checks, i: number): boolean {
+    const [prefix, r]: [string, { success: boolean; error?: ZodError }] =
+      i === 0 ? ["account", v.accountSchema.safeParse(account)]
+      : i === 1 ? ["body", v.bodySchema.safeParse(body)]
+      : i === 2 ? ["place", v.placeSchema.safeParse(placePayload())]
+      : i === 3 ? ["schedule", v.scheduleSchema.safeParse(schedule)]
+      : ["health", v.healthSchema.safeParse(healthPayload())];
+    const errs: Errors = r.error ? prefixErrors(prefix, v.fieldErrors(r.error)) : {};
     if (i === 4) {
       for (const { key } of healthQuestions(body.sex)) if (health[key] == null) errs[`health.${key}`] = "Ҳа ё Не-ро интихоб кунед";
     }
@@ -132,14 +130,28 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
 
   const clearError = (key: string) => setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== key)));
 
-  function next() {
+  /** Қоидаҳо одатан аллакай бор шудаанд; агар не, тугма интизор мешавад */
+  function withChecks(then: (v: Checks) => void) {
     setFormError(null);
-    if (validateStep(step)) {
+    if (checks) return then(checks);
+    startTransition(async () => {
+      try {
+        const v = await loadChecks();
+        setChecks(v);
+        then(v);
+      } catch {
+        setFormError(NO_NET);
+      }
+    });
+  }
+
+  const next = () => withChecks((v) => {
+    if (validateStep(v, step)) {
       setStep(step + 1);
       window.history.pushState(null, "", `?step=${step + 2}`);
       window.scrollTo({ top: 0 });
     }
-  }
+  });
 
   function back() {
     setErrors({});
@@ -149,8 +161,8 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
 
   /** Роҳи худи мизоҷ бо рақам: чанд кило ва тақрибан чанд ҳафта */
   function road() {
-    const r = bodySchema.safeParse(body);
-    if (!r.success) return null;
+    const r = checks?.bodySchema.safeParse(body);
+    if (!r?.success) return null;
     const { sex, start_weight: startKg, goal_weight: goalKg, height_cm: heightCm, age: years } = r.data;
     const est = estimateGoal({ sex, startKg, goalKg, heightCm, age: years, trainingDays: activityDays(schedule.training_days, schedule.level === "beginner" ? 1 : 2) || null });
     return est && { kg: dec(startKg - goalKg), weeks: est.weeks };
@@ -177,6 +189,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
   function sign() {
     setFormError(null);
     if (!pledged()) return;
+    warmClient();
     setSure(true);
     setTimeout(() => { sureRef.current?.focus({ preventScroll: true }); sureRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, 50);
   }
@@ -189,7 +202,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       setSure(false);
       setStep(0);
       window.history.replaceState(null, "", window.location.pathname);
-      validateStep(0);
+      withChecks((v) => { validateStep(v, 0); });
       return;
     }
     // Ду бор пахш кардан ду аккаунт намесозад
@@ -218,10 +231,12 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
       }
       return;
     }
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email: res.data!.email, password: account.password });
+    // аккаунт сохта шуд: агар худаш ворид нашуд, саҳифаи вуруд мекушояд
+    const ok = await createClient()
+      .then((sb) => sb.auth.signInWithPassword({ email: res.data!.email, password: account.password }))
+      .then((r) => !r.error, () => false);
     clearDraft(DRAFT_KEY);
-    if (error) {
+    if (!ok) {
       router.push("/login?registered=1");
       return;
     }
@@ -280,7 +295,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
               Ба қафо
             </Button>
           )}
-          {last ? <Button onClick={sign}>Имзо мекунам</Button> : <Button onClick={next}>Давом</Button>}
+          {last ? <Button onClick={sign}>Имзо мекунам</Button> : <Button onClick={next} loading={pending}>Давом</Button>}
         </div>
       )}
 

@@ -13,8 +13,7 @@ import {
 import {
   EQUIPMENT_LABEL, LEVEL_LABEL, PAIN_LABEL, RISK_LABEL, WEEKDAYS, formatDateTj, homeEquipmentFor, type HomeEquipment,
 } from "@/lib/labels";
-import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT, MEDICAL_LABEL, MIN_AGE, PREGNANT_TEXT, UNDER_AGE_TEXT, goalUnsafe, medicalFlags, minGoalKg } from "@/lib/safety";
-import { goalUnsafeText } from "@/lib/validation";
+import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT, MEDICAL_LABEL, MIN_AGE, PREGNANT_TEXT, UNDER_AGE_TEXT, goalUnsafe, goalUnsafeText, medicalFlags, minGoalKg } from "@/lib/safety";
 import { INTRO_CARDIO_MINUTES, MAX_TRAINING_DAYS, MIN_TRAINING_DAYS, STRENGTH_DAYS, weekKinds, type DayKind } from "@/lib/training/week";
 
 export type City = { id: number; name: string };

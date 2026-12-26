@@ -85,9 +85,9 @@ export function ExerciseForm({ row, all, subs }: {
     if (kind === "video" && file.size > 50 * 1024 * 1024) { setMediaMsg({ ok: false, text: "Видео бояд то 50 МБ бошад" }); return; }
     if (kind === "image" && !file.type.startsWith("image/")) { setMediaMsg({ ok: false, text: "Файли акс интихоб кунед" }); return; }
     if (kind === "video" && !["video/mp4", "video/webm"].includes(file.type)) { setMediaMsg({ ok: false, text: "Видео бояд MP4 ё WebM бошад" }); return; }
-    const sb = createClient();
+    const sb = await createClient().catch(() => null);
     const body = kind === "image" ? await compressImage(file).catch(() => null) : file;
-    if (!body) { setMediaMsg({ ok: false, text: "Бор кардан нашуд" }); return; }
+    if (!sb || !body) { setMediaMsg({ ok: false, text: "Бор кардан нашуд" }); return; }
     const ext = kind === "image" ? (body.type === "image/jpeg" ? "jpg" : "webp") : file.type === "video/webm" ? "webm" : "mp4";
     const path = `${row.slug}/${kind}-${Date.now()}.${ext}`;
     const { error } = await sb.storage.from("exercise-media").upload(path, body, { contentType: kind === "image" ? body.type : file.type });

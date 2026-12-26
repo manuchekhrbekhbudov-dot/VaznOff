@@ -196,7 +196,7 @@ export function PhotoUpload({ userId }: { userId: string }) {
     const blob = await compressImage(file, 1080, 0.8);
     const ext = blob.type === "image/jpeg" ? "jpg" : "webp";
     const path = `${userId}/${kind}-${Date.now()}.${ext}`;
-    const { error } = await createClient().storage.from("progress-photos").upload(path, blob, { contentType: blob.type });
+    const { error } = await (await createClient()).storage.from("progress-photos").upload(path, blob, { contentType: blob.type });
     if (error) throw error;
     return path;
   };

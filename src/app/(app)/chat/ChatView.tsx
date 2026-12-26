@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
+import { NO_NET } from "@/lib/net";
 import { askChat } from "@/app/actions/chat";
 import { DishArt } from "@/components/DishArt";
 import { Alert, Skeleton, buttonClass } from "@/components/ui";
@@ -14,7 +15,6 @@ type Item = { id: number; q: string; a: Answer | null; error: string | null };
 
 /** Суҳбат танҳо дар хотираи ҳамин саҳифа аст: баргаштан аз «Хӯрок» онро нест намекунад, баромадан аз сайт нест мекунад */
 const memory = new Map<string, Item[]>();
-const NO_NET = "Интернет нест ё суст аст. Боз кӯшиш кунед.";
 
 export function ChatView({ userId, adminUrl }: { userId: string; adminUrl: string }) {
   const [items, setItems] = useState<Item[]>(() => memory.get(userId) ?? []);

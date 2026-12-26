@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geologica, Onest } from "next/font/google";
+import localFont from "next/font/local";
 import { Suspense } from "react";
 import { NavProgress } from "@/components/NavProgress";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
@@ -13,9 +13,9 @@ import "./globals.css";
 import "./winter.css";
 import "./motion.css";
 
-// Сарлавҳа ва рақам — Geologica, матн — Onest. cyrillic-ext ҳарфҳои тоҷикӣ (ғ ӣ қ ӯ ҳ ҷ)-ро дар бар мегирад.
-const geologica = Geologica({ variable: "--font-geologica", subsets: ["cyrillic", "cyrillic-ext", "latin"], display: "swap" });
-const onest = Onest({ variable: "--font-onest", subsets: ["cyrillic", "cyrillic-ext", "latin"], display: "swap" });
+// Сарлавҳа ва рақам — Geologica, матн — Onest. Ду файли сабук ба ҷои ҳафт: танҳо ҳарфҳои даркорӣ (scripts/fonts.py).
+const geologica = localFont({ src: "../fonts/geologica.woff2", weight: "400 800", variable: "--font-geologica", display: "swap" });
+const onest = localFont({ src: "../fonts/onest.woff2", weight: "400 800", variable: "--font-onest", display: "swap" });
 
 // Root layout статикӣ аст (cookie намехонад), то саҳифаҳои меҳмон аз CDN фавран кушода шаванд.
 // Забон ва корбар дар (app)/layout.tsx хонда мешаванд.

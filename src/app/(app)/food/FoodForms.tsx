@@ -199,7 +199,7 @@ export function LogActions({ id, userId, hasPhoto }: { id: number; userId: strin
           try {
             const blob = await compressImage(file, 1080, 0.8);
             const path = `${userId}/food-${id}-${Date.now()}.${blob.type === "image/jpeg" ? "jpg" : "webp"}`;
-            const { error } = await createClient().storage.from("food-photos").upload(path, blob, { contentType: blob.type });
+            const { error } = await (await createClient()).storage.from("food-photos").upload(path, blob, { contentType: blob.type });
             if (error) throw error;
             a.run(() => attachFoodPhoto(id, path));
           } catch {

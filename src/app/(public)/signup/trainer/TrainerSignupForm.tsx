@@ -7,7 +7,7 @@ import { Alert, Button, Card, Choice, Field, Input, Select, Textarea } from "@/c
 import { ConsentBox } from "@/components/ConsentBox";
 import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
 import type { City, Errors, Gym } from "@/components/client-form/sections";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, warmClient } from "@/lib/supabase/client";
 import type { Sex } from "@/lib/health";
 import { signupTrainer } from "@/app/actions/account";
 import { useSignupMeta } from "@/components/Honeypot";
@@ -59,6 +59,7 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
     // Ду бор пахш кардан ду аккаунт намесозад
     if (sending.current) return;
     sending.current = true;
+    warmClient();
     startTransition(async () => {
       try {
         const res = await signupTrainer({
@@ -71,8 +72,11 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
           return;
         }
         clearDraft(DRAFT_KEY);
-        const { error } = await createClient().auth.signInWithPassword({ email: res.data!.email, password: account.password });
-        router.replace(error ? "/login?registered=1" : "/onboarding/welcome");
+        // аккаунт сохта шуд: агар худаш ворид нашуд, саҳифаи вуруд мекушояд
+        const ok = await createClient()
+          .then((sb) => sb.auth.signInWithPassword({ email: res.data!.email, password: account.password }))
+          .then((r) => !r.error, () => false);
+        router.replace(ok ? "/onboarding/welcome" : "/login?registered=1");
         router.refresh();
       } finally {
         sending.current = false;

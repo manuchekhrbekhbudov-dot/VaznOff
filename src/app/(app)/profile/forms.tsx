@@ -2,18 +2,18 @@
 
 import { activityDays } from "@/lib/training/week";
 import { useState, useTransition, type ReactNode } from "react";
-import type { ZodError } from "zod";
 import { Alert, Button, Choice, Field, Input, PhoneInput, Select, Textarea } from "@/components/ui";
 import {
   BodySection, HealthSection, PlaceSection, ScheduleSection, healthQuestions,
   type BodyState, type City, type Errors, type Gym, type HealthState, type PlaceState, type ScheduleState,
 } from "@/components/client-form/sections";
-import { bodySchema, fieldErrors, healthSchema, placeSchema, scheduleSchema } from "@/lib/validation";
+import { NO_NET } from "@/lib/net";
+import { loadChecks } from "@/lib/validation-lazy";
 import { bmi, type Sex } from "@/lib/health";
 import { LEVEL_LABEL, LOCATION_LABEL, WEEKDAYS, homeEquipmentFor } from "@/lib/labels";
 import { medicalFlags, MEDICAL_LABEL } from "@/lib/safety";
 import { dec } from "@/lib/format";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, noAnswer, warmClient } from "@/lib/supabase/client";
 import { phoneToLoginEmail } from "@/lib/phone";
 import type { ActionResult } from "@/app/actions/account";
 import { changePhone, deleteAccount } from "@/app/actions/account";
@@ -98,20 +98,21 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const checks: [string, { success: boolean; error?: ZodError }][] = [
-      ["body", bodySchema.safeParse(body)], ["place", placeSchema.safeParse(placePayload)],
-      ["schedule", scheduleSchema.safeParse(schedule)], ["health", healthSchema.safeParse(healthPayload)],
-    ];
-    const errs: Errors = {};
-    if (body.sex === "female" && health.health_pregnant == null) errs["health.health_pregnant"] = "Ҳа ё Не-ро интихоб кунед";
-    for (const [p, r] of checks) if (!r.success && r.error) Object.assign(errs, prefixed(p, fieldErrors(r.error)));
-    if (Object.keys(errs).length) {
-      a.setErrors(errs);
-      a.setMsg({ ok: false, text: "Хатоҳоро ислоҳ кунед" });
-      setOpen(Object.keys(errs)[0].split(".")[0] as Part);
-      return;
-    }
-    a.run(() => updateClientProfile({ body, place: placePayload, schedule, health: healthPayload, weigh_day: weighDay } as Parameters<typeof updateClientProfile>[0]));
+    a.run(async () => {
+      const v = await loadChecks().catch(() => null);
+      if (!v) return { ok: false, error: NO_NET };
+      const errs: Errors = {};
+      if (body.sex === "female" && health.health_pregnant == null) errs["health.health_pregnant"] = "Ҳа ё Не-ро интихоб кунед";
+      for (const [p, r] of [
+        ["body", v.bodySchema.safeParse(body)], ["place", v.placeSchema.safeParse(placePayload)],
+        ["schedule", v.scheduleSchema.safeParse(schedule)], ["health", v.healthSchema.safeParse(healthPayload)],
+      ] as const) if (r.error) Object.assign(errs, prefixed(p, v.fieldErrors(r.error)));
+      if (Object.keys(errs).length) {
+        setOpen(Object.keys(errs)[0].split(".")[0] as Part);
+        return { ok: false, error: "Хатоҳоро ислоҳ кунед", fields: errs };
+      }
+      return updateClientProfile({ body, place: placePayload, schedule, health: healthPayload, weigh_day: weighDay } as Parameters<typeof updateClientProfile>[0]);
+    });
   }
 
   const age = Number(body.age) || null;
@@ -155,7 +156,7 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
   return (
     <form noValidate onSubmit={submit} className="card divide-y divide-line overflow-hidden">
       {parts.map((x) => (
-        <Fold key={x.id} id={x.id} icon={x.icon} title={x.title} sub={x.sub} open={open === x.id} onToggle={() => { a.setMsg(null); setOpen(open === x.id ? null : x.id); }}>
+        <Fold key={x.id} id={x.id} icon={x.icon} title={x.title} sub={x.sub} open={open === x.id} onToggle={() => { loadChecks().catch(() => { /* ҳангоми «Нигоҳ доштан» боз кӯшиш мешавад */ }); a.setMsg(null); setOpen(open === x.id ? null : x.id); }}>
           <div className="space-y-4">
             {x.form}
             <Result msg={a.msg} />
@@ -237,9 +238,10 @@ export function PasswordForm({ phone }: { phone: string }) {
     if (pw.length < 8) return setMsg({ ok: false, text: "Пароли нав бояд камаш 8 аломат бошад" });
     if (pw !== pw2) return setMsg({ ok: false, text: "Паролҳо мувофиқ нестанд" });
     startTransition(async () => {
-      const sb = createClient();
+      const sb = await createClient().catch(() => null);
+      if (!sb) return setMsg({ ok: false, text: NO_NET });
       const { error: e1 } = await sb.auth.signInWithPassword({ email: phoneToLoginEmail(phone), password: current });
-      if (e1) return setMsg({ ok: false, text: e1.status === 429 ? "Кӯшиши зиёд. Каме баъд боз кӯшиш кунед." : "Пароли ҳозира нодуруст аст" });
+      if (e1) return setMsg({ ok: false, text: noAnswer(e1) ? NO_NET : e1.status === 429 ? "Кӯшиши зиёд. Каме баъд боз кӯшиш кунед." : "Пароли ҳозира нодуруст аст" });
       const { error: e2 } = await sb.auth.updateUser({ password: pw });
       if (e2) return setMsg({ ok: false, text: e2.code === "same_password" ? "Пароли нав бояд аз пароли ҳозира фарқ кунад" : "Парол иваз нашуд. Боз кӯшиш кунед." });
       setCurrent(""); setPw(""); setPw2("");
@@ -249,7 +251,7 @@ export function PasswordForm({ phone }: { phone: string }) {
   return (
     <form className="space-y-4" noValidate onSubmit={submit}>
       <Field label="Пароли ҳозира" htmlFor="pw-cur">
-        <PasswordInput id="pw-cur" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        <PasswordInput id="pw-cur" autoComplete="current-password" value={current} onChange={(e) => { warmClient(); setCurrent(e.target.value); }} />
       </Field>
       <Field label="Пароли нав" htmlFor="pw-new" hint="Камаш 8 аломат">
         <PasswordInput id="pw-new" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
