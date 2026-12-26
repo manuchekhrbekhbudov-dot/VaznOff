@@ -2,11 +2,21 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import type {} from "./dom/runtime";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_STORAGE, isLocale, type Locale } from "./config";
 import { createT, type Messages, type TFunction } from "./translate";
 
 type Ctx = { locale: Locale; t: TFunction; setLocale: (l: Locale) => void; switching: boolean };
 const I18nContext = createContext<Ctx | null>(null);
+
+/** Матнҳое, ки дар код тоҷикӣ мебошанд, скрипти алоҳида тарҷума мекунад (dom/runtime.ts). Одатан он аллакай аз <head> сар шудааст */
+function useLocale(locale: Locale) {
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    try { localStorage.setItem(LOCALE_STORAGE, locale); } catch { /* private mode */ }
+    window.vzLang?.(locale);
+  }, [locale]);
+}
 
 /**
  * Забон ва луғат аз layout (сервер) меоянд. Иваз: cookie → router.refresh() — як дархост ба сервер;
@@ -17,11 +27,7 @@ export function I18nProvider({ locale, messages, children }: {
 }) {
   const router = useRouter();
   const [switching, startTransition] = useTransition();
-
-  useEffect(() => {
-    document.documentElement.lang = locale;
-    try { localStorage.setItem(LOCALE_STORAGE, locale); } catch { /* private mode */ }
-  }, [locale]);
+  useLocale(locale);
 
   const setLocale = useCallback((l: Locale) => {
     if (l === locale) return;
@@ -54,11 +60,7 @@ function subscribe(cb: () => void) {
 
 export function StaticI18nProvider({ all, children }: { all: Record<Locale, Messages>; children: ReactNode }) {
   const locale = useSyncExternalStore(subscribe, readLocaleCookie, () => DEFAULT_LOCALE);
-
-  useEffect(() => {
-    document.documentElement.lang = locale;
-    try { localStorage.setItem(LOCALE_STORAGE, locale); } catch { /* private mode */ }
-  }, [locale]);
+  useLocale(locale);
 
   const setLocale = useCallback((l: Locale) => {
     const prev = readLocaleCookie();

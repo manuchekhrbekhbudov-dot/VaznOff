@@ -16,6 +16,8 @@
 # next.js
 /.next/
 /out/
+# луғат барои телефон: худкор аз src/i18n/dom/dict.ts (next.config.ts)
+/public/lang/
 
 # production
 /build

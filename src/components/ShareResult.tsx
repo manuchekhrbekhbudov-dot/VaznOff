@@ -11,7 +11,7 @@ import { Button, buttonClass } from "./ui";
 const W = 1080, H = 1350, PAD = 90;
 const GREEN = "#15803D", WHITE = "#FFFFFF";
 
-/** Матнҳои расм. Canvas-ро DomTranslator намебинад, бинобар ин онҳоро худамон тарҷума мекунем. */
+/** Матнҳои расм. Тарҷумон canvas-ро намебинад, бинобар ин онҳоро худамон тарҷума мекунем. */
 const lines = (f: ShareFacts) => ({
   big: f.kg ? `−${dec(f.kg.lost)} кг` : String(f.workouts),
   sub: f.kg ? `Дар ${f.weeks} ҳафта` : "тренировка иҷро шуд",
@@ -102,8 +102,7 @@ export function ShareResult({ facts }: { facts: ShareFacts }) {
     (async () => {
       let t = lines(facts);
       if (locale !== "tg") {
-        const tr = (await import("@/i18n/dom/engine")).makeTranslator(locale);
-        t = Object.fromEntries(Object.entries(t).map(([k, v]) => [k, tr(v) ?? v])) as typeof t;
+        t = Object.fromEntries(Object.entries(t).map(([k, v]) => [k, window.vzXl?.(v) ?? v])) as typeof t;
       }
       // Расм пешакӣ тайёр мешавад: iPhone «Фиристодан»-ро танҳо дарҳол баъди пахш мекушояд
       const file = new File([await draw(canvas.current!, facts, t, weights)], "vaznoff.png", { type: "image/png" });

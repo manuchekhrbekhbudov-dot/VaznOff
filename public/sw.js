@@ -20,8 +20,8 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(page(event));
     event.waitUntil(trim());
-  } else if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
-    // танҳо файлҳои тағйирнопазир (JS/CSS/шрифт/иконка) — маълумоти шахсӣ кэш намешавад
+  } else if (/^\/(_next\/static|icons|lang)\//.test(url.pathname)) {
+    // танҳо файлҳои тағйирнопазир (JS/CSS/шрифт/иконка/луғат) — маълумоти шахсӣ кэш намешавад
     event.respondWith(file(event));
   }
 });

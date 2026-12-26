@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { uiStrings } from "../../../scripts/i18n-strings.mjs";
 import { DICT } from "./dict";
-import { makeTranslator } from "./engine";
+import { baseOf, hash, makeTranslator, partOf, translator } from "./engine";
+import { splitDict } from "./files";
 import { COOLDOWN_STEPS, warmupSteps, type Pain } from "@/lib/training/plan";
 
 describe("луғати тарҷумаи интерфейс", () => {
@@ -39,6 +40,21 @@ describe("луғати тарҷумаи интерфейс", () => {
     expect(texts.filter((x) => !ru(x) || !en(x))).toEqual([]);
     expect(ru(texts[1])).toBe("Сегодня в 18:00 у вас тренировка. Не забудьте воду и полотенце!");
     expect(en(texts[4])).toBe("Ҷамшед Ғаффоров missed the last three workouts. Your support may help.");
+  });
+
+  it("луғат барои телефон: ду қисм ҳамаи матнҳоро доранд, рақамҳои кӯтоҳ такрор намешаванд, тарҷумон худкифо аст", () => {
+    const { main, more } = splitDict(), sent = new Set([...main, ...more].map((r) => r[0]));
+    expect(DICT.filter((r) => !sent.has(r[0]))).toEqual([]);
+    expect(more.length).toBeGreaterThan(400);
+    const all = partOf("ru", [...main, ...more]);
+    expect(new Set(all.keys.match(/.{9}/g)).size).toBe(all.words.length);
+    // Дар телефон танҳо матни функсия ҳаст, import нест
+    const alone = <T,>(f: T): T => new Function(`return ${f}`)();
+    const tr = alone(translator)(baseOf("en"), alone(hash));
+    tr.add(partOf("en", main));
+    tr.names([["Нишасту хез", "Squat"]]);
+    expect([tr("Пешрафт"), tr("Вазни мақсад: на камтар аз 40 кг"), tr("2 × 1 косаи хурд (300 г)"), tr("Нишасту хез"), tr("Хуҷанд", "city")])
+      .toEqual(["Progress", "Goal weight: at least 40 kg", "2 × 1 small bowl (300 g)", "Squat", "Khujand"]);
   });
 
   it("матни аллакай тарҷумашуда дубора иваз намешавад", () => {
