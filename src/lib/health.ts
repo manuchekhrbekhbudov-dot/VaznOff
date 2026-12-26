@@ -7,20 +7,24 @@ export type Sex = "male" | "female";
 export type Level = "beginner" | "intermediate" | "advanced";
 
 export const TIMEZONE = "Asia/Dushanbe";
+// як бор сохта мешаванд: ҳар саҳифа санаро даҳҳо бор мепурсад
+const YEAR = new Intl.DateTimeFormat("en", { year: "numeric", timeZone: TIMEZONE });
+const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE });
+const HOUR = new Intl.DateTimeFormat("en-GB", { timeZone: TIMEZONE, hour: "2-digit", hourCycle: "h23" });
 
 /** Соли ҷорӣ дар Душанбе */
 export function currentYear(now = new Date()): number {
-  return Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: TIMEZONE }).format(now));
+  return Number(YEAR.format(now));
 }
 
 /** Санаи имрӯза дар Душанбе (YYYY-MM-DD) */
 export function todayISO(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(now);
+  return DAY.format(now);
 }
 
 /** Соати ҳозира дар Душанбе, 0–23 */
 export function hourNow(now = new Date()): number {
-  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: TIMEZONE, hour: "2-digit", hourCycle: "h23" }).format(now));
+  return Number(HOUR.format(now));
 }
 
 export function ageFromBirthYear(birthYear: number, now = new Date()): number {

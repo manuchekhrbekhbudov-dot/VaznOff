@@ -11,6 +11,7 @@ import {
 import { inMemory } from "../memo";
 import { healthUnknown, medicalFlags } from "../safety";
 import { LIBRARY_CACHE, light } from "./library";
+import { clientRow, clientWeights, readClientRow } from "./row";
 import { checkStage, isStopped, levelOfferAfter, shouldOfferDeload, lastMissed, weekMarks } from "../training/progress";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -35,22 +36,21 @@ const loadLibrary = unstable_cache(async () => {
 }, ["library-2"], LIBRARY_CACHE);
 export const getLibrary = cache(inMemory(loadLibrary));
 
-/** Ҳамаи маълумоте, ки барои тренировкаи мизоҷ лозим аст */
-export async function loadTrainingState(userId: string, supabase?: Supabase) {
+/** Ҳамаи маълумоте, ки барои тренировкаи мизоҷ лозим аст. `fresh` — сатри мизоҷ худи ҳозир иваз шуд, онро аз нав мехонем. */
+export async function loadTrainingState(userId: string, supabase?: Supabase, fresh = false) {
   const db = supabase ?? (await createClient());
   const today = todayISO();
-  const { data: cp } = await db.from("client_profiles").select("*").eq("user_id", userId).single();
-  if (!cp) return null;
-
-  const [{ data: lastWeight }, { data: workouts }, { data: weights }] = await Promise.all([
-    db.from("effective_weights").select("weight").eq("client_id", userId).order("log_date", { ascending: false }).limit(1).maybeSingle(),
+  const [cp, logged, { data: workouts }, { data: weights }] = await Promise.all([
+    fresh ? readClientRow(userId) : clientRow(userId),
+    clientWeights(userId),
     db.from("workouts").select("id, workout_date, status, fatigue, started_at, finished_at, plan")
       .eq("client_id", userId).gte("workout_date", addDays(today, -120)).order("workout_date", { ascending: false }),
     db.from("exercise_weights").select("exercise_id, weight_kg, reps_bonus").eq("client_id", userId),
   ]);
+  if (!cp) return null;
 
   const age = ageFromBirthYear(cp.birth_year);
-  const weight = lastWeight ? Number(lastWeight.weight) : Number(cp.start_weight);
+  const weight = logged.length ? logged[logged.length - 1].kg : Number(cp.start_weight);
   const nowBmi = bmi(weight, Number(cp.height_cm));
   const light = needsLightProgram({
     age, bmi: nowBmi, heart: cp.health_heart, bp: cp.health_bp, diabetes: cp.health_diabetes, joint: cp.health_joint,

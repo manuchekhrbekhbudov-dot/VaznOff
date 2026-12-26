@@ -40,14 +40,10 @@ function Section({ id, title, icon: Icon, still = false, children }: { id: strin
 
 export default async function ProgressPage() {
   const user = await requireUser(["client"]);
-  const p = await getClientProfile(user.id);
-  if (!p) redirect("/profile");
   const supabase = await createClient();
   const today = todayISO();
-  const medical = p.medical.length > 0;
-  const keeping = !medical && !!p.keep.since;
-
-  const [{ data: own }, { data: ms }, { data: photos }, { data: daily }, { data: wk }, review] = await Promise.all([
+  const [p, { data: own }, { data: ms }, { data: photos }, { data: daily }, { data: wk }] = await Promise.all([
+    getClientProfile(user.id),
     supabase.from("weight_logs").select("id, log_date, weight, by_trainer").eq("client_id", user.id)
       .order("log_date", { ascending: false }).limit(12),
     supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", user.id).order("measured_on"),
@@ -56,8 +52,11 @@ export default async function ProgressPage() {
       .gte("day", addDays(today, -13)).order("day", { ascending: false }),
     supabase.from("workouts").select("workout_date, status").eq("client_id", user.id).lte("workout_date", today)
       .order("workout_date", { ascending: false }).limit(400),
-    !medical && p.keep.reached ? supabase.from("reviews").select("status").eq("client_id", user.id).maybeSingle() : null,
   ]);
+  if (!p) redirect("/profile");
+  const medical = p.medical.length > 0;
+  const keeping = !medical && !!p.keep.since;
+  const review = !medical && p.keep.reached ? await supabase.from("reviews").select("status").eq("client_id", user.id).maybeSingle() : null;
 
   const prog = goalProgress(p.startKg, p.currentWeight, p.goalKg);
   const measures = (ms ?? []).map((m) => ({ date: m.measured_on, waist: m.waist, chest: m.chest, arm: m.arm, thigh: m.thigh, neck: m.neck }));

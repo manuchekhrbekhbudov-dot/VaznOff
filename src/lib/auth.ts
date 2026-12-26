@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { DB_WAIT_MS, clientRow } from "./data/row";
 import { createClient } from "./supabase/server";
 
 export type Role = "client" | "trainer" | "admin";
@@ -14,9 +15,6 @@ export type CurrentUser = {
   telegram_verified: boolean;
   telegram_linked: boolean;
 };
-
-/** База чанд сония ҷавоб надиҳад, саҳифаи хато нишон дода мешавад (на интизории беохир) */
-const DB_WAIT_MS = 8000;
 
 /**
  * Корбари ҷорӣ (як бор дар як дархост). null — агар ворид нашуда бошад.
@@ -55,9 +53,7 @@ export async function getCurrentUserOrNull(): Promise<CurrentUser | null> {
 export async function isWoman(user: CurrentUser | null): Promise<boolean> {
   if (user?.role !== "client") return false;
   try {
-    const supabase = await createClient();
-    const { data } = await supabase.from("client_profiles").select("sex").eq("user_id", user.id).abortSignal(AbortSignal.timeout(DB_WAIT_MS)).maybeSingle();
-    return data?.sex === "female";
+    return (await clientRow(user.id))?.sex === "female";
   } catch {
     return false;
   }

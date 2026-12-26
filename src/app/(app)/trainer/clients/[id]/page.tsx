@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getClientProfile, type ClientProfile } from "@/lib/data/client";
-import { getWeekMenu } from "@/lib/data/foods";
+import { getWeekMenu, preloadPicks } from "@/lib/data/foods";
 import { KCAL_FLOOR, dailyTargets, paceChoices, plannedDeficit, weeklyLossKg } from "@/lib/energy";
 import { dec } from "@/lib/format";
 import { todayISO } from "@/lib/health";
@@ -82,27 +82,25 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
   const id = (await params).id;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
-  const { data: link } = await supabase.from("trainer_clients").select("id, created_at, responded_at")
-    .eq("trainer_id", user.id).eq("client_id", id).eq("status", "active").maybeSingle();
-  if (!link) notFound();
-
-  const [p, { data: prof }] = await Promise.all([
-    getClientProfile(id),
-    supabase.from("profiles").select("full_name, phone").eq("id", id).single(),
-  ]);
-  if (!p || !prof) notFound();
-  const medical = p.medical.length > 0;
-  const keeping = !medical && !!p.keep.since;
   const today = todayISO();
   const monday = mondayOf(today);
-  const [menus, { data: logs }, { data: ms }, { data: done }, { data: daily }] = await Promise.all([
-    medical ? null : Promise.all([getWeekMenu(id, p, today), getWeekMenu(id, p, addDays(monday, 7))]),
+  // ҳама якбора: базаро RLS нигоҳ медорад, мизоҷи бегона ба ҳар сурат холӣ меояд
+  for (const week of [today, addDays(monday, 7)]) preloadPicks(id, week);
+  const [{ data: link }, p, { data: prof }, { data: logs }, { data: ms }, { data: done }, { data: daily }] = await Promise.all([
+    supabase.from("trainer_clients").select("id, created_at, responded_at")
+      .eq("trainer_id", user.id).eq("client_id", id).eq("status", "active").maybeSingle(),
+    getClientProfile(id),
+    supabase.from("profiles").select("full_name, phone").eq("id", id).maybeSingle(),
     supabase.from("food_logs").select("id, eaten_on, meal, custom_name, grams, kcal, photo_path, trainer_comment, from_menu, food:foods(name_tj)")
       .eq("client_id", id).gte("eaten_on", addDays(today, -6)).order("eaten_on", { ascending: false }).order("created_at"),
     supabase.from("measurements").select("measured_on, waist, chest, arm, thigh, neck").eq("client_id", id).order("measured_on"),
     supabase.from("workouts").select("workout_date, status").eq("client_id", id).or(DONE_OR_STOPPED).gte("workout_date", addDays(monday, -21)),
     supabase.from("daily_metrics").select("day, sleep_hours, steps").eq("client_id", id).gte("day", addDays(today, -6)).order("day", { ascending: false }),
   ]);
+  if (!link || !p || !prof) notFound();
+  const medical = p.medical.length > 0;
+  const keeping = !medical && !!p.keep.since;
+  const menus = medical ? null : await Promise.all([getWeekMenu(id, p, today), getWeekMenu(id, p, addDays(monday, 7))]);
 
   const t = p.targets;
   const measures = (ms ?? []).map((m) => ({ date: m.measured_on, waist: m.waist, chest: m.chest, arm: m.arm, thigh: m.thigh, neck: m.neck }));

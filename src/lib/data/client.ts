@@ -1,5 +1,4 @@
 import "server-only";
-import { createClient } from "../supabase/server";
 import { ageFromBirthYear, bmi, needsLightProgram, riskReasons, todayISO, type Sex } from "../health";
 import { dailyTargets, estimateGoal, weeklyLossKg } from "../energy";
 import { healthUnknown, medicalFlags, minGoalKg } from "../safety";
@@ -8,22 +7,18 @@ import { activityDays } from "@/lib/training/week";
 import { keepOf } from "../keep";
 import { mondayOf } from "../nutrition";
 import type { WeightPoint } from "../progress";
+import { clientRow, clientWeights } from "./row";
 
 /**
  * Профили мизоҷ бо ҳамаи ҳисобҳо. Норми калория, сафеда ва иловаи бехатарӣ танҳо дар ҳамин ҷо
  * ҳисоб мешаванд, то ҳамаи саҳифаҳо як рақамро нишон диҳанд.
  */
 export async function getClientProfile(userId: string) {
-  const supabase = await createClient();
-  const [{ data: cp }, { data: rows }] = await Promise.all([
-    supabase.from("client_profiles").select("*, city:cities(name), gym:gyms(name, approved)").eq("user_id", userId).maybeSingle(),
-    supabase.from("effective_weights").select("weight, log_date").eq("client_id", userId).order("log_date"),
-  ]);
+  const [cp, logged] = await Promise.all([clientRow(userId), clientWeights(userId)]);
   if (!cp) return null;
   const today = todayISO();
   const startDate = cp.created_at.slice(0, 10);
   const startKg = Number(cp.start_weight);
-  const logged = (rows ?? []).flatMap((w) => (w.log_date && w.weight != null ? [{ date: w.log_date, kg: Number(w.weight) }] : []));
   const weights: WeightPoint[] = [
     { date: startDate, kg: logged.find((w) => w.date === startDate)?.kg ?? startKg },
     ...logged.filter((w) => w.date > startDate),

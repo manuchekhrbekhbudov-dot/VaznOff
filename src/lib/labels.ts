@@ -29,9 +29,9 @@ export const RISK_LABEL = {
 } as const;
 
 const MONTHS = ["январ", "феврал", "март", "апрел", "май", "июн", "июл", "август", "сентябр", "октябр", "ноябр", "декабр"];
+const YMD = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dushanbe", year: "numeric", month: "numeric", day: "numeric" });
 export function formatDateTj(d: Date): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dushanbe", year: "numeric", month: "numeric", day: "numeric" })
-    .formatToParts(d);
+  const parts = YMD.formatToParts(d);
   const get = (t: string) => Number(parts.find((p) => p.type === t)!.value);
   return `${get("day")} ${MONTHS[get("month") - 1]} ${get("year")}`;
 }

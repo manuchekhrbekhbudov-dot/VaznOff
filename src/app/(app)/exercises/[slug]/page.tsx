@@ -1,3 +1,4 @@
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -21,20 +22,23 @@ import { CardioCoach, ExerciseCoach } from "./ExerciseCoach";
 
 const RATING = { easy: "Осон", ok: "Мӯътадил", hard: "Душвор" } as const;
 
+/** Як бор барои сарлавҳа ва саҳифа */
+const exerciseBySlug = cache(async (slug: string) => {
+  const { data, error } = await (await createClient()).from("exercises").select("*").eq("slug", slug).eq("active", true).maybeSingle();
+  if (error) throw new Error(`DB no answer: ${error.message}`);
+  return data;
+});
+
 export async function generateMetadata({ params }: PageProps<"/exercises/[slug]">) {
-  const { slug } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase.from("exercises").select("name_tj").eq("slug", slug).maybeSingle();
-  return { title: data?.name_tj ?? "Машқ" };
+  return { title: (await exerciseBySlug((await params).slug))?.name_tj ?? "Машқ" };
 }
 
 export default async function ExercisePage({ params }: PageProps<"/exercises/[slug]">) {
   const user = await requireUser();
   const { slug } = await params;
   const supabase = await createClient();
-  const { data: e } = await supabase.from("exercises").select("*").eq("slug", slug).eq("active", true).maybeSingle();
+  const [e, lib, state] = await Promise.all([exerciseBySlug(slug), getLibrary(), user.role === "client" ? loadTrainingState(user.id, supabase) : null]);
   if (!e) notFound();
-  const lib = await getLibrary();
   const subs = lib.substitutes.filter((s) => s.exercise_id === e.id)
     .flatMap((s) => { const ex = lib.exercises.find((x) => x.id === s.substitute_id); return ex ? [{ pain: s.pain, ex }] : []; });
 
@@ -43,7 +47,6 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
   let weightKg = 80;
   let own = false;
   if (user.role === "client") {
-    const state = await loadTrainingState(user.id, supabase);
     if (state) { weightKg = state.profile.weight_kg; own = true; }
     const plan = state && !state.medical.length ? await todayPlan(state) : null;
     if (plan && plan.kind !== "rest") {

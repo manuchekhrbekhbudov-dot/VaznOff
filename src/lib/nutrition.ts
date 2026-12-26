@@ -5,7 +5,7 @@
  */
 import type { Sex } from "./health";
 import { KCAL_FLOOR, MEAL_KEYS, type MealKey, type Targets } from "./energy";
-import { heavyReasons, type HeavyReason } from "./heavy";
+import { heavyReasons, nameReasons, type HeavyReason } from "./heavy";
 import { searchByName } from "./search";
 import { addDays, isoDow } from "./training/plan";
 
@@ -45,7 +45,19 @@ export type FoodRow = {
   parts?: RecipePart[];
 };
 export type FoodIndex = ReadonlyMap<number, FoodRow>;
-export const indexFoods = (foods: readonly FoodRow[]): FoodIndex => new Map(foods.map((f) => [f.id, f]));
+/**
+ * Рӯйхати умумии сервер (memo.ts) яхкардашуда аст ва иваз намешавад, пас чизҳои аз он ҳисобшударо нигоҳ медорем:
+ * вагарна ҳар кушодани «Имрӯз» ва «Хӯрок» садҳо номро аз нав месанҷид.
+ */
+const LISTS = new WeakMap<readonly FoodRow[], { index: FoodIndex; fits: Map<string, Fit> }>();
+function listOf(foods: readonly FoodRow[]) {
+  const make = () => ({ index: new Map(foods.map((f) => [f.id, f])) as FoodIndex, fits: new Map<string, Fit>() });
+  if (!Object.isFrozen(foods)) return make();
+  let list = LISTS.get(foods);
+  if (!list) LISTS.set(foods, list = make());
+  return list;
+}
+export const indexFoods = (foods: readonly FoodRow[]): FoodIndex => listOf(foods).index;
 /** Ҳамон индекс аз рӯи slug, як бор сохта мешавад */
 const SLUGS = new WeakMap<FoodIndex, Map<string, FoodRow>>();
 function slugIndex(index: FoodIndex): Map<string, FoodRow> {
@@ -129,12 +141,21 @@ export function weeklyLimit(f: FoodRow, index: FoodIndex): number {
   return liver ? 1 : WEEKLY_LIMIT;
 }
 
+/** Сабабҳои номӣ барои хӯроки яхкардашуда: як бор барои ҳар рӯйхат */
+const NAMED = new WeakMap<FoodRow, { index: FoodIndex; reasons: readonly HeavyReason[] }>();
+function namedReasons(f: FoodRow, index: FoodIndex): readonly HeavyReason[] {
+  const hit = NAMED.get(f);
+  if (hit?.index === index) return hit.reasons;
+  const reasons = nameReasons({
+    name: f.name_tj, alt: f.name_alt, fried: f.fried, ingredients: (f.parts ?? []).map((p) => index.get(p.food_id)?.name_tj ?? ""),
+  });
+  if (Object.isFrozen(f)) NAMED.set(f, { index, reasons });
+  return reasons;
+}
+
 /** Санҷиши хӯроки база дар андозаи додашуда */
 export function foodHeavyReasons(f: FoodRow, kcal: number, grams: number, dayKcal: number, index: FoodIndex): HeavyReason[] {
-  return heavyReasons({
-    name: f.name_tj, alt: f.name_alt, fried: f.fried, kcal, grams,
-    ingredients: (f.parts ?? []).map((p) => index.get(p.food_id)?.name_tj ?? ""),
-  }, dayKcal);
+  return heavyReasons({ name: f.name_tj, kcal, grams }, dayKcal, namedReasons(f, index));
 }
 
 /**
@@ -196,6 +217,17 @@ export function fitMeal(dish: FoodRow, target: number, meal: Meal, index: FoodIn
  * Аз рӯи таомҳои ҳамон ҳафта (`monday`) ҳисоб мешавад: таоми нав порцияи ин ҳафтаро дигар намекунад.
  */
 export function fitFor(foods: readonly FoodRow[], targets: Targets, index = indexFoods(foods), monday?: string): Fit {
+  const { fits } = listOf(foods);
+  const key = [monday ?? "", targets.kcal, targets.proteinMax, ...MEALS.map((m) => targets.meals[m])].join("|");
+  const known = fits.get(key);
+  if (known) return known;
+  const fit = findFit(foods, targets, index, monday);
+  if (fits.size >= 2000) fits.clear();
+  fits.set(key, fit);
+  return fit;
+}
+
+function findFit(foods: readonly FoodRow[], targets: Targets, index: FoodIndex, monday?: string): Fit {
   const side = Math.max(1, Math.round((targets.kcal / 2400) * 10) / 10);
   const pools = MEALS.map((meal) => ({ meal, pool: menuPool(foods, meal, monday) })).filter((x) => x.pool.length);
   let fit: Fit = { comfort: 1.4, side };

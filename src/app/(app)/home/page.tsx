@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getClientProfile, type ClientProfile } from "@/lib/data/client";
-import { getWeekMenu } from "@/lib/data/foods";
+import { getWeekMenu, preloadPicks } from "@/lib/data/foods";
 import { loadTrainingState, syncStage, todayPlan, type TrainingState } from "@/lib/data/training";
 import { Alert, buttonClass } from "@/components/ui";
 import { ExerciseFigure } from "@/components/ExerciseFigure";
@@ -39,23 +39,32 @@ const SHORT_MEAL: Record<MainMeal, string> = { breakfast: "Наҳорӣ", lunch:
 export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   const user = await requireUser(["client"]);
   const supabase = await createClient();
-  const p = await getClientProfile(user.id);
-  let state = await loadTrainingState(user.id, supabase);
-  if (!p || !state) redirect("/profile");
-  if (await syncStage(state, supabase)) state = (await loadTrainingState(user.id, supabase))!;
-  const medical = p.medical.length > 0;
-  const today = state.today;
-  const [plan, sp, menu, { data: notes }, { data: myGroup }, { data: eatenRows }, { data: weighed }, review, { count: reviewCount }] = await Promise.all([
-    todayPlan(state),
+  const today = todayISO();
+  // «Шумо ба мақсад расидед» дар карти вазифаи нав, «вазн кунед» дар тугмаи асосӣ аст; баргашт — ӯ аллакай ин ҷост
+  const unread = () => supabase.from("notifications").select("id, title, body").is("read_at", null)
+    .not("kind", "in", "(goal_reached,weigh_reminder,comeback)").order("created_at", { ascending: false }).limit(5);
+  // ҳама якбора: ҳар рафтуомади иловагӣ ба база саҳифаро дертар мекушояд
+  preloadPicks(user.id, today);
+  const [sp, p, loaded, firstNotes, { data: myGroup }, { data: eatenRows }, { data: weighed }, { count: reviewCount }] = await Promise.all([
     searchParams,
-    medical ? null : getWeekMenu(user.id, p, today),
-    // «Шумо ба мақсад расидед» дар карти вазифаи нав, «вазн кунед» дар тугмаи асосӣ аст; баргашт — ӯ аллакай ин ҷост
-    supabase.from("notifications").select("id, title, body").is("read_at", null).not("kind", "in", "(goal_reached,weigh_reminder,comeback)").order("created_at", { ascending: false }).limit(5),
+    getClientProfile(user.id),
+    loadTrainingState(user.id, supabase),
+    unread(),
     supabase.from("group_members").select("group:trainer_groups(name)").eq("client_id", user.id).maybeSingle(),
     supabase.from("food_logs").select("kcal, meal").eq("client_id", user.id).eq("eaten_on", today),
     supabase.from("weight_logs").select("id").eq("client_id", user.id).eq("log_date", today).limit(1),
-    askReview(p) ? supabase.from("reviews").select("status").eq("client_id", user.id).maybeSingle() : null,
     publicReviews(),
+  ]);
+  if (!p || !loaded) redirect("/profile");
+  // марҳилаи нав: сатри мизоҷ ва паёмҳо худи ҳозир иваз шуданд
+  const moved = await syncStage(loaded, supabase);
+  const state = moved ? (await loadTrainingState(user.id, supabase, true))! : loaded;
+  const { data: notes } = moved ? await unread() : firstNotes;
+  const medical = p.medical.length > 0;
+  const [plan, menu, review] = await Promise.all([
+    todayPlan(state),
+    medical ? null : getWeekMenu(user.id, p, today),
+    askReview(p) ? supabase.from("reviews").select("status").eq("client_id", user.id).maybeSingle() : null,
   ]);
   const day = menu?.week.find((d) => d.date === today) ?? null;
   const logged = new Set((eatenRows ?? []).map((r) => r.meal as Meal));
