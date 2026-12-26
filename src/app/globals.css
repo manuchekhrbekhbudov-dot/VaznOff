@@ -316,17 +316,17 @@ body {
 
 /* Хати пешрафти гузариш байни саҳифаҳо (NavProgress) */
 .nav-progress {
-  width: 0;
+  transform-origin: 0 50%;
   box-shadow: 0 0 8px var(--brand);
-  animation: nav-progress 8s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+  animation: nav-progress 8s cubic-bezier(0.1, 0.9, 0.2, 1) forwards; /* transform, на width: дар ҳар кадр саҳифа аз нав чен намешавад */
 }
 @keyframes nav-progress {
-  0% { width: 0; }
-  10% { width: 35%; }
-  100% { width: 90%; }
+  0% { transform: scaleX(0); }
+  10% { transform: scaleX(0.35); }
+  100% { transform: scaleX(0.9); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav-progress { animation: none; width: 100%; opacity: 0.7; }
+  .nav-progress { animation: none; opacity: 0.7; }
 }
 /* «Интернет нест» (NetStatus). Қатъи кӯтоҳтар аз 0,7 сония намоён намешавад. */
 .net-pill {
