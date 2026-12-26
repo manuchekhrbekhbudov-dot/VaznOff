@@ -82,7 +82,9 @@ async function main() {
       await enter(p, "900000001");
       const { data: ex } = await admin.from("exercises").select("slug, name_alt").eq("active", true).eq("verified", true).order("id").limit(1).single();
       await p.goto(`${BASE}/exercises/${ex!.slug}`);
-      check((await h1(p)) === ex!.name_alt!.split(" / ")[0], `en: номи машқ аз база ба англисӣ («${await h1(p)}»)`);
+      const en = ex!.name_alt!.split(" / ")[0]; // номҳо аз база меоянд: бори аввали сервер камтар дертар
+      await p.waitForFunction((n) => (document.querySelector("main h1") as HTMLElement | null)?.innerText.trim() === n, en, { timeout: 5000 }).catch(() => {});
+      check((await h1(p)) === en, `en: номи машқ аз база ба англисӣ («${await h1(p)}»)`);
       await p.goto(`${BASE}/exercises`);
       await p.locator("main select").first().selectOption("dumbbell");
       await p.waitForURL(/e=dumbbell/);

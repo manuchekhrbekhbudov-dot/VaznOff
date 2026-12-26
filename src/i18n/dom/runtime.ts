@@ -34,22 +34,33 @@ function runtime(base: XlBase, main: XlPart, make: typeof translator, key: typeo
   const done = new WeakMap<Text, string>();
   const masked = new Set<Text>();
   let late = new Set<Text>();
+  let live = false; // React ҳама қисмҳоро зинда кард: ниқоб дигар лозим нест
 
-  const alive = (n: Node) => Object.keys(n).some((k) => k.startsWith("__reactFiber$"));
+  const real = Object.getOwnPropertyDescriptor(Node.prototype, "textContent")!.get!;
   const unmask = (n: Node, prop: "nodeValue" | "textContent") => { delete (n as unknown as Record<string, unknown>)[prop]; };
-  const mask = (n: Node, prop: "nodeValue" | "textContent", source: string) => Object.defineProperty(n, prop, {
-    configurable: true, get: () => source, set(v: string) { unmask(n, prop); n[prop] = v; },
+  const mask = (n: Node, prop: "nodeValue" | "textContent", get: () => string) => Object.defineProperty(n, prop, {
+    configurable: true, get, set(v: string) { unmask(n, prop); n[prop] = v; },
   });
-  // Ин қисми саҳифа зинда шуд: ниқоб дигар лозим нест
+  // React ҳангоми зинда кардани саҳифа матнро мепурсад ва метавонад аз нав пурсад (пахш ё боршавии дер корро аз сар мекунад).
+  // Барои ҳамин ниқобро танҳо вақте мегирем, ки худи React ягон қисми зинданашуда («dehydrated») надорад
+  type Fiber = { tag: number; child: Fiber | null; sibling: Fiber | null; memoizedState: { isDehydrated?: boolean; dehydrated?: unknown } | null; stateNode: { current: Fiber } };
+  const hydrated = () => {
+    const key = Object.keys(document).find((k) => k.startsWith("__reactContainer$"));
+    const top = key ? (document as unknown as Record<string, Fiber>)[key].stateNode.current : null;
+    if (!top || top.memoizedState?.isDehydrated) return false;
+    for (const stack: Fiber[] = [top]; stack.length;) {
+      const f = stack.pop()!;
+      if ((f.tag === 13 || f.tag === 31) && f.memoizedState?.dehydrated) return false;
+      if (f.child) stack.push(f.child);
+      if (f.sibling) stack.push(f.sibling);
+    }
+    return true;
+  };
+  let wait = 300;
   const sweep = () => {
-    masked.forEach((t) => {
-      const p = t.parentElement;
-      if (p && !alive(p)) return;
-      masked.delete(t);
-      unmask(t, "nodeValue");
-      if (p) unmask(p, "textContent");
-    });
-    if (masked.size) setTimeout(sweep, 400);
+    if (!(live = hydrated())) return void setTimeout(sweep, wait = Math.min(wait * 1.4, 5000));
+    masked.forEach((t) => { unmask(t, "nodeValue"); if (t.parentElement) unmask(t.parentElement, "textContent"); });
+    masked.clear();
   };
   // Охирин матни саҳифа ҳанӯз пурра наомада бошад («Машқ» аз «Машқҳо»), интизор мешавем
   const cut = (n: Node | null) => {
@@ -63,11 +74,12 @@ function runtime(base: XlBase, main: XlPart, make: typeof translator, key: typeo
     const r = tr(v, p.closest("[data-xl='city']") ? "city" : undefined);
     if (r === null) return;
     if (cut(t)) { late.add(t); return; }
-    if (!alive(p)) {
-      if (!masked.size) setTimeout(sweep, 400);
+    if (!live) {
+      if (!masked.size) setTimeout(sweep, wait);
       masked.add(t);
-      mask(t, "nodeValue", v);
-      if (p.childNodes.length === 1) mask(p, "textContent", v);
+      mask(t, "nodeValue", () => v);
+      // Унсур бо як матн: React «textContent»-и худи унсурро мепурсад
+      if (p.childNodes.length === 1) mask(p, "textContent", () => p.firstChild === t && p.lastChild === t && Object.prototype.hasOwnProperty.call(t, "nodeValue") ? v : real.call(p));
     }
     done.set(t, r);
     t.data = r;

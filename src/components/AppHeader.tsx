@@ -14,7 +14,7 @@ function HeaderBar({ user, guest = !user }: { user: CurrentUser | null; guest?: 
         <span className="flex origin-left transition-transform duration-300 ease-premium group-data-[scrolled]/header:scale-90"><Logo size={32} /></span>
       </Link>
       {user?.status === "active" && <DesktopNav role={user.role} />}
-      <div className="ml-auto flex items-center gap-0.5">
+      <div className="ml-auto flex items-center gap-0.5 max-[359px]:gap-0">
         <LanguageSwitcher />
         <ThemeToggle />
         {guest && <GuestLinks />}

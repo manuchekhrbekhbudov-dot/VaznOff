@@ -27,7 +27,7 @@ export default async function AdminExercises({ searchParams }: PageProps<"/admin
   const list = all.filter(tab[2]);
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="page-title">Машқҳо</h1>
         <Link href="/admin/exercises/new" className={buttonClass("primary", "w-auto shrink-0")}><IconPlus size={18} /> Машқи нав</Link>
       </div>

@@ -99,7 +99,7 @@ export function translator(d: XlBase, key: typeof hash): Translate {
       re += "(.+?)";
       order.push(Number(p));
       // Ҷойи ном (номи одам, машқ, хӯрок): «Тренер: {0}», «{0}-ро …», «барои {0}», «{0} (…)», «{0} ҷумлаи дароз…»
-      names.push(/(: |«|барои |Акси )$/.test(parts[i - 1]) || /^(-ро|»| \(|, соати )/.test(parts[i + 1] ?? "")
+      names.push(/(: |«|барои |Акси |омадед, )$/.test(parts[i - 1]) || /^(-ро|»| \(|, соати )/.test(parts[i + 1] ?? "")
         || (i === 1 && !parts[0] && text.length > 25));
     });
     patterns.push({ re: new RegExp(`${re}$`, "s"), order, names, dst, weight: text.length, len: src.length });

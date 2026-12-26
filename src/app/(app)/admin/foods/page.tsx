@@ -48,7 +48,7 @@ export default async function AdminFoods({ searchParams }: PageProps<"/admin/foo
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="page-title">Хӯрокҳо</h1>
         <Link href="/admin/foods/new" className={buttonClass("primary", "w-auto shrink-0")}><IconPlus size={18} /> Маҳсулот</Link>
       </div>

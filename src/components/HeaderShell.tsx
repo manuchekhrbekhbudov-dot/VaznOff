@@ -25,7 +25,7 @@ export function HeaderShell({ children }: { children: ReactNode }) {
     <>
       <div ref={sentinel} aria-hidden="true" className="absolute top-0 h-2 w-px" />
       <header className={`site-head sticky top-0 z-40 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow,border-color] duration-300 ease-premium ${scrolled ? "glass border-b border-line shadow-1" : "border-b border-transparent bg-canvas"}`}>
-        <div data-scrolled={scrolled || undefined} className="group/header mx-auto flex h-16 max-w-5xl items-center gap-2 px-3 sm:px-4">
+        <div data-scrolled={scrolled || undefined} className="group/header mx-auto flex h-16 max-w-5xl items-center gap-2 px-3 max-[399px]:gap-1 max-[399px]:px-2 sm:px-4">
           {children}
         </div>
         {/* Чароғакҳои солинавӣ: ҳангоми поён рафтан пинҳон мешаванд */}

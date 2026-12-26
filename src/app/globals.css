@@ -899,6 +899,7 @@ html[data-xl="pending"] main { visibility: hidden; }
   main#main .land-cta { margin-inline: -12px; padding-inline: 12px; }
   main#main .main-action::before { inset-inline: -12px; }
   main#main .deck { margin-inline: -12px; padding-inline: 12px; scroll-padding-inline: 12px; }
+  .scale, .chat-bar { margin-inline: -12px; padding-inline: 12px; } /* берун набароянд */
   .card.p-5 { padding: 16px; }
 }
 
