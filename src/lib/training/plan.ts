@@ -22,7 +22,7 @@ export type LibExercise = {
   name_tj: string;
   name_alt: string | null;
   muscle_group: "legs" | "chest" | "back" | "shoulders" | "arms" | "core" | "full_body";
-  category: "strength" | "core" | "cardio" | "hiit";
+  category: "strength" | "core" | "cardio" | "hiit" | "stretch" | "balance";
   equipment: Equipment;
   level: Level;
   size: "big" | "small";
@@ -39,6 +39,18 @@ export type LibExercise = {
   mistake?: string | null;
   easy_variant?: string | null;
   home_variant?: string | null;
+  /**
+   * Дар барномаи худкор: all — ҳама ҷо, extra — танҳо машқи ёрирасон (машқи асосии мизоҷ иваз намешавад),
+   * none — танҳо дар китобхона (кашиш, мувозинат, машқҳои барқарорсозӣ, варзиш). Холӣ — ҳамчун all.
+   */
+  plan_use?: string | null;
+  /** такрор барои ҳар пой ё ҳар даст */
+  each_side?: boolean | null;
+  /** чӣ қадар иҷро кардан: «10–12», «30 с», «20 дақиқа». Холӣ — қоидаи умумӣ */
+  dose_sets?: number | null;
+  dose_reps?: string | null;
+  source_name?: string | null;
+  source_url?: string | null;
 };
 export type LibSubstitute = { exercise_id: number; substitute_id: number; pain: Pain | null };
 
@@ -142,12 +154,38 @@ export const FOCUS_TITLE: Record<Focus, string> = {
 
 const LEVEL_ORDER: Record<Level, number> = { beginner: 0, intermediate: 1, advanced: 2 };
 const HOLD_SLUGS = new Set(["plank", "side_plank", "wall_sit"]);
-/** Такрор барои ҳар тараф: ҳар пой ё ҳар даст */
+/** Такрор барои ҳар тараф: ҳар пой ё ҳар даст (машқҳои нав инро дар база доранд: each_side) */
 const EACH_SIDE = new Set(["lunge_bw", "lunge_db", "step_up", "db_row_one_arm", "side_plank"]);
 
 /** Такрор барои ҳар тараф ҳисоб мешавад? Дар кори аз рӯи вақт (даврӣ, HIIT) вақт аллакай умумӣ аст. */
-export function isStepEachSide(slug: string, reps: string): boolean {
-  return EACH_SIDE.has(slug) && !/кор|дақиқа/.test(reps);
+export function isStepEachSide(e: Pick<LibExercise, "slug" | "each_side">, reps: string): boolean {
+  return (!!e.each_side || EACH_SIDE.has(e.slug)) && !/кор/.test(reps);
+}
+
+/** Машқи нигоҳдорӣ (планка, кашиш): ба ҷои такрор сония, [аз, то]. null — машқ бо такрор */
+export function holdSeconds(e: Pick<LibExercise, "slug" | "dose_reps">): [number, number] | null {
+  const m = e.dose_reps?.match(/^(\d+)(?:–(\d+))? с$/);
+  if (m) return [Number(m[1]), Number(m[2] ?? m[1])];
+  return HOLD_SLUGS.has(e.slug) ? [30, 45] : null;
+}
+const holdLabel = ([a, b]: [number, number]) => (a === b ? `${a} с` : `${a}–${b} с`);
+
+/** Чӣ қадар иҷро кардан, агар машқ дар барномаи имрӯз набошад (саҳифаи машқ дар китобхона) */
+export function defaultDose(e: Pick<LibExercise, "slug" | "category" | "dose_sets" | "dose_reps">): { sets: number; reps: string; rest: number } {
+  const hold = holdSeconds(e);
+  const [sets, reps, rest] = ({
+    cardio: [1, "20 дақиқа", 60], hiit: [3, "30 с кор / 30 с истироҳат", 75],
+    stretch: [2, holdLabel([30, 30]), 15], balance: [3, "10", 30], strength: [3, "10–12", 75], core: [3, "10–12", 75],
+  } as const)[e.category];
+  return { sets: e.dose_sets ?? sets, reps: e.dose_reps ?? (hold ? holdLabel(hold) : reps), rest };
+}
+
+/** «Иваз кардан»: аз такрор ба сония ва баръакс (планка ↔ кранч). Кори аз рӯи вақт (давра, HIIT, кардио) ҳамон мемонад */
+export function swapReps(oldReps: string, sub: Pick<LibExercise, "slug" | "dose_reps">): string {
+  if (/кор|дақиқа/.test(oldReps)) return oldReps;
+  const hold = holdSeconds(sub);
+  if (hold) return holdLabel(hold);
+  return / с$/.test(oldReps) ? "10–12" : oldReps;
 }
 
 /* ------------------------------------------------------------------ */
@@ -308,7 +346,7 @@ function pickForSlots(
 ): Chosen[] {
   const equip = availableEquipment(p);
   const allowed = (e: LibExercise) =>
-    (e.category === "strength" || e.category === "core") &&
+    (e.category === "strength" || e.category === "core") && e.plan_use !== "none" &&
     LEVEL_ORDER[e.level] <= LEVEL_ORDER[p.level] &&
     equip.has(e.equipment) &&
     !(p.no_jump && e.high_impact) &&
@@ -320,7 +358,10 @@ function pickForSlots(
 
   for (const slot of slots) {
     if (picks.length >= count) break;
-    const pool = slot.match.map((m) => lib.filter((e) => allowed(e) && m(e) && !used.has(e.id))).find((x) => x.length) ?? [];
+    const free = slot.match.map((m) => lib.filter((e) => allowed(e) && m(e) && !used.has(e.id))).find((x) => x.length) ?? [];
+    // ҷойи машқи асосӣ: машқҳои ёрирасон танҳо вақте, ки дигар машқ нест
+    const main = slot.core ? free.filter((e) => e.plan_use !== "extra") : [];
+    const pool = main.length ? main : free;
     if (pool.length === 0) continue;
     // беҳтаринҳо аз рӯи афзалият
     const best = Math.min(...pool.map((e) => preference(e, stage)));
@@ -363,7 +404,7 @@ const byMet = (a: LibExercise, b: LibExercise) => (b.met ?? 0) - (a.met ?? 0) ||
 
 function cardioFor(p: TrainingProfile, lib: LibExercise[], rotation: number): LibExercise | null {
   const equip = availableEquipment(p);
-  const pool = lib.filter((e) => e.category === "cardio" && !INTERVAL_SLUGS.has(e.slug) && equip.has(e.equipment)
+  const pool = lib.filter((e) => e.category === "cardio" && e.plan_use !== "none" && !INTERVAL_SLUGS.has(e.slug) && equip.has(e.equipment)
     && LEVEL_ORDER[e.level] <= LEVEL_ORDER[p.level] && isSafeFor(p, e));
   const gym = pool.filter((e) => e.equipment === "gym");
   const top = (p.location === "gym" && gym.length ? gym : pool).sort(byMet).slice(0, TOP_BY_MET);
@@ -373,7 +414,7 @@ function cardioFor(p: TrainingProfile, lib: LibExercise[], rotation: number): Li
 function hiitFor(p: TrainingProfile, lib: LibExercise[], rotation: number): LibExercise[] {
   if (p.light) return [];
   const equip = availableEquipment(p);
-  const pool = lib.filter((e) => (e.category === "hiit" || INTERVAL_SLUGS.has(e.slug)) && equip.has(e.equipment)
+  const pool = lib.filter((e) => (e.category === "hiit" || INTERVAL_SLUGS.has(e.slug)) && e.plan_use !== "none" && equip.has(e.equipment)
     && LEVEL_ORDER[e.level] <= LEVEL_ORDER[p.level] && isSafeFor(p, e)).sort(byMet);
   if (pool.length < 2) return [];
   return [0, 1, 2].map((i) => pool[(rotation + i) % pool.length]).filter((e, i, a) => a.indexOf(e) === i);
@@ -432,7 +473,7 @@ function toItem(pick: Chosen, p: TrainingProfile, ctx: PlanContext, sets: number
     weight = stored?.weight_kg ?? (range ? range.min : null);
     if (weight != null && ctx.deload) weight = deloadWeight(weight);
   }
-  const eachSide = isStepEachSide(e.slug, reps);
+  const eachSide = isStepEachSide(e, reps);
   return {
     exercise_id: e.id, slug: e.slug, name: e.name_tj, name_alt: e.name_alt, muscle_group: e.muscle_group,
     size: e.size, equipment: e.equipment, uses_weight: e.uses_weight && stage > 1, dumbbell: dumbbell && stage > 1,
@@ -525,8 +566,12 @@ export function buildDayPlan(p: TrainingProfile, ctx: PlanContext, lib: LibExerc
     // марҳилаи 4: ду машқи асосӣ бо 4 сет, боқимонда бо 3
     const n = stage === 4 && i >= 2 ? Math.max(2, sets - 1) : sets;
     let reps: string;
+    const hold = holdSeconds(e);
     if (format === "circuit") reps = "40 с кор / 20 с истироҳат";
-    else if (HOLD_SLUGS.has(e.slug)) reps = `${30 + bonus * 5}–${45 + bonus * 5} с`;
+    else if (hold) {
+      const from = Math.max(10, hold[0] + bonus * 5);
+      reps = `${from}–${Math.max(from + 5, hold[1] + bonus * 5)} с`;
+    }
     else reps = repsLabel(base, e.uses_weight && stage > 1 ? 0 : bonus);
     return toItem(pk, p, ctx, n, reps, rest, stage);
   });

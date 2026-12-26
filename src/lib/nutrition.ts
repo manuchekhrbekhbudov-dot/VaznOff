@@ -6,6 +6,7 @@
 import type { Sex } from "./health";
 import { KCAL_FLOOR, MEAL_KEYS, type MealKey, type Targets } from "./energy";
 import { heavyReasons, type HeavyReason } from "./heavy";
+import { searchByName } from "./search";
 import { addDays, isoDow } from "./training/plan";
 
 export type Meal = MealKey;
@@ -19,6 +20,10 @@ export const WEEKLY_LIMIT = 2;
 /** «Иваз кардан»: фарқи калория на зиёда аз 10 % */
 export const SWAP_TOLERANCE = 0.1;
 export const SWAP_COUNT = 3;
+/** Бо «Таомҳои дигар» то ин қадар таомро варақ задан мумкин */
+export const SWAP_MAX = 12;
+/** Таоми нав дар «Иваз кардан» то ду ҳафта баъди ба меню даромадан нишонаи «Нав» дорад */
+export const isNewDish = (f: Pick<FoodRow, "menu_from">, today: string) => !!f.menu_from && today < addDays(f.menu_from, 14);
 /** WHO: намак то 5 г, сабзавот ва мева аз 400 г дар рӯз */
 export const SALT_MAX_G = 5;
 export const PRODUCE_MIN_G = 400;
@@ -34,6 +39,8 @@ export type FoodRow = {
   verified?: boolean; on_menu?: boolean; fried?: boolean;
   fiber_100?: number | null; sugar_100?: number | null; sodium_mg_100?: number | null;
   raw_factor?: number | null; raw_label?: string | null;
+  /** душанбее, ки аз он таом ба менюи худкор медарояд; холӣ = аз аввал */
+  menu_from?: string | null;
   cook_minutes?: number | null; steps?: string[] | null; image_url?: string | null;
   parts?: RecipePart[];
 };
@@ -116,6 +123,12 @@ export function makeItem(f: FoodRow, mult: number, index: FoodIndex): MenuItem {
   };
 }
 
+/** Як таом дар ҳафта чанд бор: одатан 2. Ҷигар танҳо 1 бор, чун витамини A дар он хеле зиёд аст (NHS). */
+export function weeklyLimit(f: FoodRow, index: FoodIndex): number {
+  const liver = [f.slug, ...(f.parts ?? []).map((p) => index.get(p.food_id)?.slug ?? "")].some((s) => s.includes("liver"));
+  return liver ? 1 : WEEKLY_LIMIT;
+}
+
 /** Санҷиши хӯроки база дар андозаи додашуда */
 export function foodHeavyReasons(f: FoodRow, kcal: number, grams: number, dayKcal: number, index: FoodIndex): HeavyReason[] {
   return heavyReasons({
@@ -124,10 +137,13 @@ export function foodHeavyReasons(f: FoodRow, kcal: number, grams: number, dayKca
   }, dayKcal);
 }
 
-/** Хӯрокҳое, ки ба меню дохил шуда метавонанд */
-export function menuPool(foods: readonly FoodRow[], meal?: Meal): FoodRow[] {
+/**
+ * Хӯрокҳое, ки ба меню дохил шуда метавонанд. Бо `monday` — танҳо онҳое, ки то ин ҳафта дар меню буданд:
+ * таоми нав аз душанбеи оянда медарояд, то менюи ҳафтае, ки барояш бозор шудааст, иваз нашавад.
+ */
+export function menuPool(foods: readonly FoodRow[], meal?: Meal, monday?: string): FoodRow[] {
   return foods.filter((f) => f.on_menu && f.verified !== false && f.kcal_100 != null && n(f.kcal_100) > 0
-    && (!meal || f.meal_tags.includes(meal)));
+    && (!meal || f.meal_tags.includes(meal)) && (!monday || !f.menu_from || f.menu_from <= monday));
 }
 
 // ---------------------------------------------------------------- порция барои норми вақти хӯрок
@@ -177,10 +193,11 @@ export function fitMeal(dish: FoodRow, target: number, meal: Meal, index: FoodIn
  * Андозаи табақ барои мизоҷ. Одатан табақ то 1,4 баробар калон мешавад. Агар бо ин сафеда аз
  * 1,6 г/кг гузарад (мизоҷи сабуктар ва фаъол), табақ хурдтар мемонад ва боқимондаро себ, гречка
  * ё картошка пур мекунад. Барои нормаи хеле калон (аз 2400 ккал) иловаҳо калонтар мешаванд.
+ * Аз рӯи таомҳои ҳамон ҳафта (`monday`) ҳисоб мешавад: таоми нав порцияи ин ҳафтаро дигар намекунад.
  */
-export function fitFor(foods: readonly FoodRow[], targets: Targets, index = indexFoods(foods)): Fit {
+export function fitFor(foods: readonly FoodRow[], targets: Targets, index = indexFoods(foods), monday?: string): Fit {
   const side = Math.max(1, Math.round((targets.kcal / 2400) * 10) / 10);
-  const pools = MEALS.map((meal) => ({ meal, pool: menuPool(foods, meal) })).filter((x) => x.pool.length);
+  const pools = MEALS.map((meal) => ({ meal, pool: menuPool(foods, meal, monday) })).filter((x) => x.pool.length);
   let fit: Fit = { comfort: 1.4, side };
   for (const comfort of [1.4, 1.35, 1.3, 1.25, 1.2, 1.15, 1.1, 1.05, 1, 0.95, 0.9]) {
     fit = { comfort, side };
@@ -292,10 +309,10 @@ export function buildWeekMenu(o: {
   const index = indexFoods(o.foods);
   const monday = mondayOf(o.date);
   const basis = o.basis ?? o.targets;
-  const fit = fitFor(o.foods, basis, index);
+  const fit = fitFor(o.foods, basis, index, monday);
   const orders = Object.fromEntries(MEALS.map((meal) => [
     meal,
-    weekOrder(menuPool(o.foods, meal), meal, monday, o.seed)
+    weekOrder(menuPool(o.foods, meal, monday), meal, monday, o.seed)
       .map((f) => candidate(f, basis.meals[meal], meal, index, basis.kcal, fit)).filter((c): c is Cand => !!c),
   ])) as Record<Meal, Cand[]>;
   const used = new Set<number>(), again = new Set<number>();
@@ -323,7 +340,7 @@ export function buildWeekMenu(o: {
     if (short(set, basis)) {
       set = repairDay(set, options, basis);
       // охири ҳафта хӯрокҳои серсафеда тамом шуда метавонанд: он гоҳ як хӯрок бори дуюм меояд (WEEKLY_LIMIT)
-      if (short(set, basis)) set = repairDay(set, Object.fromEntries(MEALS.map((m) => [m, orders[m].filter((c) => !again.has(c.food.id))])) as Record<Meal, Cand[]>, basis);
+      if (short(set, basis)) set = repairDay(set, Object.fromEntries(MEALS.map((m) => [m, orders[m].filter((c) => !again.has(c.food.id) && !(used.has(c.food.id) && weeklyLimit(c.food, index) === 1))])) as Record<Meal, Cand[]>, basis);
     }
     for (const c of Object.values(set)) (used.has(c.food.id) ? again : used).add(c.food.id);
 
@@ -380,14 +397,14 @@ export function timesInWeek(week: readonly DayMenu[], foodId: number, except?: {
 export type SwapOption = MenuItem & { total: number; totalGrams: number };
 
 /**
- * «Иваз кардан»: хӯрокҳои дигари ҳамон вақт, фарқи калория то 10 %, дар ҳафта на зиёда аз 2 бор,
- * на вазнин. Аввал онҳое, ки ин ҳафта ҳоло набуданд.
+ * «Иваз кардан»: хӯрокҳои дигари ҳамон вақт, фарқи калория то 10 %, дар ҳафта на зиёда аз 2 бор (ҷигар 1),
+ * на вазнин. Аввал онҳое, ки ин ҳафта ҳоло набуданд. Таоми нав дар ин ҷо дарҳол ҳаст.
  */
 export function swapOptions(o: {
   foods: readonly FoodRow[]; week: readonly DayMenu[]; date: string; meal: Meal; targets: Targets; basis?: Targets; seed: string; max?: number;
 }): SwapOption[] {
   const index = indexFoods(o.foods);
-  const fit = fitFor(o.foods, o.basis ?? o.targets, index);
+  const fit = fitFor(o.foods, o.basis ?? o.targets, index, mondayOf(o.date));
   const now = o.week.find((d) => d.date === o.date)?.meals.find((m) => m.meal === o.meal);
   if (!now || !now.kcal) return [];
   // хӯроки худи тренер метавонад аз ҳиссаи ин вақт камтар ё бештар бошад: ивазҳо ба он баробар мешаванд
@@ -395,7 +412,7 @@ export function swapOptions(o: {
   return menuPool(o.foods, o.meal)
     .filter((f) => f.id !== now.dish?.food_id)
     .map((f) => ({ f, times: timesInWeek(o.week, f.id, { date: o.date, meal: o.meal }) }))
-    .filter((x) => x.times < WEEKLY_LIMIT)
+    .filter((x) => x.times < weeklyLimit(x.f, index))
     .flatMap(({ f, times }) => {
       const m = fitMeal(f, aim, o.meal, index, fit);
       const all = [m.dish, ...m.sides];
@@ -443,24 +460,5 @@ export function eatingAdvice(o: { eaten: number; target: number; dinnerLogged: b
   return [];
 }
 
-/**
- * Ҷустуҷӯи хӯрок: аввал номҳое, ки бо калимаи ҷустуҷӯ сар мешаванд («ош» → «Оши палав»),
- * баъд калимае дар ном, баъд ҳар ҷои ном, охир номи дигар (русӣ/англисӣ).
- */
-export function searchFoods<T extends { name: string; alt?: string | null }>(foods: T[], query: string, limit = 8): T[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  const rank = (f: T): number => {
-    const name = f.name.toLowerCase();
-    if (name.startsWith(q)) return 0;
-    if (name.split(/[\s(,–-]+/).some((w) => w.startsWith(q))) return 1;
-    if (name.includes(q)) return 2;
-    return (f.alt ?? "").toLowerCase().includes(q) ? 3 : 9;
-  };
-  return foods
-    .map((f, i) => ({ f, i, r: rank(f) }))
-    .filter((x) => x.r < 9)
-    .sort((a, b) => a.r - b.r || a.i - b.i)
-    .slice(0, limit)
-    .map((x) => x.f);
-}
+/** Ҷустуҷӯи хӯрок дар «Чӣ хӯрдед» */
+export const searchFoods = <T extends { name: string; alt?: string | null }>(foods: readonly T[], query: string, limit = 8): T[] => searchByName(foods, query, limit);

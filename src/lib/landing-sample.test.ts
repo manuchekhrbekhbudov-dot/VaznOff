@@ -28,7 +28,7 @@ describe("намунаи саҳифаи аввал = натиҷаи худи б�
 
   it("се хӯроки рӯз: грамм ва ккал", () => {
     const targets = dailyTargets({ sex: man.sex, weightKg: man.startKg, heightCm: man.heightCm, age: man.age, trainingDays: man.trainingDays.length, goalKg: man.goalKg });
-    const day = buildWeekMenu({ foods: foodsJson as unknown as FoodRow[], date: "2026-12-25", targets, seed: "namuna-70" }).find((d) => d.date === "2026-12-25")!;
+    const day = buildWeekMenu({ foods: foodsJson as unknown as FoodRow[], date: "2026-12-25", targets, seed: "namuna-94" }).find((d) => d.date === "2026-12-25")!;
     expect(LANDING_SAMPLE.dishes).toEqual((["breakfast", "lunch", "dinner"] as const).map((meal) => {
       const d = day.meals.find((x) => x.meal === meal)!;
       return { meal, slug: d.dish!.slug, name: d.dish!.name, grams: d.grams, kcal: d.kcal };

@@ -43,6 +43,16 @@
 @supports (interpolate-size: allow-keywords) {
   :root { interpolate-size: allow-keywords; }
 }
+/* пружина: каме аз ҷояш мегузарад ва меистад. Браузери кӯҳна ҳамон каҷхатти наздикро мегирад */
+:root { --spring: cubic-bezier(0.34, 1.5, 0.64, 1); }
+.chart-ping { display: none; }
+
+/* Нури зинда дар блокҳои сабз: аз канори блок намебарояд */
+.hero-green { overflow: clip; }
+.hero-green::after {
+  content: ""; position: absolute; z-index: -1; left: -7rem; bottom: -9rem; width: 20rem; height: 20rem; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(74 222 128 / 0.3), transparent);
+}
 
 @media (prefers-reduced-motion: no-preference) {
   /* ---------- Гузариши саҳифа: қисмҳо паси ҳам аз тарафи тугмаи пахшшуда меоянд ---------- */
@@ -84,9 +94,10 @@
   }
   .dish-live:has(> [data-wait])::after { animation: glint 1.3s ease-in-out infinite; }
   .dish-zoom::backdrop { animation: fade-in 260ms ease-out; }
+  .lazy-fig > svg { animation: fade-in 260ms ease-out; }
   .dish-zoom-info { animation: rise-in 420ms 140ms var(--ease) backwards; }
   .dish-zoom-pic .dish-live > :first-child { animation: none; }
-  .dish-zoom-pic .dish-live > .dish-photo { animation: drift 7s 480ms ease-in-out 2 alternate; }
+  .dish-zoom-pic .dish-live > .dish-photo { animation: dish-drift 7s 480ms ease-in-out 2 alternate; }
   .dish-zoom-pic .dish-art { animation: plate-turn 1.3s 60ms var(--ease) backwards !important; }
   .dish-zoom[data-closing] .dish-zoom-info { opacity: 0; transition: opacity 140ms; }
   .dish-zoom[data-closing]::backdrop { opacity: 0; transition: opacity 260ms; }
@@ -108,6 +119,40 @@
   [data-open] .wk-medal { animation: medal-pop 560ms var(--ease) backwards; }
   .deck-note { animation: from-below 420ms var(--ease) backwards; }
 
+  /* ---------- Нур ва нишонаҳо ---------- */
+  .hero-green::after { animation: glow-walk 9s ease-in-out 4 alternate; }
+  /* нишонаҳо худашон кашида мешаванд, мисли бо қалам */
+  :is(.icon-tile, .coin-soft, .sec-title) > svg :is(path, circle, rect, line):not([pathLength], [fill="currentColor"]) { animation: ink 1100ms 200ms cubic-bezier(0.5, 0.1, 0.3, 1) backwards; }
+  /* шкалаи тарозу аз чап ба рост кашида мешавад. Таймер ва қадамҳо не: он ҷо шкала вақтро нишон медиҳад */
+  .scale:not(.time-scale, .step-scale) .scale-bar { animation: unroll 900ms 80ms var(--ease) backwards; }
+  .scale:not(.time-scale, .step-scale) .scale-marks span { animation: fade-in 500ms 500ms backwards; }
+
+  /* ---------- Тугма: фишурда мешавад ва мисли пружина бармегардад ---------- */
+  .btn:not(.wk-go) { transition: transform 420ms var(--spring), background-position 420ms var(--ease), background-color 160ms var(--ease), box-shadow 160ms var(--ease), color 160ms var(--ease); }
+  .btn:not(.wk-go):active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.965); transition-duration: 90ms, 420ms, 160ms, 160ms, 160ms; }
+  .tab-chip:is([aria-current="page"], [aria-pressed="true"]), .day-on { animation: chip-on 460ms var(--spring) backwards; }
+  a > svg:last-child { transition: transform 260ms var(--ease); }
+  a:active > svg:last-child { transform: translateX(5px); }
+
+  /* ---------- Майдони хато каме меларзад ---------- */
+  :is(input, select, textarea)[aria-invalid="true"]:not([type="checkbox"]) { animation: nudge 380ms ease-in-out; }
+
+  /* ---------- Графики вазн: нуқтаҳо аз паси хат, дар охир ду мавҷ ---------- */
+  .chart-line { animation: draw 1200ms linear backwards; }
+  .chart-hold { opacity: 0; }
+  .chart-dot { transform-box: fill-box; transform-origin: 50% 50%; animation: dot-in 460ms var(--at, 0ms) var(--spring) backwards; }
+  .chart-ping { display: block; transform-box: fill-box; transform-origin: 50% 50%; animation: ping 1.5s 1400ms ease-out 2 both; }
+  .chart-now { animation: from-below 420ms 1350ms var(--ease) backwards; }
+
+  /* ---------- Варақи поён: пурра аз поён мебарояд ва ҳамон тавр меравад ---------- */
+  .sheet { transition: transform 240ms ease-in, opacity 240ms ease-in, overlay 240ms allow-discrete, display 240ms allow-discrete; }
+  .sheet:not([open]) { transform: translateY(100%); pointer-events: none; }
+  @media (min-width: 640px) { .sheet:not([open]) { opacity: 0; transform: translateY(2rem); } }
+  .sheet::backdrop { transition: opacity 240ms, overlay 240ms allow-discrete, display 240ms allow-discrete; }
+  .sheet:not([open])::backdrop { opacity: 0; }
+  .sheet[open] { animation: sheet-in 420ms var(--ease) backwards; }
+  .sheet[open]::backdrop { animation: fade-in 260ms ease-out; }
+
   /* ---------- Кушодан ва пӯшидан ---------- */
   details[open] > :not(summary) { animation: unfold 340ms var(--ease) backwards; }
   @supports (interpolate-size: allow-keywords) and selector(::details-content) {
@@ -117,6 +162,11 @@
   }
 
   /* ---------- Скролл ---------- */
+  /* рӯйхатҳои дароз: сатрҳо ҳангоми поён рафтан мисли варақ кушода мешаванд */
+  @supports (animation-timeline: view()) {
+    .cascade > li:nth-child(n + 10) { transform-origin: 50% 0; animation: fold linear backwards; animation-timeline: view(); animation-range: entry 0% entry min(130%, 8rem); }
+    .land-steps > li > .num { animation: num-in linear backwards; animation-timeline: view(); animation-range: entry 40% cover 32%; }
+  }
   @supports (animation-timeline: scroll()) {
     /* то куҷо хонда шуд: хати сабз дар зери сарлавҳа */
     .site-head.glass::after {
@@ -133,7 +183,18 @@
 @media (min-width: 768px) { .land-steps > li::before { --cut: inset(0 100% 0 0); } }
 
 :is([data-lite], [data-slow]) :is(.steam g, .liquid svg) { animation-iteration-count: 1; }
+:is([data-lite], [data-slow]) .hero-green::after { animation: none; }
 
+@keyframes glow-walk { to { transform: translate(min(17rem, 60vw), -5rem) scale(1.25); } }
+@keyframes ink { from { stroke-dasharray: 80; stroke-dashoffset: 80; } to { stroke-dasharray: 80; stroke-dashoffset: 0; } }
+@keyframes unroll { from { clip-path: inset(-1rem 100% -1rem -1rem); } to { clip-path: inset(-1rem -1rem -1rem -1rem); } }
+@keyframes chip-on { from { transform: scale(0.86); } }
+@keyframes nudge { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+@keyframes dot-in { from { opacity: 0; transform: scale(0); } }
+@keyframes ping { from { opacity: 0; transform: scale(1); } 2% { opacity: 0.55; } to { opacity: 0; transform: scale(4.2); } }
+@keyframes sheet-in { from { transform: translateY(70%); } }
+@keyframes fold { from { opacity: 0; transform: perspective(38rem) rotateX(-28deg) translateY(1rem); } }
+@keyframes num-in { from { opacity: 0; transform: scale(0.3) rotate(-14deg); } }
 @keyframes from-below { from { opacity: 0; transform: translateY(0.75rem); } }
 @keyframes turn-in { from { opacity: 0; transform: translateX(22%); } }
 @keyframes slide-x { from { opacity: 0; transform: translateX(var(--dx, 0)); } }
@@ -144,7 +205,7 @@
 @keyframes plate-turn { from { transform: rotate(-28deg); } }
 @keyframes iris { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(72% at 50% 50%); } }
 @keyframes settle { from { transform: scale(1.32) rotate(-6deg); } }
-@keyframes drift { to { transform: scale(1.09); } }
+@keyframes dish-drift { to { transform: scale(1.09); } }
 @keyframes steam { 0% { opacity: 0; transform: translateY(12px); } 30% { opacity: 0.85; } 65% { opacity: 0.6; } 100% { opacity: 0; transform: translateY(-16px); } }
 @keyframes liquid-up { from { translate: 0 100%; } }
 @keyframes liquid-flow { to { transform: translateX(-50%); } }

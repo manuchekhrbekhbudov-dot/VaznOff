@@ -29,7 +29,7 @@ export function WinterSky() {
     const tap = (e: PointerEvent) => {
       const at = e.target as Element, b = at.closest?.(PRESS);
       if (b && e.button === 0) wave(b, e.clientX, e.clientY);
-      if (!still && at.closest?.(".btn-primary:not(:disabled), .btn-white, .tab")) sparkle(e.clientX, e.clientY);
+      if (!still && at.closest?.(".btn-primary:not(:disabled), .btn-white, .tabbar-glass")) sparkle(e.clientX, e.clientY);
     };
     document.addEventListener("pointerdown", tap, { passive: true });
     return () => document.removeEventListener("pointerdown", tap);

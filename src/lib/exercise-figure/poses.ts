@@ -1,29 +1,16 @@
-import { VIEW, type Figure, type Frame, type Limb } from "./model";
+import { arms, legs, prone, pushTop, s, supine } from "./kit";
+import { VIEW, type Figure } from "./model";
 
 /**
  * Ҳолатҳои машқҳо (аз паҳлӯ, рӯй ба рост). Ҳар машқ 2+ кадр дорад: аввал → охир.
  * Кунҷҳо: 0 поён, 90 пеш, 180 боло, -90 қафо.
  */
 
-const stand: Frame = { torso: 180, armN: [4, 4], armF: [-4, -4], legN: [0, 0], legF: [2, 2] };
-const s = (o: Partial<Frame>): Frame => ({ ...stand, ...o });
-const two = (a: Limb, d = 3): { N: Limb; F: Limb } => ({ N: a, F: [a[0] - d, a[1] - d] });
-const arms = (a: Limb, d = 3) => { const t = two(a, d); return { armN: t.N, armF: t.F }; };
-const legs = (a: Limb, d = 3) => { const t = two(a, d); return { legN: t.N, legF: t.F }; };
-
-// Хобида ба пушт, сар ба чап
-const supine: Frame = { torso: -90, head: -90, armN: [90, 90], armF: [88, 88], legN: [90, 90], legF: [88, 88] };
-// Хобида ба шикам, сар ба рост
-const prone: Frame = { torso: 90, head: 95, armN: [92, 92], armF: [90, 90], legN: [-90, -90], legF: [-88, -88] };
-
 // Педали велосипед (нисбат ба кос): марказ (16, 40), радиус 12
 const pedal = (deg: number): [number, number] => [16 + 12 * Math.sin((deg * Math.PI) / 180), 40 + 12 * Math.cos((deg * Math.PI) / 180) - 4];
 
 // Эллипсоид: пой дар байзаи паст мегардад
 const glide = (deg: number): [number, number] => [3 + 19 * Math.sin((deg * Math.PI) / 180), 57 + 5 * Math.cos((deg * Math.PI) / 180)];
-
-// Отжимание: болои / поёни
-const pushTop = (torso: number): Frame => ({ torso, head: torso, ...arms([0, 0], 2), ...legs([torso - 180, torso - 180], 0) });
 
 export const FIGURES: Record<string, Figure> = {
   // ---------------- ПОЙҲО ----------------

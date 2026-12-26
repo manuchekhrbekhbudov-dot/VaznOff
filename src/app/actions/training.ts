@@ -8,7 +8,7 @@ import { defaultDays, type Level } from "@/lib/health";
 import { getLibrary, loadTrainingState, syncStage, todayPlan } from "@/lib/data/training";
 import { notify } from "@/lib/data/notify";
 import { formatPhone } from "@/lib/phone";
-import { addDays, isSafeFor, isStepEachSide, STOPPED_MESSAGE, type DayPlan, type PlanItem } from "@/lib/training/plan";
+import { addDays, isSafeFor, isStepEachSide, swapReps, STOPPED_MESSAGE, type DayPlan, type PlanItem } from "@/lib/training/plan";
 import { activeSeconds, kcalOf } from "@/lib/training/energy";
 import { DOCTOR_FIRST, DOCTOR_FIRST_TEXT } from "@/lib/safety";
 import { adjustDays } from "@/lib/training/progress";
@@ -208,16 +208,17 @@ export async function swapExercise(workoutId: number, exerciseId: number, substi
     const dumbbell = sub.uses_weight && sub.equipment === "dumbbell" && old.uses_weight;
     const range = dumbbell ? exerciseRange(state.profile.age, state.profile.level, sub, state.profile.sex) : null;
     const usesWeight = sub.uses_weight && plan.stage > 1;
-    const eachSide = isStepEachSide(sub.slug, old.reps);
+    const reps = swapReps(old.reps, sub);
+    const eachSide = isStepEachSide(sub, reps);
     s.items[idx] = {
-      ...old,
+      ...old, reps,
       exercise_id: sub.id, slug: sub.slug, name: sub.name_tj, name_alt: sub.name_alt, muscle_group: sub.muscle_group,
       size: sub.size, equipment: sub.equipment, uses_weight: usesWeight, dumbbell: dumbbell && plan.stage > 1,
       weight_kg: usesWeight ? (state.weightMap[sub.id]?.weight_kg ?? range?.min ?? null) : null,
       range: dumbbell && plan.stage > 1 ? range : null,
       replaced_from: old.replaced_from ?? old.name, video_url: sub.video_url, image_url: sub.image_url,
       each_side: eachSide, muscles: sub.muscles ?? null, met: sub.met ?? null,
-      kcal: kcalOf(sub.met, state.profile.weight_kg, activeSeconds(old.sets, old.reps, eachSide)),
+      kcal: kcalOf(sub.met, state.profile.weight_kg, activeSeconds(old.sets, reps, eachSide)),
     };
     s.kcal = s.items.reduce((n, i) => n + (i.kcal ?? 0), 0) || null;
     plan.kcal = plan.sections.reduce((n, x) => n + (x.kcal ?? 0), 0) || null;

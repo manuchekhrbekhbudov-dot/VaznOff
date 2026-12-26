@@ -10,7 +10,7 @@ import { hourNow, todayISO } from "@/lib/health";
 import { addDays, isoDow } from "@/lib/training/plan";
 import { WEEKDAYS } from "@/lib/labels";
 import {
-  MEALS, MEAL_LABEL, PRODUCE_MIN_G, SALT_MAX_G, eatingAdvice, mondayOf, swapOptions, type DayMenu, type FoodRow, type Meal, type MenuMeal,
+  MEALS, MEAL_LABEL, PRODUCE_MIN_G, SALT_MAX_G, SWAP_MAX, eatingAdvice, isNewDish, mondayOf, swapOptions, type DayMenu, type FoodRow, type Meal, type MenuMeal,
 } from "@/lib/nutrition";
 import { Alert, buttonClass } from "@/components/ui";
 import { DishArt, LiveDish } from "@/components/DishArt";
@@ -237,8 +237,9 @@ function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, user
   const name = m?.custom?.name ?? m?.dish?.name;
   const art = { slug: m?.dish?.slug ?? null, name: name ?? "", image: m?.dish?.image, parts: m?.dish?.ingredients, label: m?.dish?.label };
   const options = m && date >= today
-    ? swapOptions({ foods, week, date, meal, targets: p.targets, basis: p.weekTargets, seed }).map((o) => ({
+    ? swapOptions({ foods, week, date, meal, targets: p.targets, basis: p.weekTargets, seed, max: SWAP_MAX }).map((o) => ({
       food_id: o.food_id, name: o.name, total: o.total, grams: o.totalGrams, diff: o.total - m.kcal, minutes: o.minutes,
+      fresh: isNewDish(foods.find((f) => f.id === o.food_id)!, today),
       art: <DishArt slug={o.slug} name={o.name} image={o.image} parts={o.ingredients} label={o.label} className="h-16 w-16" />,
     }))
     : [];

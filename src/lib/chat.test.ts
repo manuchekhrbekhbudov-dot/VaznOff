@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import foodsJson from "../../tests/fixtures/foods.json";
 import library from "./training/__fixtures__/library.json";
-import { CHAT_EXAMPLES, FOOD_WORDS, answerQuestion, fold, guard, isSafeText, type Answer, type ChatContext, type Topic } from "./chat";
+import { CHAT_EXAMPLES, FOOD_WORDS, answerQuestion, guard, isSafeText, type Answer, type ChatContext, type Topic } from "./chat";
+import { fold } from "./search";
 import { chatContext } from "./chat-context";
 import { dailyTargets, estimateGoal, weeklyLossKg } from "./energy";
 import { isHeavy } from "./heavy";

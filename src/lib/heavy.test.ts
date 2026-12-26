@@ -61,7 +61,7 @@ describe("isHeavy(): бирён, зичӣ ва андоза", () => {
 
 describe("ҳамаи хӯрокҳои сайт", () => {
   it("хӯрокҳои меню: 0 вазнин дар порсияи худ", () => {
-    expect(menu).toHaveLength(53);
+    expect(menu).toHaveLength(100);
     const heavy = menu.filter((f) => foodHeavyReasons(f, (Number(f.kcal_100) * f.portion_g) / 100, f.portion_g, 2000, index).length);
     expect(heavy.map((f) => f.name_tj)).toEqual([]);
   });

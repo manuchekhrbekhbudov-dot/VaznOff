@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIGURES } from "../exercise-figure/poses";
+import { ALL_FIGURES as FIGURES } from "../exercise-figure/all";
 import { COOLDOWN_STEPS, warmupSteps } from "./plan";
 import { STEP_HOW, stepFigure } from "./step-figures";
 

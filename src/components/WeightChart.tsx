@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dec } from "@/lib/format";
 import { weightAxis } from "@/lib/chart";
 import type { WeightPoint } from "@/lib/progress";
@@ -20,6 +20,7 @@ export function WeightChart({ points, goal }: { points: WeightPoint[]; goal: num
   const box = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(320);
   const [seen, setSeen] = useState(false);
+  const [armed, setArmed] = useState(false);
   const fill = useId();
   const [hover, setHover] = useState<number | null>(null);
 
@@ -31,11 +32,11 @@ export function WeightChart({ points, goal }: { points: WeightPoint[]; goal: num
     return () => ro.disconnect();
   }, []);
 
-  // хат вақте кашида мешавад, ки график ба экран мебарояд
+  // хат вақте кашида мешавад, ки график ба экран мебарояд; то он вақт пинҳон аст, вагарна ду бор намоён мешуд
   useEffect(() => {
     const el = box.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.35 });
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } else setArmed(true); }, { threshold: 0.35 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -57,6 +58,8 @@ export function WeightChart({ points, goal }: { points: WeightPoint[]; goal: num
     setHover(g.xs.reduce((best, x, i) => (Math.abs(x - sx) < Math.abs(g.xs[best] - sx) ? i : best), 0));
   };
   const dots = points.length <= 16;
+  const cls = (moving: string) => (seen ? moving : armed ? "chart-hold" : "");
+  const width = Math.max(1, g.xs[last] - g.xs[0]);
   // рақами охир дар тарафе, ки аз он ҷо хат намеояд: вазн кам шуд — зери нуқта, зиёд шуд — болои он
   const under = last > 0 && points[last].kg < points[last - 1].kg && g.ys[last] + 24 < H - PAD.b;
 
@@ -82,16 +85,15 @@ export function WeightChart({ points, goal }: { points: WeightPoint[]; goal: num
             <stop offset="0" stopColor="var(--brand)" stopOpacity="0.28" /><stop offset="1" stopColor="var(--brand)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {last > 0 && <path d={`${line} L${g.xs[last].toFixed(1)},${H - PAD.b} L${g.xs[0].toFixed(1)},${H - PAD.b} Z`} fill={`url(#${fill})`} className={seen ? "chart-area" : ""} />}
-        <path d={line} fill="none" pathLength={1} className={seen ? "chart-line" : ""}
+        {last > 0 && <path d={`${line} L${g.xs[last].toFixed(1)},${H - PAD.b} L${g.xs[0].toFixed(1)},${H - PAD.b} Z`} fill={`url(#${fill})`} className={cls("chart-area")} />}
+        <path d={line} fill="none" pathLength={1} className={cls("chart-line")}
           stroke="var(--brand)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         {hover != null && <line x1={g.xs[hover]} x2={g.xs[hover]} y1={PAD.t} y2={H - PAD.b} stroke="var(--fg-subtle)" strokeWidth="1" />}
+        {seen && last > 0 && <circle className="chart-ping" cx={g.xs[last]} cy={g.ys[last]} r="5.5" fill="var(--brand)" />}
         {g.xs.map((x, i) => (dots || i === last || i === hover) && (
-          <circle key={i} cx={x} cy={g.ys[i]} r={i === last || i === hover ? 5.5 : 4} stroke="var(--surface)" strokeWidth="2" fill="var(--brand)" />
+          <circle key={i} className={dots || i === last ? cls("chart-dot") : ""} style={{ "--at": `${Math.round(((x - g.xs[0]) / width) * 1200)}ms` } as CSSProperties} cx={x} cy={g.ys[i]} r={i === last || i === hover ? 5.5 : 4} stroke="var(--surface)" strokeWidth="2" fill="var(--brand)" />
         ))}
-        {hover == null && (
-          <text x={Math.min(W - PAD.r, g.xs[last] + 4)} y={g.ys[last] + (under ? 21 : -12)} textAnchor="end" fontSize="14" fontWeight="700" fill="var(--fg)">{dec(points[last].kg)} кг</text>
-        )}
+        <text className={cls("chart-now")} visibility={hover == null ? undefined : "hidden"} x={Math.min(W - PAD.r, g.xs[last] + 4)} y={g.ys[last] + (under ? 21 : -12)} textAnchor="end" fontSize="14" fontWeight="700" fill="var(--fg)">{dec(points[last].kg)} кг</text>
         <text x={PAD.l} y={H - 7} fontSize="12" fill="var(--fg-subtle)">{short(points[0].date)}</text>
         {last > 0 && <text x={g.xs[last]} y={H - 7} fontSize="12" fill="var(--fg-subtle)" textAnchor="end">{short(points[last].date)}</text>}
       </svg>

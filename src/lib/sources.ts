@@ -89,6 +89,13 @@ export const RULE_GROUPS: RuleGroup[] = [
       { what: "Қанди иловагӣ", value: "то 10% калория, беҳтараш 5%", sources: [WHO_DIET] },
       { what: "Чарб", value: "≈ 27% калория", note: "WHO: на зиёда аз 30%.", sources: [WHO_DIET] },
       {
+        what: "Ҷигар", value: "на бештар аз як бор дар ҳафта", note: "Дар ҷигар витамини A хеле зиёд аст. Зани ҳомила ҷигар нахӯрад.",
+        sources: [
+          { name: "NHS, гӯшт дар ғизо", url: "https://www.nhs.uk/live-well/eat-well/food-types/meat-nutrition/" },
+          { name: "NHS, ғизо ҳангоми ҳомиладорӣ", url: "https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/" },
+        ],
+      },
+      {
         what: "Об", value: "2–2,5 л дар рӯз", note: "Норма барои мард 2,5 л, барои зан 2 л аст, ҳамроҳи оби дохили хӯрок.",
         sources: [{ name: "EFSA, 2010", url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2010.1459" }],
       },

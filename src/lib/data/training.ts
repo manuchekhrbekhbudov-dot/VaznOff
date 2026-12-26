@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { createClient } from "../supabase/server";
 import { createAdminClient } from "../supabase/admin";
@@ -7,22 +8,32 @@ import {
   addDays, buildDayPlan, daysBetween, mustNotJump, weekKinds, type DayPlan, type LibExercise, type LibSubstitute,
   type Pain, type StoredWeight, type TrainingProfile, type Equipment,
 } from "../training/plan";
+import { inMemory } from "../memo";
 import { healthUnknown, medicalFlags } from "../safety";
+import { LIBRARY_CACHE, light } from "./library";
 import { checkStage, isStopped, levelOfferAfter, shouldOfferDeload, lastMissed, weekMarks } from "../training/progress";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-export const getLibrary = cache(async () => {
-  const supabase = await createClient();
-  const [{ data: ex }, { data: subs }] = await Promise.all([
+/**
+ * Китобхонаи машқҳо барои ҳама якхела аст, бинобар ин дар хотираи сервер мемонад: вагарна ҳар саҳифа
+ * садҳо КБ аз база мегирифт. Дар он ҳеҷ чизи корбарон нест. Админ чизеро иваз кунад — libraryChanged(),
+ * баъди миграция — худаш дар давоми 20 дақиқа.
+ */
+const loadLibrary = unstable_cache(async () => {
+  const admin = createAdminClient();
+  const [ex, subs] = await Promise.all([
     // «*»: то миграция ба база расад, сутунҳои нав набошанд ҳам, сайт кор мекунад
-    supabase.from("exercises").select("*").eq("active", true).order("id"),
-    supabase.from("exercise_substitutes").select("exercise_id, substitute_id, pain"),
+    admin.from("exercises").select("*").eq("active", true).order("id"),
+    admin.from("exercise_substitutes").select("exercise_id, substitute_id, pain").order("id"),
   ]);
+  // хато дар хотира нигоҳ дошта намешавад
+  if (ex.error || subs.error) throw new Error(ex.error?.message ?? subs.error?.message);
   // машқи бе манбаъ (verified = false) ба мизоҷ нишон дода намешавад; RLS ҳам ҳаминро мекунад
-  const exercises = (ex ?? []).filter((e) => e.verified !== false).map((e) => ({ ...e, met: e.met == null ? null : Number(e.met) }));
-  return { exercises: exercises as (LibExercise & { technique: string })[], substitutes: (subs ?? []) as LibSubstitute[] };
-});
+  const exercises = ex.data.filter((e) => e.verified !== false).map((e) => light({ ...e, met: e.met == null ? null : Number(e.met) }));
+  return { exercises: exercises as (LibExercise & { technique: string })[], substitutes: subs.data as LibSubstitute[] };
+}, ["library-2"], LIBRARY_CACHE);
+export const getLibrary = cache(inMemory(loadLibrary));
 
 /** Ҳамаи маълумоте, ки барои тренировкаи мизоҷ лозим аст */
 export async function loadTrainingState(userId: string, supabase?: Supabase) {

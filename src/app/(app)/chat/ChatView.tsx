@@ -6,7 +6,8 @@ import { askChat } from "@/app/actions/chat";
 import { DishArt } from "@/components/DishArt";
 import { Alert, Skeleton, buttonClass } from "@/components/ui";
 import { IconArrowRight, IconPhone, IconRepeat, IconSend, IconTelegram } from "@/components/icons";
-import { CHAT_EXAMPLES, MAX_QUESTION, fold, type Answer } from "@/lib/chat";
+import { CHAT_EXAMPLES, MAX_QUESTION, type Answer } from "@/lib/chat";
+import { fold } from "@/lib/search";
 import { EMERGENCY_NUMBER } from "@/lib/safety";
 
 type Item = { id: number; q: string; a: Answer | null; error: string | null };

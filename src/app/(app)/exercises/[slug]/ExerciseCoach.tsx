@@ -31,10 +31,10 @@ export function ExerciseCoach({ sets, reps, unit, restSec, storeKey }: { sets: n
       )}
 
       {phase === "idle" && (
-        <div className="grid grid-cols-[1fr_1fr] gap-2">
+        <div className="grid grid-cols-[minmax(9.25rem,1fr)_1fr] gap-2">
           <div className="wk-stepper is-small">
             <button type="button" aria-label="Як давр кам" disabled={total <= 1} onClick={() => t.setTotal(Math.max(1, total - 1))}><IconMinus size={20} /></button>
-            <span className="text-center text-[15px] font-semibold tabular-nums">{total} давр</span>
+            <span className="whitespace-nowrap text-center text-[15px] font-semibold tabular-nums">{total} давр</span>
             <button type="button" aria-label="Як давр зиёд" disabled={total >= 8} onClick={() => t.setTotal(Math.min(8, total + 1))}><IconPlus size={20} /></button>
           </div>
           <Button onClick={t.start}><IconPlay size={18} fill="currentColor" /> Оғоз</Button>

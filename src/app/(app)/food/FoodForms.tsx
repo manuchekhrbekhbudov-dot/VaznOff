@@ -7,10 +7,10 @@ import { IconCamera, IconCheck, IconClock, IconSwap, IconTrash, IconUndo } from 
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/compress-image";
 import { attachFoodPhoto, deleteFoodLog, logCustomFood, logFood, logMenuMeal, resetMenuDish, swapMenuDish } from "@/app/actions/food";
-import { PORTION_LABEL, PORTION_MULT, searchFoods, type Meal } from "@/lib/nutrition";
+import { PORTION_LABEL, PORTION_MULT, SWAP_COUNT, searchFoods, type Meal } from "@/lib/nutrition";
 
 export type PickFood = { id: number; name: string; alt: string | null; label: string | null; portion_g: number; kcal_100: number | null; verify: boolean };
-export type SwapChoice = { food_id: number; name: string; total: number; grams: number; diff: number; minutes: number | null; art: ReactNode };
+export type SwapChoice = { food_id: number; name: string; total: number; grams: number; diff: number; minutes: number | null; fresh: boolean; art: ReactNode };
 
 // ---------------------------------------------------------------- «Аз меню хӯрдам» ва «Иваз кардан»
 export function DishActions({ date, meal, canLog, logged, canReset, options }: {
@@ -18,6 +18,8 @@ export function DishActions({ date, meal, canLog, logged, canReset, options }: {
 }) {
   const a = useAction();
   const [open, setOpen] = useState(false);
+  /** Аз кадом таом сар карда нишон медиҳем: якбора се таом */
+  const [from, setFrom] = useState(0);
   const listId = `swap-${meal}`;
   return (
     <div className="space-y-3">
@@ -29,7 +31,7 @@ export function DishActions({ date, meal, canLog, logged, canReset, options }: {
           </Button>
         )}
         {options.length > 0 && (
-          <Button className="btn-sm btn-pair" variant="secondary" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+          <Button className="btn-sm btn-pair" variant="secondary" aria-expanded={open} aria-controls={listId} onClick={() => { setOpen(!open); setFrom(0); }}>
             <IconSwap size={18} /> Иваз кардан
           </Button>
         )}
@@ -37,14 +39,14 @@ export function DishActions({ date, meal, canLog, logged, canReset, options }: {
       {open && (
         <div id={listId} className="space-y-2 rounded-2xl bg-muted p-3">
           <p className="text-sm text-fg-muted">Қариб ҳамон калория (фарқ то 10%). Як хӯрок дар ҳафта на зиёда аз 2 бор.</p>
-          <ul className="cascade space-y-2">
-            {options.map((o) => (
+          <ul key={from} className="cascade space-y-2">
+            {options.slice(from, from + SWAP_COUNT).map((o) => (
               <li key={o.food_id}>
                 <button type="button" disabled={a.pending} onClick={() => a.run(() => swapMenuDish({ date, meal, food_id: o.food_id }), () => setOpen(false))}
                   className="flex w-full items-center gap-3 rounded-xl bg-surface p-2 text-left ring-1 ring-line transition-shadow hover:ring-brand focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60">
                   <span className="shrink-0" aria-hidden="true">{o.art}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold leading-snug">{o.name}</span>
+                    <span className="block font-semibold leading-snug"><span>{o.name}</span>{o.fresh && <> <span className="chip chip-brand !min-h-5 !px-2 !py-0 align-[1px] !text-xs">Нав</span></>}</span>
                     <span className="flex flex-wrap items-center gap-x-3 text-sm text-fg-muted">
                       <span>{o.grams} г</span>
                       <span>{o.total} ккал{o.diff !== 0 && ` (${o.diff > 0 ? "+" : "−"}${Math.abs(o.diff)})`}</span>
@@ -55,6 +57,11 @@ export function DishActions({ date, meal, canLog, logged, canReset, options }: {
               </li>
             ))}
           </ul>
+          {options.length > SWAP_COUNT && (
+            <button type="button" onClick={() => setFrom(from + SWAP_COUNT < options.length ? from + SWAP_COUNT : 0)} className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink">
+              <IconSwap size={16} /> Таомҳои дигар
+            </button>
+          )}
         </div>
       )}
       {canReset && (

@@ -14,7 +14,7 @@ const LEVEL_RANK = { beginner: 1, intermediate: 2, advanced: 3 } as const;
 export function safeMoves(lib: readonly LibExercise[], p: TrainingProfile): { name: string; met: number }[] {
   const has = availableEquipment(p);
   return lib
-    .filter((e) => (e.category === "cardio" || e.category === "hiit") && e.met != null && has.has(e.equipment)
+    .filter((e) => (e.category === "cardio" || e.category === "hiit") && e.plan_use !== "none" && e.met != null && has.has(e.equipment)
       && LEVEL_RANK[e.level] <= LEVEL_RANK[p.level] && isSafeFor(p, e))
     .sort((a, b) => b.met! - a.met! || a.id - b.id)
     .map((e) => ({ name: e.name_tj, met: e.met! }));

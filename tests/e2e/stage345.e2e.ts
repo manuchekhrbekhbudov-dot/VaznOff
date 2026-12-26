@@ -4,7 +4,7 @@
  * Дар охир сабтҳои имрӯзаи санҷиш нест карда мешаванд.
  */
 import { chromium, devices } from "playwright";
-import { BASE, admin, check, failed, login, logout, settled, shot, todayDushanbe, userIdByPhone } from "./helpers";
+import { BASE, admin, check, failed, idle, login, logout, settled, shot, todayDushanbe, userIdByPhone } from "./helpers";
 
 async function main() {
   const browser = await chromium.launch();
@@ -60,6 +60,22 @@ async function main() {
     await p.goto(`${BASE}/food`);
     await settled(p);
     check(await p.getByText("Норми рӯз:").isVisible(), "Норми калорияи рӯз нишон дода мешавад");
+    // «Иваз кардан»: се таом, «Таомҳои дигар» — се таоми дигар, баъд ба хӯроки аввала
+    const lunch = p.locator("#lunch"), dish = lunch.getByRole("heading", { level: 3 }), was = await dish.innerText();
+    const offers = () => p.locator("#swap-lunch li .font-semibold > span:first-child").allInnerTexts();
+    await lunch.getByRole("button", { name: "Иваз кардан" }).click();
+    const first = await offers();
+    await p.getByRole("button", { name: "Таомҳои дигар" }).click();
+    const second = await offers();
+    check(first.length === 3 && second.length === 3 && !second.some((x) => first.includes(x)), `Боз се таоми дигар: ${second.join(", ")}`);
+    await shot(p, "s3-00-swap");
+    await p.locator("#swap-lunch li button").first().click();
+    await lunch.getByRole("heading", { name: second[0], exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+    await lunch.getByText("Таркиб ва тарзи пухтан").click();
+    check(await dish.innerText() === second[0] && await lunch.locator("ol li").count() >= 2, `Дар меню акнун «${second[0]}» бо тарзи пухтан`);
+    await lunch.getByRole("button", { name: "Хӯроки аввалаи меню" }).click();
+    await lunch.getByRole("heading", { name: was, exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+    check(await dish.innerText() === was, "Хӯроки аввалаи меню баргашт");
     await p.getByRole("button", { name: /Аз меню хӯрдам/ }).first().click();
     await p.getByText("Аз меню сабт шуд").first().waitFor({ timeout: 10000 }).catch(() => {});
     const { data: menuRows } = await admin.from("food_logs").select("kcal, grams, from_menu, food:foods(kcal_100)")
@@ -116,19 +132,24 @@ async function main() {
     await p.locator("#tkg").fill("88");
     await p.getByRole("button", { name: "Нигоҳ доштан" }).first().click();
     await p.getByText("Вазн нигоҳ дошта шуд").waitFor({ timeout: 10000 }).catch(() => {});
+    await idle(p);
     const { data: tw } = await admin.from("effective_weights").select("weight, by_trainer").eq("client_id", clientId).eq("log_date", today).single();
     check(Number(tw?.weight) === 88 && tw?.by_trainer === true, "Вазни тренер асосӣ ҳисоб мешавад");
     const pct = await p.locator("#pct option").nth(1).getAttribute("value");
     await p.locator("#pct").selectOption(pct!);
     await p.getByRole("button", { name: "Нигоҳ доштан" }).nth(1).click();
     await p.getByText("Норми калория ва барнома худкор аз нав ҳисоб мешаванд").waitFor({ timeout: 10000 }).catch(() => {});
+    await idle(p);
     const { data: cp } = await admin.from("client_profiles").select("weekly_goal_pct").eq("user_id", clientId).single();
     check(Number(cp?.weekly_goal_pct) === Number(pct), `Тренер суръати камшавиро ${pct}% гузошт`);
     await p.getByRole("button", { name: "Шарҳ навиштан" }).first().click();
     await p.getByRole("button", { name: "Офарин!" }).click();
     await p.getByRole("button", { name: "Шарҳро фиристодан" }).click();
-    await p.getByText("Офарин!").first().waitFor({ timeout: 10000 }).catch(() => {});
-    check(await p.getByText("Офарин!").first().isVisible(), "Тренер ба хӯрок шарҳ навишт");
+    // «Офарин!» дар тугмаи тайёр ҳам ҳаст, пас худи шарҳи сабтшударо интизор мешавем
+    const note = p.locator("li p", { hasText: "Офарин!" }).first();
+    await p.getByText("Шарҳ нигоҳ дошта шуд").waitFor({ timeout: 10000 }).catch(() => {});
+    await note.waitFor({ timeout: 10000 }).catch(() => {});
+    check(await note.isVisible() && await p.getByText("Шарҳ нигоҳ дошта шуд").isVisible(), "Тренер ба хӯрок шарҳ навишт, паёми тасдиқ ҳаст");
     await shot(p, "s5-02-trainer-client");
     // Хӯроки вазнинро ба мизоҷ фиристодан мумкин нест
     await p.locator("button[aria-expanded]").filter({ hasText: "нисфирӯзӣ" }).first().click();

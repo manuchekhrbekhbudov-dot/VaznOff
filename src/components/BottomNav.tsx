@@ -7,6 +7,7 @@ import { useT } from "@/i18n/client";
 import type { Role } from "@/lib/auth";
 import { areaOwner } from "@/lib/areas";
 import { IconBook, IconChart, IconDumbbell, IconFood, IconHome, IconShield, IconUser, IconUsers } from "./icons";
+import { useLensDrag } from "./useLensDrag";
 
 export type NavItem = { href: string; key: string; icon: "home" | "workout" | "book" | "user" | "users" | "shield" | "chart" | "food" };
 
@@ -78,24 +79,26 @@ function useLens(items: NavItem[], pathname: string) {
   return { index, spot, go: setTarget };
 }
 
-/** Менюи поёнӣ дар телефон: капсулаи шишагии шинокунанда, саҳифаи кушода дар линзаи сабз */
+/** Менюи поёнӣ дар телефон: капсулаи шишагии шинокунанда, саҳифаи кушода дар линзаи сабз. Линзаро бо ангушт кашидан мумкин аст. */
 export function BottomNav({ role }: { role: Role }) {
   const t = useT();
   const pathname = usePathname();
   const items = navItemsFor(role);
   useRoleSync(role, pathname);
   const { index, spot, go } = useLens(items, pathname);
-  const on = (i: number) => (i === index ? "tab is-on" : "tab");
+  const [over, setOver] = useState<number | null>(null); // тугмае, ки ҳоло зери ангушт аст
+  const box = useLensDrag(items.length, index, setOver);
+  const on = (i: number) => (i === (over ?? index) ? "tab is-on" : "tab");
   const long = (it: NavItem) => t(it.key).length > 11 || undefined;
   return (
     <nav aria-label={t("common.mainNav")} className="tabbar md:hidden">
-      <div className="tabbar-glass" data-dir={spot.dir} data-off={index < 0 || undefined} style={{ "--n": items.length, "--at": spot.at } as CSSProperties}>
+      <div ref={box} className="tabbar-glass" data-dir={spot.dir} data-off={index < 0 || undefined} style={{ "--n": items.length, "--at": spot.at } as CSSProperties}>
         <ul>
           {items.map((it, i) => {
             const Icon = ICONS[it.icon];
             return (
               <li key={it.href}>
-                <Link href={it.href} prefetch onNavigate={() => go(it.href)} aria-current={isActive(pathname, it.href) ? "page" : undefined} className={on(i)}>
+                <Link href={it.href} prefetch draggable={false} onNavigate={() => go(it.href)} aria-current={isActive(pathname, it.href) ? "page" : undefined} className={on(i)}>
                   <span className="tab-icon"><Icon size={24} /></span>
                   <span className="tab-name" data-long={long(it)}>{t(it.key)}</span>
                 </Link>
