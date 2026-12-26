@@ -182,7 +182,7 @@ async function main() {
     const clientForm = p.locator("form").filter({ has: p.locator("#pf-weigh") });
     await clientForm.getByRole("radio", { name: /Миёна/ }).click();
     check(await p.getByText(/барнома аз марҳилаи аввали сатҳи нав/).isVisible(), "Огоҳии ивази сатҳ");
-    await p.locator("#pf-weigh").selectOption("1");
+    await p.locator("#pf-weigh").click(); await p.getByRole("option", { name: "Душанбе" }).click();
     await clientForm.getByRole("button", { name: "Нигоҳ доштан" }).click();
     await p.locator("#schedule").getByText("Профил нав шуд").waitFor();
     const { data: cp2 } = await admin.from("client_profiles").select("level, stage, weigh_day, training_days").eq("user_id", uid!).single();

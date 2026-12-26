@@ -20,7 +20,7 @@ import { changePhone, deleteAccount } from "@/app/actions/account";
 import { updateClientProfile, updatePersonal, updateTrainerProfile } from "@/app/actions/profile";
 import { PasswordInput } from "@/components/PasswordInput";
 import { Fold } from "@/components/Fold";
-import { CityPicker } from "@/components/GlassPicker";
+import { CityPicker, GlassPicker } from "@/components/GlassPicker";
 import { Msg, useAction } from "@/components/useAction";
 import { IconCalendar, IconHeart, IconHome, IconScale } from "@/components/icons";
 
@@ -124,9 +124,8 @@ export function ClientProfileForm({ initial, cities, gyms }: { initial: ClientIn
           <ScheduleSection value={schedule} onChange={setSchedule} errors={a.errors} stage={levelChanged ? null : initial.stage} />
           {levelChanged && <Alert tone="warn">Агар сатҳро иваз кунед, барнома аз марҳилаи аввали сатҳи нав оғоз мешавад.</Alert>}
           <Field label="Рӯзи вазнкашии ҳафтаина" htmlFor="pf-weigh">
-            <Select id="pf-weigh" value={weighDay} onChange={(e) => setWeighDay(Number(e.target.value))}>
-              {WEEKDAYS.map((d) => <option key={d.n} value={d.n}>{d.long}</option>)}
-            </Select>
+            <GlassPicker id="pf-weigh" value={weighDay} onChange={setWeighDay} icon={<IconCalendar size={18} />}
+              options={WEEKDAYS.map((d) => ({ value: d.n as number, label: d.long }))} />
           </Field>
         </div>
       ),
