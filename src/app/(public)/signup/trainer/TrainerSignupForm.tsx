@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Alert, Button, Card, Choice, Field, Input, Select, Textarea } from "@/components/ui";
 import { ConsentBox } from "@/components/ConsentBox";
+import { CityPicker } from "@/components/CityPicker";
 import { AccountSection, emptyAccount, type AccountState } from "@/components/client-form/AccountSection";
 import type { City, Errors, Gym } from "@/components/client-form/sections";
 import { signIn, warmClient } from "@/lib/supabase/client";
@@ -101,11 +102,8 @@ export function TrainerSignupForm({ cities, gyms }: { cities: City[]; gyms: Gym[
             options={[{ value: "male", label: "Мард" }, { value: "female", label: "Зан" }]} />
         </Field>
         <Field label="Шаҳр" htmlFor="city" error={errors.city_id}>
-          <Select id="city" value={cityId ?? ""} invalid={!!errors.city_id}
-            onChange={(e) => { setCityId(e.target.value ? Number(e.target.value) : null); setGymId(null); }}>
-            <option value="">— Интихоб кунед —</option>
-            {cities.map((c) => <option key={c.id} value={c.id} data-xl="city">{c.name}</option>)}
-          </Select>
+          <CityPicker id="city" value={cityId} invalid={!!errors.city_id} cities={cities}
+            onChange={(v) => { setCityId(v); setGymId(null); }} />
         </Field>
         {cityId && cityGyms.length > 0 && (
           <Field label="Зал" htmlFor="gym">

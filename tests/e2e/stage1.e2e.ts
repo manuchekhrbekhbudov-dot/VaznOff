@@ -88,7 +88,7 @@ async function main() {
     await shot(p, "stage1-02-signup-body");
     await p.getByRole("button", { name: "Давом" }).click();
 
-    await p.locator("#city").selectOption({ label: "Душанбе" });
+    await p.locator("#city").click(); await p.getByRole("option", { name: "Душанбе" }).click();
     await p.getByRole("radio", { name: /Дар хона/ }).click();
     await p.getByRole("checkbox", { name: "Гантел" }).click();
     await p.getByRole("button", { name: "Давом" }).click();
@@ -228,7 +228,7 @@ async function main() {
     await p.locator("#password").fill(pw);
     await p.locator("#password2").fill(pw);
     await p.getByRole("radio", { name: "Мард", exact: true }).click();
-    await p.locator("#city").selectOption({ label: "Хуҷанд" });
+    await p.locator("#city").click(); await p.getByRole("option", { name: "Хуҷанд" }).click();
     await p.locator("#exp").fill("6");
     await p.getByRole("checkbox").first().check();
     // Ҳимоя аз бот: форма, ки зудтар аз 1,2 сония фиристода шавад, қабул намешавад

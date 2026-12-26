@@ -28,7 +28,7 @@ async function signup(p: Page, name: string, pregnant: boolean) {
   await p.getByRole("radio", { name: "Зан", exact: true }).click();
   if (!pregnant) await shot(p, "women-01-body");
   await next(p);
-  await p.locator("#city").selectOption({ label: "Душанбе" });
+  await p.locator("#city").click(); await p.getByRole("option", { name: "Душанбе" }).click();
   await p.getByRole("radio", { name: /Дар хона/ }).click();
   await p.getByRole("checkbox", { name: "Гантел" }).click();
   check(!(await p.getByRole("checkbox", { name: /Турник|Гиря/ }).count()) && await p.getByText("Турник ва гиря лозим нест").isVisible(), "Асбобҳои зан: бе турник ва гиря");

@@ -6,6 +6,7 @@
 import { Alert, Choice, Field, Input, Select, Textarea, YesNo } from "@/components/ui";
 import { IconDoctor, IconDumbbell, IconHome, IconMoon, IconWalk } from "@/components/icons";
 import { estimateGoal } from "@/lib/energy";
+import { CityPicker } from "@/components/CityPicker";
 import { dec } from "@/lib/format";
 import {
   bmi, defaultDays, goalTooLow, healthyWeight, riskReasons, sessionMinutes, type Level, type Sex,
@@ -121,11 +122,8 @@ export function PlaceSection({ value, onChange, errors, cities, gyms, sex, prefi
   return (
     <div className="space-y-5">
       <Field label="Шаҳр" htmlFor="city" error={err("city_id")}>
-        <Select id="city" value={value.city_id ?? ""} invalid={!!err("city_id")}
-          onChange={(e) => onChange({ ...value, city_id: e.target.value ? Number(e.target.value) : null, gym_id: null, gym_mode: "list", new_gym_name: "" })}>
-          <option value="">— Интихоб кунед —</option>
-          {cities.map((c) => <option key={c.id} value={c.id} data-xl="city">{c.name}</option>)}
-        </Select>
+        <CityPicker id="city" value={value.city_id} invalid={!!err("city_id")} cities={cities}
+          onChange={(city_id) => onChange({ ...value, city_id, gym_id: null, gym_mode: "list", new_gym_name: "" })} />
       </Field>
 
       <Field label="Дар куҷо машқ мекунед?" error={err("train_location")}>
