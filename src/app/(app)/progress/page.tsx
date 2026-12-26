@@ -241,7 +241,7 @@ function Workouts({ done, streak, badges }: { done: number; streak: number; badg
         <div><dd className="num text-4xl font-extrabold leading-none"><CountUp value={streak} /></dd><dt className="mt-1 text-fg-muted">пай дар пай</dt></div>
       </dl>
       {(badges.length > 0 || next) && (
-        <ul className="scroll-row -mx-4 flex gap-4 overflow-x-auto px-4 min-[400px]:-mx-5 min-[400px]:px-5" aria-label="Нишонҳо">
+        <ul tabIndex={0} className="scroll-row -mx-4 flex gap-4 overflow-x-auto px-4 min-[400px]:-mx-5 min-[400px]:px-5" aria-label="Нишонҳо">
           {badges.map((b) => {
             const I = BADGE_ICON[b.art];
             return (

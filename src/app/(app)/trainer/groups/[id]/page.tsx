@@ -81,7 +81,7 @@ export default async function TrainerGroupPage({ params }: PageProps<"/trainer/g
               {members.map((m) => (
                 <li key={m.id} className="flex items-start justify-between gap-2 py-3">
                   <Link href={`/trainer/clients/${m.id}`} className="min-w-0 flex-1 text-sm text-fg-muted">
-                    <b className="block truncate text-base font-semibold text-fg">{m.name}</b>
+                    <b className="block text-base font-semibold leading-snug text-fg [overflow-wrap:anywhere]">{m.name}</b>
                     <span className="block">Ин ҳафта: <b className="text-fg">{m.done} аз {m.planned}</b> тренировка</span>
                     <span className="block">Вазн: <b className="text-fg">{m.now == null && m.start == null ? "–" : dec(m.now ?? m.start!)} кг</b>{m.diff ? ` (${m.diff > 0 ? "+" : "−"}${dec(Math.abs(m.diff))})` : ""}{m.goal != null && `, мақсад ${dec(m.goal)} кг`}</span>
                     <span className="block">Охирин тренировка: {m.last ? formatISODateTj(m.last) : "ҳоло нест"}</span>

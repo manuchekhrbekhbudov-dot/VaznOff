@@ -78,8 +78,8 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
   const list = (notes ?? []).map((n) => ({ id: n.id, title: noEmoji(n.title), body: noEmoji(n.body ?? "") }));
 
   const hello = (
-    <header className="-mt-3 flex items-baseline justify-between gap-3">
-      <h1 className="min-w-0 truncate font-display text-lg font-bold">Салом, {givenName(user.full_name)}!</h1>
+    <header className="-mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
+      <h1 className="min-w-0 [overflow-wrap:anywhere] font-display text-lg font-bold">Салом, {givenName(user.full_name)}!</h1>
       <p className="shrink-0 text-sm text-fg-muted">{WEEKDAYS[isoDow(today) - 1].long.toLowerCase()}, {formatISODateTj(today).replace(/ \d{4}$/, "")}</p>
     </header>
   );
@@ -92,7 +92,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/home">) {
       <NewYear />
       {list.length > 0 && (
         <a href="#payomho" className="flex min-h-11 items-center gap-2 rounded-xl bg-info-soft px-3 text-sm font-semibold text-info-ink">
-          <IconBell size={18} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{list[0].title}</span>
+          <IconBell size={18} className="shrink-0" /><span className="min-w-0 flex-1 py-2 leading-snug">{list[0].title}</span>
           {list.length > 1 && <span className="shrink-0">+{list.length - 1}</span>}<IconChevron size={16} className="shrink-0 rotate-90" />
         </a>
       )}
@@ -145,7 +145,8 @@ function Scale({ p, button, due }: { p: ClientProfile; button: boolean; due: boo
   const keep = !!p.keep.since;
   return (
     <div className={`relative ${keep ? "" : "hero-green px-4 pb-3 pt-4"}`}>
-      <Link href="/progress" aria-label="Пешрафт" className={`block rounded-xl ${keep ? "" : "on-green"}`}>
+      <Link href="/progress" className={`block rounded-xl ${keep ? "" : "on-green"}`}>
+        <span className="sr-only">Пешрафт</span>
         <WeightScale side={button} keep={keep} start={p.startKg} now={p.currentWeight} goal={p.goalKg} />
       </Link>
       {button && <div className={`absolute ${keep ? "right-0 top-1.5" : "right-4 top-5"}`}><WeighButton keep={keep} start={p.startKg} now={p.currentWeight} goal={p.goalKg} due={due} /></div>}
@@ -386,7 +387,7 @@ function More({ group, telegram, reviews }: { group: string | null; telegram: bo
         <li key={r.href}>
           <Link href={r.href} className="flex min-h-16 items-center gap-3 py-2.5">
             <span className="coin coin-soft h-10 w-10"><r.icon size={22} /></span>
-            <span className="min-w-0 flex-1"><b className="block truncate font-semibold">{r.title}</b><span className="block text-sm text-fg-muted">{r.text}</span></span>
+            <span className="min-w-0 flex-1"><b className="block font-semibold leading-snug [overflow-wrap:anywhere]">{r.title}</b><span className="block text-sm text-fg-muted">{r.text}</span></span>
             <IconChevron size={18} className="shrink-0 text-fg-subtle" />
           </Link>
         </li>

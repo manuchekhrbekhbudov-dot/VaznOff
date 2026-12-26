@@ -71,8 +71,8 @@ export default async function TrainerHome() {
 
   return (
     <div className="space-y-6">
-      <header className="-mt-3 flex items-baseline justify-between gap-3">
-        <h1 className="min-w-0 truncate font-display text-lg font-bold">Салом, {givenName(user.full_name)}!</h1>
+      <header className="-mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
+        <h1 className="min-w-0 [overflow-wrap:anywhere] font-display text-lg font-bold">Салом, {givenName(user.full_name)}!</h1>
         <p className="shrink-0 text-sm text-fg-muted">{WEEKDAYS[isoDow(today) - 1].long.toLowerCase()}, {formatISODateTj(today).replace(/ \d{4}$/, "")}</p>
       </header>
 
@@ -130,7 +130,7 @@ export default async function TrainerHome() {
               <li key={c.id}>
                 <Link href={`/trainer/clients/${c.id}`} className="flex items-center gap-3 py-3">
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline justify-between gap-3"><b className="truncate font-semibold">{c.name}</b><span className="shrink-0 text-sm text-fg-muted">{c.doneDates.length} аз {c.cp.training_days.length} машқ</span></span>
+                    <span className="flex items-baseline justify-between gap-3"><b className="min-w-0 font-semibold leading-snug [overflow-wrap:anywhere]">{c.name}</b><span className="shrink-0 text-sm text-fg-muted">{c.doneDates.length} аз {c.cp.training_days.length} машқ</span></span>
                     <span className="mt-0.5 block text-sm text-fg-muted"><b className="num text-lg text-fg">{dec(c.now)}</b> кг{c.keeping ? ", ба мақсад расид" : !c.medical && `, мақсад ${dec(c.goal)} кг`}</span>
                     {!c.medical && <span className="progress-track mt-1.5 block" aria-hidden="true"><span className="progress-fill block" style={{ width: `${scalePercent(c.start, c.now, c.goal)}%` }} /></span>}
                     {c.flag && <span className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-warn-ink"><IconAlert size={16} className="shrink-0" /> {c.flag}</span>}
@@ -158,7 +158,7 @@ export default async function TrainerHome() {
                 <Link href={`/trainer/groups/${g.id}`} className="flex min-h-16 items-center gap-3 py-2.5">
                   <IconUsers size={24} className="shrink-0 text-brand-ink" />
                   <span className="min-w-0 flex-1">
-                    <b className="block truncate font-semibold">{g.name}</b>
+                    <b className="block font-semibold leading-snug [overflow-wrap:anywhere]">{g.name}</b>
                     <span className="block text-sm text-fg-muted">{g.members?.[0]?.count ?? 0} аъзо, рамз <span className="font-mono font-bold tracking-widest text-fg">{g.join_code}</span></span>
                   </span>
                   <IconChevron size={18} className="shrink-0 text-fg-subtle" />
@@ -194,10 +194,10 @@ function Slots({ items, clash }: { items: Slot[]; clash: boolean }) {
       <ul className="flex flex-wrap gap-2">
         {items.map((x) => (
           <li key={x.id}>
-            <Link href={`/trainer/clients/${x.id}`} aria-label={`${x.name}, соати ${x.time}: ${MARK_LABEL[x.mark]}`}
+            <Link href={`/trainer/clients/${x.id}`}
               className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold ${x.mark === "done" ? "bg-brand-soft text-brand-ink" : "bg-surface text-fg ring-1 ring-line"}`}>
               {x.mark === "done" && <IconCheck size={18} strokeWidth={2.6} />}
-              <span className="font-normal text-fg-muted">{x.time}</span> <span className={x.mark === "missed" ? "text-fg-muted line-through" : ""}>{givenName(x.name)}</span>
+              <span className="font-normal text-fg-muted">{x.time}</span> <span className={x.mark === "missed" ? "text-fg-muted line-through" : ""}>{givenName(x.name)}</span><span className="sr-only">: <span>{MARK_LABEL[x.mark]}</span></span>
             </Link>
           </li>
         ))}

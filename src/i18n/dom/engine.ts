@@ -88,6 +88,11 @@ export function makeTranslator(locale: DomLocale, names: readonly (readonly [tg:
       const list = s.split(", ").map((x) => core(x, 3));
       if (list.every((x) => x !== null)) return list.join(", ");
     }
+    // «100 г · ≈ ½ дона»: ҳар қисм алоҳида, қисми бе ҳарф бетағйир
+    if (s.includes(" · ")) {
+      const list = s.split(" · ").map((x) => (CYR.test(x) ? core(x, depth + 1) : x));
+      if (list.every((x) => x !== null)) return list.join(" · ");
+    }
     return null;
   };
 

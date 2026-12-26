@@ -121,7 +121,7 @@ function LogList({ logs, userId }: { logs: Log[]; userId: string }) {
             <div className="flex min-w-0 items-center gap-2">
               <Photo bucket="food-photos" path={l.photo_path} alt="Акси табақ" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{l.food?.name_tj ?? l.custom_name ?? "Хӯрок"}</p>
+                <p className="text-sm font-semibold leading-snug [overflow-wrap:anywhere]">{l.food?.name_tj ?? l.custom_name ?? "Хӯрок"}</p>
                 <p className="text-xs text-fg-subtle">{l.from_menu ? "аз меню · " : ""}{l.grams ? `${Math.round(Number(l.grams))} г · ` : ""}{Math.round(Number(l.kcal))} ккал</p>
               </div>
             </div>

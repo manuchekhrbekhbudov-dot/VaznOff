@@ -34,7 +34,7 @@ export default async function AdminExercises({ searchParams }: PageProps<"/admin
       <nav className="scroll-row -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1" aria-label="Гурӯҳи машқҳо">
         {TABS.map(([k, label, test]) => (
           <Link key={k} href={k ? `/admin/exercises?f=${k}` : "/admin/exercises"} aria-current={tab[0] === k ? "page" : undefined} className="tab-chip">
-            <span>{label}</span>&nbsp;<span className="font-normal opacity-75">{all.filter(test).length}</span>
+            <span>{label}</span>&nbsp;<span className="font-normal opacity-85">{all.filter(test).length}</span>
           </Link>
         ))}
       </nav>

@@ -522,7 +522,8 @@ a.card, button.card { transition: box-shadow 180ms var(--ease); }
    Рақами вазни ҳозира рӯи он меистад ва ҳангоми тағйир мисли ақрабаки тарозу меларзаду меистад.
    --p — роҳи гузашта, 0..100: дар худи қисмҳои ҷунбон ([data-p]). Ҳамааш transform: корти графикӣ мебарад, саҳифа аз нав чида намешавад
    =============================================================== */
-.scale { --scale-h: 2rem; position: relative; }
+/* Қисмҳои ҷунбон паҳнии пурра доранд ва ба рост мераванд: бе clip саҳифа ба паҳлӯ мелағжид. 1rem ҷой барои нӯги ақрабак */
+.scale { --scale-h: 2rem; position: relative; margin-inline: -1rem; padding-inline: 1rem; overflow-x: clip; }
 .scale-side .scale-room { margin-right: 6.5rem; }
 .scale-slide { transform: translateX(calc(var(--p) * 1%)); }
 .scale-now {

@@ -59,7 +59,7 @@ export default async function AdminFoods({ searchParams }: PageProps<"/admin/foo
       <nav className="scroll-row -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1" aria-label="Гурӯҳи хӯрокҳо">
         {TABS.map(([k, label, test]) => (
           <Link key={k} href={k ? `/admin/foods?f=${k}` : "/admin/foods"} aria-current={!q && tab[0] === k ? "page" : undefined} className="tab-chip">
-            <span>{label}</span>&nbsp;<span className="font-normal opacity-75">{foods.filter(test).length}</span>
+            <span>{label}</span>&nbsp;<span className="font-normal opacity-85">{foods.filter(test).length}</span>
           </Link>
         ))}
       </nav>

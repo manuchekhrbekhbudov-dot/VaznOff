@@ -66,7 +66,7 @@ export async function requireUser(roles?: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login?relogin=1");
   if (user.status === "blocked") redirect("/blocked");
-  if (roles && !roles.includes(user.role)) redirect("/app");
+  if (roles && !roles.includes(user.role)) redirect(homePathFor(user.role));
   return user;
 }
 
