@@ -10,8 +10,8 @@ export function GuestLinks() {
   const login = usePathname() === "/login";
   return (
     <Link href={login ? "/signup" : "/login"} prefetch
-      className="flex h-11 items-center whitespace-nowrap rounded-xl px-2.5 max-[399px]:px-1.5 max-[359px]:px-1 max-[359px]:text-xs text-sm font-semibold text-brand-ink hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand sm:px-3">
-      {t(login ? "common.signup" : "common.login")}
+      className="group flex h-11 items-center whitespace-nowrap rounded-xl px-1 max-[359px]:px-0 text-sm font-semibold max-[359px]:text-xs focus-visible:outline-2 focus-visible:outline-brand">
+      <span className="theme-glass is-wide">{t(login ? "common.signup" : "common.login")}</span>
     </Link>
   );
 }
