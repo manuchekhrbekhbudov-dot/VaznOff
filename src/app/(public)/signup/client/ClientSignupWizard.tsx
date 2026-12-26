@@ -239,7 +239,7 @@ export function ClientSignupWizard({ cities, gyms }: { cities: City[]; gyms: Gym
     <div className="relative space-y-4">
       {spam.field}
       <div>
-        <p className="text-sm font-semibold text-brand-ink">Қадами {step + 1} аз {STEPS.length}</p>
+        <p className="on-sky text-sm font-semibold text-brand-ink">Қадами {step + 1} аз {STEPS.length}</p>
         <h1 key={step} className="page-title">{STEPS[step]}</h1>
         <StepScale steps={STEPS.length} at={step} />
       </div>

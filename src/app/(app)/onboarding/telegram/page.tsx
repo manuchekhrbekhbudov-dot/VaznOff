@@ -28,7 +28,7 @@ export default async function TelegramOnboardingPage() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="mb-1.5 text-sm font-semibold text-brand-ink">Қадами охирин</p>
+        <p className="on-sky mb-1.5 text-sm font-semibold text-brand-ink">Қадами охирин</p>
         <h1 className="page-title">Ёдраскуниро фаъол кунед</h1>
       </header>
       <ul className="card divide-y divide-line px-4">

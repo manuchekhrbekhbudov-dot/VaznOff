@@ -13,10 +13,13 @@ export function DishPhoto({ src, alt, eager, fallback }: { src: string; alt: str
   const [broken, setBroken] = useState<string | null>(null);
   if (broken === src) return fallback;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- акси админ аз Supabase Storage, аллакай фишурда
-    <img key={src} src={src} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" width={200} height={200} className="dish-photo h-full w-full"
-      ref={(el) => { if (el && !el.complete) el.dataset.wait = ""; else if (el && !el.naturalWidth) setBroken(src); }}
-      onLoad={(e) => { delete e.currentTarget.dataset.wait; }} onError={() => setBroken(src)} />
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- акси админ аз Supabase Storage, аллакай фишурда */}
+      <img key={src} src={src} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" width={200} height={200} className="dish-photo h-full w-full"
+        ref={(el) => { if (el && !el.complete) el.dataset.wait = ""; else if (el && !el.naturalWidth) setBroken(src); }}
+        onLoad={(e) => { delete e.currentTarget.dataset.wait; }} onError={() => setBroken(src)} />
+      <span aria-hidden="true" className="dish-glint" />
+    </>
   );
 }
 

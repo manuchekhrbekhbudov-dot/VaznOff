@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-
+import { RestAway } from "./RestAway";
 
 const TIERS = ["M50 14 L74 50 Q62 47 50 51 Q38 47 26 50 Z", "M50 34 L84 80 Q67 76 50 81 Q33 76 16 80 Z", "M50 58 L94 114 Q72 109 50 115 Q28 109 6 114 Z"];
 const SNOWY = ["M50 14 L62 32 Q56 30 52 35 Q47 30 38 32 Z", "M22 72 L16 80 Q33 76 50 81 Q67 76 84 80 L78 72 Q64 71 50 76 Q36 71 22 72 Z", "M13 105 L6 114 Q28 109 50 115 Q72 109 94 114 L87 105 Q70 103 50 109 Q30 103 13 105 Z"];
@@ -44,6 +44,7 @@ export function WinterFoot() {
     <div className="winter-foot" aria-hidden="true">
       {FOREST.map(([left, bottom, height], i) => <span key={left}><Pine lights={i === 4} style={{ left: `${left}%`, bottom, height, animationDelay: `${-i * 0.7}s` }} /></span>)}
       <Hills />
+      <RestAway />
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { ExerciseFigure, hasExerciseFigure } from "@/components/ExerciseFigure";
 import { ExerciseInfo } from "@/components/ExerciseInfo";
 import { ExerciseThumb } from "@/components/ExerciseThumb";
 import { FigureZoom } from "@/components/FigureZoom";
+import { PauseOffscreen } from "@/components/PauseOffscreen";
 import { IconAlert, IconChevron } from "@/components/icons";
 import { CardioCoach, ExerciseCoach } from "./ExerciseCoach";
 
@@ -77,7 +78,9 @@ export default async function ExercisePage({ params }: PageProps<"/exercises/[sl
           : e.image_url ? <img src={e.image_url} alt={e.name_tj} className="w-full rounded-[20px]" />
           : hasExerciseFigure(e.slug) ? (
             <FigureZoom slug={e.slug} title={e.name_tj} steps={steps} className="overflow-hidden rounded-[20px]">
-              <ExerciseFigure slug={e.slug} label={`Намунаи машқ: ${e.name_tj} — аз ҳолати аввал то охир`} className="fig-comic aspect-[4/3] w-full p-2" />
+              <PauseOffscreen>
+                <ExerciseFigure slug={e.slug} label={`Намунаи машқ: ${e.name_tj} — аз ҳолати аввал то охир`} className="fig-comic aspect-[4/3] w-full p-2" />
+              </PauseOffscreen>
             </FigureZoom>
           ) : <div className="rounded-[20px] bg-muted p-6 text-center text-sm text-fg-muted">Видео ва акс ҳоло нест — админ илова мекунад</div>}
         {!e.video_url && hasExerciseFigure(e.slug) && !e.image_url && (

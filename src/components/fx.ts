@@ -3,6 +3,9 @@
  * Бо «ҳаракати кам» ва дар телефони бо хотираи кам (data-lite) ҳеҷ чиз иҷро намешавад.
  * Агар саҳифа суст равад (data-slow), барфи доимӣ меистад, вале мушаки кӯтоҳ мемонад.
  */
+import type { SnowOptions, SnowOrder } from "./snow";
+import { stage } from "./stage";
+
 const root = () => document.documentElement;
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || root().dataset.lite === "1";
 
@@ -16,42 +19,13 @@ export function watchSpeed(): () => void {
       n++;
       if (t - t0 < 1500) raf = requestAnimationFrame(count);
       // саҳифаи пинҳон кадр намедиҳад: он вақт хулоса намебарорем
-      else if (t - t0 < 2500 && n / ((t - t0) / 1000) < 22) root().dataset.slow = "1";
+      else if (t - t0 < 2500 && n / ((t - t0) / 1000) < 22) { root().dataset.slow = "1"; [...stops].forEach((stop) => stop()); }
     });
   }, 2000);
   return () => { clearTimeout(wait); cancelAnimationFrame(raf); };
 }
 const TAU = Math.PI * 2;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-
-/** Барфаки шашпар (арм бо ду шоха) ё доначаи нарм; пешакӣ кашида мешавад, то ҳар кадр арзон бошад */
-function sprite(size: number, dpr: number, star: boolean, shade: boolean): HTMLCanvasElement {
-  const pad = 3, side = Math.ceil((size + pad * 2) * dpr), c = document.createElement("canvas");
-  c.width = c.height = side;
-  const g = c.getContext("2d")!;
-  g.scale(dpr, dpr);
-  g.translate(size / 2 + pad, size / 2 + pad);
-  // дар заминаи равшан барфи сафед бе соя намоён нест
-  if (shade) { g.shadowColor = "rgb(20 83 45 / 0.5)"; g.shadowBlur = 2.5 * dpr; }
-  g.fillStyle = g.strokeStyle = "#fff";
-  const r = size / 2;
-  if (star) {
-    g.lineWidth = Math.max(1, size * 0.09);
-    g.lineCap = "round";
-    g.beginPath();
-    for (let i = 0; i < 6; i++) {
-      g.rotate(TAU / 6);
-      g.moveTo(0, 0); g.lineTo(0, -r);
-      g.moveTo(-r * 0.3, -r * 0.86); g.lineTo(0, -r * 0.58); g.lineTo(r * 0.3, -r * 0.86);
-    }
-    g.stroke();
-  } else {
-    g.beginPath();
-    g.arc(0, 0, r, 0, TAU);
-    g.fill();
-  }
-  return c;
-}
 
 /** Канвасро ба андозаи худаш мувофиқ мекунад */
 function fit(c: HTMLCanvasElement) {
@@ -61,64 +35,43 @@ function fit(c: HTMLCanvasElement) {
   return { dpr, w, h };
 }
 
+// ---------------------------------------------------------------- барф
+const falls = new WeakMap<HTMLCanvasElement, (m: SnowOrder) => void>();
+const stops = new Set<() => void>();
+
 /**
- * Барф дар дохили canvas. seconds — баъди ин вақт донаҳои нав намеафтанд ва барф ором тамом мешавад (батарея).
- * Вақте canvas дар экран нест ё `under` онро мепӯшонад, ҳисоб меистад. 30 кадр: барои барфи ором бас аст, телефон сабук мемонад.
+ * Барф дар дохили canvas. Вақте canvas дар экран нест, `under` онро мепӯшонад ё барнома пинҳон аст, меистад.
  * Бармегардонад: қатъ кардан.
  */
-export function snowfall(c: HTMLCanvasElement, o: { count: number; seconds?: number; shade?: boolean; big?: number; under?: Element | null }): () => void {
-  const g = c.getContext("2d");
-  if (!g || calm() || root().dataset.slow) return () => { /* */ };
-  let { dpr, w, h } = fit(c), raf = 0, last = 0, age = 0, seen = true, covered = false;
-  const big = o.big ?? 15;
-  const kinds = [[2.6, false], [4, false], [6, false], [big * 0.7, true], [big, true]] as const;
-  let art = kinds.map(([s, star]) => sprite(s, dpr, star, !!o.shade));
-  const make = (first: boolean) => {
-    const k = Math.random() < 0.72 ? Math.floor(rnd(0, 3)) : Math.floor(rnd(3, 5)), size = kinds[k][0];
-    return { k, x: rnd(0, w), y: first ? rnd(-h * 0.35, h) : rnd(-30, -10), v: 16 + size * 2.6 + rnd(0, 12), sway: rnd(6, 20), ph: rnd(0, TAU), spin: rnd(-0.7, 0.7), a: rnd(0.55, 0.95) };
+export function snowfall(c: HTMLCanvasElement, o: SnowOptions & { under?: Element | null }): () => void {
+  if (calm() || root().dataset.slow) return () => { /* */ };
+  const send = falls.get(c) ?? stage(c, "snow"), { under, ...start } = o;
+  falls.set(c, send);
+  let w = 0, h = 0, seen = false, covered = false;
+  const go = () => send({ run: seen && !covered && !document.hidden });
+  const fit = () => {
+    if (Math.abs(c.clientWidth - w) < 2 && Math.abs(c.clientHeight - h) < 2) return;
+    [w, h] = [c.clientWidth, c.clientHeight];
+    send({ size: [w, h, Math.min(1.5, devicePixelRatio || 1)] });
   };
-  let flakes = Array.from({ length: o.count }, () => make(true));
-  const frame = (t: number) => {
-    if (t - last < 30) { raf = requestAnimationFrame(frame); return; }
-    const dt = Math.min(0.06, (t - last) / 1000 || 0);
-    last = t;
-    age += dt;
-    if (root().dataset.slow) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); flakes = []; raf = 0; return; }
-    const over = o.seconds !== undefined && age > o.seconds;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, w, h);
-    const come = Math.min(1, age / 1.2);
-    flakes = flakes.filter((f) => {
-      f.y += f.v * dt;
-      if (f.y < h + 16) return true;
-      if (!over) Object.assign(f, make(false));
-      return !over;
-    });
-    for (const f of flakes) {
-      const s = art[f.k].width / dpr, x = f.x + Math.sin(age * 0.8 + f.ph) * f.sway;
-      g.globalAlpha = f.a * come * Math.min(1, Math.max(0, (h - f.y) / 40));
-      if (f.k < 3) { g.drawImage(art[f.k], x - s / 2, f.y - s / 2, s, s); continue; }
-      g.save();
-      g.translate(x, f.y);
-      g.rotate(f.ph + age * f.spin);
-      g.drawImage(art[f.k], -s / 2, -s / 2, s, s);
-      g.restore();
-    }
-    raf = flakes.length && seen && !covered ? requestAnimationFrame(frame) : 0;
-  };
-  const go = () => { if (!raf && seen && !covered && flakes.length) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  fit();
+  send({ start });
   const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); });
   io.observe(c);
   const lid = new IntersectionObserver(([e]) => { covered = e.isIntersecting; go(); }, { rootMargin: "0px 0px -45% 0px" });
-  if (o.under) lid.observe(o.under);
-  const ro = new ResizeObserver(() => {
-    if (Math.abs(c.clientWidth - w) < 2 && Math.abs(c.clientHeight - h) < 2) return;
-    ({ dpr, w, h } = fit(c));
-    art = kinds.map(([s, star]) => sprite(s, dpr, star, !!o.shade));
-  });
+  if (under) lid.observe(under);
+  const ro = new ResizeObserver(fit);
   ro.observe(c);
-  go();
-  return () => { cancelAnimationFrame(raf); io.disconnect(); lid.disconnect(); ro.disconnect(); };
+  document.addEventListener("visibilitychange", go);
+  const stop = () => {
+    io.disconnect(); lid.disconnect(); ro.disconnect();
+    document.removeEventListener("visibilitychange", go);
+    stops.delete(stop);
+    // худи саҳифа рафт ё телефон суст аст: canvas тоза мешавад. Вагарна барои саҳифаи навбатӣ мемонад
+    send(c.isConnected && !root().dataset.slow ? { run: false } : { end: true });
+  };
+  stops.add(stop);
+  return stop;
 }
 
 // ---------------------------------------------------------------- мушак ва барфакҳои рӯи саҳифа

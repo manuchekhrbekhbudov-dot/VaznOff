@@ -25,7 +25,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <I18nProvider locale={locale} messages={mergeMessages(TG_MESSAGES, messages)}>
       <DomTranslator names={names} />
       <SkipLink />
-      <WinterSky />
+      <WinterSky nav={nav} />
       <AppHeader />
       <main id="main" className={`mx-auto w-full max-w-xl flex-1 px-4 pt-6 ${woman ? "fig-woman" : ""} ${nav ? "has-tabbar" : "pb-10"}`}>
         {children}

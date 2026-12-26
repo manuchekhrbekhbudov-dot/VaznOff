@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { PublicHeader } from "./AppHeader";
+import { PublicMain } from "./PublicMain";
 import { SkipLink } from "./SkipLink";
 import { WinterFoot } from "./Pine";
 import { WinterSky } from "./Winter";
@@ -23,9 +24,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <SkipLink />
       <WinterSky />
       <PublicHeader />
-      <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-10 pt-6 has-[[data-wide]]:max-w-5xl">
-        {children}
-      </main>
+      <PublicMain>{children}</PublicMain>
       <footer className="mx-auto w-full max-w-5xl px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"><InfoLinks className="border-t border-line pt-3" /></footer>
       <WinterFoot />
     </StaticI18nProvider>

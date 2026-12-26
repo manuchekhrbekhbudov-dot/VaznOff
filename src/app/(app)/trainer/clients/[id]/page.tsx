@@ -29,9 +29,9 @@ import { SuggestFood, type FoodOption, type MenuDay } from "../../SuggestFood";
 
 export const metadata = { title: "Мизоҷ" };
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function Section({ id, title, still = false, children }: { id: string; title: string; still?: boolean; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="card space-y-4 p-4 min-[400px]:p-5">
+    <section aria-labelledby={id} className={`card space-y-4 p-4 min-[400px]:p-5 ${still ? "still" : ""}`}>
       <h2 id={id} className="sec-title">{title}</h2>
       {children}
     </section>
@@ -160,14 +160,14 @@ export default async function TrainerClientPage({ params }: PageProps<"/trainer/
       </Section>
 
       {menus && (
-        <Section id="m-h" title="Менюи мизоҷ">
+        <Section id="m-h" title="Менюи мизоҷ" still>
           <p className="text-sm text-fg-muted">Хӯрокеро, ки иваз кардан мехоҳед, интихоб кунед. Норми рӯз: <b className="text-fg">{t.kcal} ккал</b>, сафеда {t.proteinMin}–{t.proteinMax} г.</p>
           <SuggestFood clientId={id} dayKcal={t.kcal} foods={foodOptions(menus[0].foods, t.kcal)} days={menuDays([...menus[0].week, ...menus[1].week], today)} />
         </Section>
       )}
 
       {!medical && (
-        <Section id="g-h" title="Мақсад ва барнома">
+        <Section id="g-h" title="Мақсад ва барнома" still>
           <PlanForm clientId={id} pace={pace.value} choices={pace.choices} level={p.level} floor={KCAL_FLOOR[p.sex]} keeping={keeping} />
         </Section>
       )}

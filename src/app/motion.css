@@ -4,8 +4,7 @@
    Бо «ҳаракати кам» ҳеҷ кадоме нест.
    =============================================================== */
 .dish-live { position: relative; display: block; overflow: hidden; border-radius: 16px; background: var(--energy-soft); }
-.steam { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.steam g { opacity: 0; }
+.steam { display: none; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 /* зери хати сафед сояи нарм: болои овсянкаи сафед ҳам намоён аст */
 .steam path { fill: none; stroke: #fff; stroke-width: 4.5; stroke-linecap: round; }
 .steam path:first-child { stroke: rgb(20 60 38 / 0.3); stroke-width: 7.5; }
@@ -21,6 +20,7 @@
 /* акс ҳанӯз бор мешавад */
 .dish-live > .dish-photo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
 .dish-live > [data-wait] { opacity: 0; }
+.dish-glint { display: none; }
 
 .fx-polaroid { position: fixed; z-index: 61; left: 50%; top: 42%; width: 13rem; margin: -8rem 0 0 -6.5rem; padding: 0.625rem 0.625rem 0; border-radius: 10px; color: #10251a; background: #fff; box-shadow: 0 24px 48px -16px rgb(5 30 16 / 0.6); pointer-events: none; }
 .fx-polaroid img { display: block; width: 100%; aspect-ratio: 1; border-radius: 4px; object-fit: cover; }
@@ -59,7 +59,7 @@
   [data-from="right"] { --dx: 3.75rem; }
   [data-from="left"] { --dx: -3.75rem; }
   .animate-page[data-from] { animation: fade-in 200ms ease-out backwards; }
-  .animate-page[data-from]:has(> [data-wide]) { animation: slide-x 420ms var(--ease) backwards; }
+  .animate-page[data-from][data-whole] { animation: slide-x 420ms var(--ease) backwards; }
   :where(.animate-page[data-from] > :not([data-wide]) > *) { animation-name: slide-x; animation-duration: 460ms; }
   .step-in[data-from] { animation: slide-x 360ms var(--ease) backwards; }
   @media (max-width: 40rem) { main { overflow-x: clip; } }
@@ -88,11 +88,11 @@
   /* акси воқеӣ: аз миёна кушода мешавад, оҳиста ором мегирад, як бор нур мегузарад */
   .dish-live > .dish-photo { animation: iris 820ms 140ms var(--ease) backwards, settle 4.8s 140ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
   .dish-live > [data-wait] { animation: none; }
-  .dish-live:has(> .dish-photo)::after {
-    content: ""; position: absolute; inset: 0; transform: translateX(-110%); pointer-events: none;
+  .dish-glint {
+    display: block; position: absolute; inset: 0; transform: translateX(-110%); pointer-events: none;
     background: linear-gradient(105deg, transparent 32%, rgb(255 255 255 / 0.5) 50%, transparent 68%); animation: glint 1s 820ms ease-in-out;
   }
-  .dish-live:has(> [data-wait])::after { animation: glint 1.3s ease-in-out infinite; }
+  [data-wait] + .dish-glint { animation: glint 1.3s ease-in-out infinite; }
   .dish-zoom::backdrop { animation: fade-in 260ms ease-out; }
   .lazy-fig > svg { animation: fade-in 260ms ease-out; }
   .dish-zoom-info { animation: rise-in 420ms 140ms var(--ease) backwards; }
@@ -101,10 +101,9 @@
   .dish-zoom-pic .dish-art { animation: plate-turn 1.3s 60ms var(--ease) backwards !important; }
   .dish-zoom[data-closing] .dish-zoom-info { opacity: 0; transition: opacity 140ms; }
   .dish-zoom[data-closing]::backdrop { opacity: 0; transition: opacity 260ms; }
-  .steam { display: block; }
-  .steam g { animation: steam 2.8s 900ms ease-in-out 12; }
-  .steam g:nth-child(2) { animation-delay: 1.7s; }
-  .steam g:nth-child(3) { animation-delay: 1.2s; }
+  .steam { display: block; animation: steam 2.8s 900ms ease-in-out 12; }
+  .steam + .steam { animation-delay: 1.7s; }
+  .steam + .steam + .steam { animation-delay: 1.2s; }
   .liquid { animation: fade-in 300ms backwards; }
   .liquid svg { animation: liquid-up 1.5s 150ms var(--ease) backwards, liquid-flow 3.4s linear 8; }
   .liquid svg:first-child { animation: liquid-up 1.5s 80ms var(--ease) backwards, liquid-flow 4.6s linear 6 reverse; }
@@ -158,7 +157,6 @@
   @supports (interpolate-size: allow-keywords) and selector(::details-content) {
     details::details-content { height: 0; overflow: clip; transition: height 300ms var(--ease), content-visibility 300ms allow-discrete; }
     details[open]::details-content { height: auto; }
-    details[open]:has(.main-action)::details-content { overflow: visible; }
   }
 
   /* ---------- Скролл ---------- */
@@ -182,8 +180,10 @@
 }
 @media (min-width: 768px) { .land-steps > li::before { --cut: inset(0 100% 0 0); } }
 
-:is([data-lite], [data-slow]) :is(.steam g, .liquid svg) { animation-iteration-count: 1; }
+:is([data-lite], [data-slow]) :is(.steam, .liquid svg) { animation-iteration-count: 1; }
 :is([data-lite], [data-slow]) .hero-green::after { animation: none; }
+/* Блок берун аз экран (RestAway.tsx): ҳаракаташ меистад ва вақте одам ба он мерасад, аз ҳамон ҷо давом мекунад */
+[data-away] :is(.pine, .tw, .dish-art, .aurora i), [data-away]::before, [data-away] .btn::after { animation-play-state: paused; }
 
 @keyframes glow-walk { to { transform: translate(min(17rem, 60vw), -5rem) scale(1.25); } }
 @keyframes ink { from { stroke-dasharray: 80; stroke-dashoffset: 80; } to { stroke-dasharray: 80; stroke-dashoffset: 0; } }
@@ -206,7 +206,7 @@
 @keyframes iris { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(72% at 50% 50%); } }
 @keyframes settle { from { transform: scale(1.32) rotate(-6deg); } }
 @keyframes dish-drift { to { transform: scale(1.09); } }
-@keyframes steam { 0% { opacity: 0; transform: translateY(12px); } 30% { opacity: 0.85; } 65% { opacity: 0.6; } 100% { opacity: 0; transform: translateY(-16px); } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(12%); } 30% { opacity: 0.85; } 65% { opacity: 0.6; } 100% { opacity: 0; transform: translateY(-16%); } }
 @keyframes liquid-up { from { translate: 0 100%; } }
 @keyframes liquid-flow { to { transform: translateX(-50%); } }
 @keyframes unfold { from { opacity: 0; transform: translateY(-8px); } }

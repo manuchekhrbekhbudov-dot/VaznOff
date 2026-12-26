@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type CSSProperties } from "react";
+import { useEffect } from "react";
 import { reportBrowserError } from "@/app/actions/report";
 import { useT } from "@/i18n/client";
 import { buttonClass } from "@/components/ui";
-import { ScaleBar } from "@/components/ScaleBar";
+import { ScaleBar, scaleAt } from "@/components/ScaleBar";
 import { IconAlert } from "@/components/icons";
 
 // 404 дар ҳамон «Хати тарозу»: аз 400 то 408
@@ -16,9 +16,9 @@ export function NotFoundContent() {
   const t = useT();
   return (
     <section className="space-y-6">
-      <div aria-hidden="true" className="scale scale-lg" style={{ "--p": 50 } as CSSProperties}>
-        <div className="scale-now" translate="no">404</div>
-        <ScaleBar ticks={TICKS} text={String} />
+      <div aria-hidden="true" className="scale scale-lg">
+        <div className="scale-slide" {...scaleAt(50)}><div className="scale-now" translate="no" {...scaleAt(50)}>404</div></div>
+        <ScaleBar ticks={TICKS} text={String} p={50} />
       </div>
       <div>
         <h1 className="page-title">{t("notFound.title")}</h1>

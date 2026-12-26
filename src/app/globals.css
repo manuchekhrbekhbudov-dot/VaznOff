@@ -9,6 +9,7 @@
 /* Ангушт дар меню: --lift 0 — нест, 1 — линза бардошта шуд; --press — фишори нишона; --near — нишона то чӣ андоза ба линза наздик аст.
    Ба кӯдакон намегузаранд (inherits: false), то дар ҳар кадр танҳо худи линза ҳисоб шавад, на ҳамаи нишонаҳо */
 @property --lift { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; } /* роҳи тарозу: танҳо барои худи қисм, хатчаҳои дохилаш аз нав ҳисоб намешаванд */
 @property --press { syntax: "<number>"; inherits: false; initial-value: 1; }
 @property --near { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --lens-l { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
@@ -356,6 +357,9 @@ body {
 .fw { display: none; }
 .fig-woman .fw { display: inline; }
 .fig-woman .fm { display: none; }
+/* Одамчаи ҷунбон: canvas айнан дар ҷои ҳамон SVG (figure-clock.ts). Дар саҳна соя 3 воҳид аз қуттӣ мебарояд: 147 + 2 × 3 = 153 */
+.fig-live { position: absolute; inset: 0; width: 100%; height: 100%; padding: inherit; object-fit: contain; pointer-events: none; }
+:is(.land-figure, .stand-figure) .fig-live { inset: auto auto -2.04% 50%; width: auto; height: 104.08%; max-width: none; padding: 0; aspect-ratio: 176 / 153; transform: translateX(-50%); }
 
 /* Одамчаи машқ, услуби «Комикс» (танҳо барои расм; -f = тарафи дур) */
 :root {
@@ -507,13 +511,13 @@ a.card, button.card { transition: box-shadow 180ms var(--ease); }
 /* ===============================================================
    «ХАТИ ТАРОЗУ» — нишони хоси VaznOff: шкалаи тарозу аз вазни аввал то мақсад.
    Рақами вазни ҳозира рӯи он меистад ва ҳангоми тағйир мисли ақрабаки тарозу меларзаду меистад.
-   --p — роҳи гузашта, 0..100
+   --p — роҳи гузашта, 0..100: дар худи қисмҳои ҷунбон ([data-p]). Ҳамааш transform: корти графикӣ мебарад, саҳифа аз нав чида намешавад
    =============================================================== */
-.scale { --p: 0; --scale-h: 2rem; position: relative; }
+.scale { --scale-h: 2rem; position: relative; }
 .scale-side .scale-room { margin-right: 6.5rem; }
+.scale-slide { transform: translateX(calc(var(--p) * 1%)); }
 .scale-now {
-  position: relative; display: inline-flex; align-items: baseline; gap: 0.25em; white-space: nowrap;
-  left: calc(var(--p) * 1%); transform: translateX(calc(var(--p) * -1%));
+  position: relative; display: inline-flex; align-items: baseline; gap: 0.25em; white-space: nowrap; transform: translateX(calc(var(--p) * -1%));
   font-family: var(--font-display); font-weight: 800; font-size: 3.25rem; line-height: 1; letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
@@ -523,38 +527,38 @@ a.card, button.card { transition: box-shadow 180ms var(--ease); }
 .scale-ticks { position: absolute; inset: 0.875rem 0 0; width: 100%; height: var(--scale-h); overflow: visible; }
 .scale-bar line { vector-effect: non-scaling-stroke; stroke: var(--line-strong); stroke-width: 1.5; }
 .scale-bar line.is-major { stroke: var(--fg-subtle); stroke-width: 2; }
-.scale-bar .is-past line { stroke: var(--brand); }
-.scale-bar .is-past line.is-major { stroke: var(--brand-ink); }
-/* Рангуборӣ бо буридан: ҳамон хатҳо ду бор, болоӣ танҳо то ақрабак намоён аст */
-.scale-bar .past { clip-path: inset(-1rem calc(100% - var(--p) * 1%) -1rem -1rem); }
-.scale-base { position: absolute; inset: 0.875rem 0 auto; height: 4px; border-radius: 4px; background: var(--line-strong); }
-.scale-base::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 1%); border-radius: 4px; background: var(--grad-line); }
+.scale-past line { stroke: var(--brand); }
+.scale-past line.is-major { stroke: var(--brand-ink); }
+/* Рангуборӣ: ҳамон хатҳо ду бор. Равзана то ақрабак меравад, хатҳои дохилаш баръакс, барои ҳамин дар ҷояшон мемонанд */
+.scale-past { position: absolute; inset: 0 0 0 -1rem; overflow: hidden; transform: translateX(calc((var(--p) - 100) * (1% - 0.01rem))); }
+.scale-past > svg { left: 1rem; width: calc(100% - 1rem); transform: translateX(calc((100 - var(--p)) * 1%)); }
+.scale-base { position: absolute; inset: 0.875rem 0 auto; height: 4px; overflow: hidden; border-radius: 4px; background: var(--line-strong); }
+.scale-base > i { position: absolute; inset: 0; border-radius: 4px; background: var(--grad-line); transform: translateX(calc((var(--p) - 100) * 1%)); }
 /* Ақрабак: ҳамон тирчаи логотип */
-.scale-needle { position: absolute; top: 0; left: calc(var(--p) * 1%); width: 1.375rem; height: 0.875rem; margin-left: -0.6875rem; color: var(--brand-ink); }
+.scale-run { position: absolute; inset: 0; transform: translateX(calc(var(--p) * 1%)); }
+.scale-needle { position: absolute; top: 0; left: -0.6875rem; width: 1.375rem; height: 0.875rem; color: var(--brand-ink); }
+.scale[data-run] [data-p] { will-change: transform; }
 .scale-marks { position: relative; height: 1.125rem; margin-top: 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--fg-subtle); font-variant-numeric: tabular-nums; }
 .scale-marks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .scale-marks span:first-child { left: 0; transform: none; }
 .scale-marks span:last-child { left: auto; right: 0; transform: none; }
 /* Баъди мақсад: доираи сабз дар миёна (20–80%, ниг. keepPercent), канорҳо хокистарӣ */
-.scale-keep .past { clip-path: inset(-1rem 20% -1rem 20%); }
-.scale-keep .scale-base::after { inset: 0 20%; width: auto; }
+.scale-keep .scale-past { inset: 0 20%; transform: none; }
+.scale-keep .scale-past > svg { left: -33.333%; width: 166.667%; transform: none; }
+.scale-keep .scale-base > i { inset: 0 20%; transform: none; }
 .scale-keep .scale-marks span { right: auto; transform: translateX(-50%); }
 /* Таймер дар ҳамон шкала: рақам дар ҷояш меистад, танҳо ақрабак меравад */
 .time-now { font-family: var(--font-display); font-weight: 800; font-size: clamp(3.25rem, 16vw, 4.5rem); line-height: 1.04; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .time-now small { font-size: 0.26em; font-weight: 600; letter-spacing: 0; color: var(--fg-subtle); }
 .time-scale .scale-bar { margin-top: 0; }
-.time-scale.is-live .scale-needle { transition: left 250ms linear; }
-.time-scale.is-live .past { transition: clip-path 250ms linear; }
-.time-scale.is-live .scale-base::after { transition: width 250ms linear; }
+.time-scale.is-live [data-p] { transition: transform 250ms linear; }
 .step-scale { --scale-h: 0.875rem; }
-.step-scale .scale-needle { transition: left 500ms var(--ease); }
-.step-scale .past { transition: clip-path 500ms var(--ease); }
-.step-scale .scale-base::after { transition: width 500ms var(--ease); }
+.step-scale [data-p] { transition: transform 500ms var(--ease); }
 
 /* ---------- Саҳифаи аввал: одамча рӯи хати тарозу машқ мекунад, рақам аз паси ӯ мегузарад ---------- */
 .land-title { font-family: var(--font-display); font-size: clamp(1.875rem, 1.05rem + 3.7vw, 3.5rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; }
 .land-hero { display: grid; row-gap: 0.75rem; }
-main:has(.land-hero) { overflow-x: clip; } /* дастҳои кушодаи одамча саҳифаро васеъ намекунанд */
+.land-main { overflow-x: clip; } /* дастҳои кушодаи одамча саҳифаро васеъ намекунанд */
 .land-stage { --fig: clamp(13rem, 42svh, 25rem); --num: clamp(2.5rem, 1.2rem + 5.8vw, 5.5rem); position: relative; padding-top: calc(var(--fig) - var(--num) - 1.25rem); }
 .land-stage .scale-now { font-size: var(--num); }
 .land-note { margin-top: 0.375rem; font-size: 0.8125rem; line-height: 1.25rem; color: var(--fg-muted); text-align: center; }
@@ -627,7 +631,6 @@ main:has(.land-hero) { overflow-x: clip; } /* дастҳои кушодаи од
   touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .tab:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: -3px; }
-.tabbar-glass:has(.is-on:focus-visible) .tabbar-drop { outline: 2px solid var(--brand-ink); outline-offset: 1px; }
 /* Нишона дар зери линзаи бардошташуда мисли зарраббин калон мешавад */
 .tab-icon {
   --press: 1; --near: 0; display: grid;

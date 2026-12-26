@@ -29,9 +29,9 @@ import { DailyForm, DeletePhotoButton, DeleteWeightButton, MeasureForm, PhotoUpl
 
 export const metadata = { title: "Пешрафт" };
 
-function Section({ id, title, icon: Icon, children }: { id: string; title: string; icon: ComponentType<{ size?: number; className?: string }>; children: ReactNode }) {
+function Section({ id, title, icon: Icon, still = false, children }: { id: string; title: string; icon: ComponentType<{ size?: number; className?: string }>; still?: boolean; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="card space-y-4 p-4 min-[400px]:p-5">
+    <section aria-labelledby={id} className={`card space-y-4 p-4 min-[400px]:p-5 ${still ? "still" : ""}`}>
       <h2 id={id} className="sec-title flex items-center gap-2"><Icon size={22} className="shrink-0 text-brand-ink" /> {title}</h2>
       {children}
     </section>
@@ -147,7 +147,7 @@ export default async function ProgressPage() {
 
       <Workouts done={doneCount} streak={workoutStreak(workouts)} badges={earnedBadges(doneCount, medical ? 0 : prog.lost, !medical && !!p.keep.reached)} />
 
-      <Section id="m-h" title="Андозаҳо" icon={IconRuler}>
+      <Section id="m-h" title="Андозаҳо" icon={IconRuler} still>
         {Object.keys(deltas).length > 0 && (
           <ul className="flex flex-wrap gap-2" aria-label="Фарқ аз андозаи аввал">
             {MEASURE_KEYS.filter((k) => deltas[k]).map((k) => {
@@ -160,7 +160,7 @@ export default async function ProgressPage() {
           last={Object.fromEntries(MEASURE_KEYS.filter((k) => deltas[k]).map((k) => [k, deltas[k]!.last])) as Partial<Record<MeasureKey, number>>} />
       </Section>
 
-      <Section id="p-h" title="Акси «пеш ва баъд»" icon={IconCamera}>
+      <Section id="p-h" title="Акси «пеш ва баъд»" icon={IconCamera} still>
         {photoAge != null && photoAge >= 28 && <Alert tone="info">Як моҳ гузашт: акси нав гиред, то фарқро бинед.</Alert>}
         {pair.length > 0 && (
           <div className="grid grid-cols-2 gap-3">
@@ -178,7 +178,7 @@ export default async function ProgressPage() {
         <PhotoUpload userId={user.id} />
       </Section>
 
-      <Section id="d-h" title="Хоб ва қадамҳо" icon={IconMoon}>
+      <Section id="d-h" title="Хоб ва қадамҳо" icon={IconMoon} still>
         {sleepBad && <Alert tone="warn" title="3 рӯз пай дар пай камтар аз 6 соат хоб">Хоби кам гуруснагиро зиёд мекунад ва ба кам кардани вазн халал мерасонад. Имшаб барвақттар хобед.</Alert>}
         <DailyForm sleep={todayDaily?.sleep_hours == null ? null : Number(todayDaily.sleep_hours)} steps={todayDaily?.steps ?? null} />
         {(daily ?? []).length > 0 && <WeekTable today={today} rows={daily!.map((d) => ({ day: d.day, sleep: d.sleep_hours == null ? null : Number(d.sleep_hours), steps: d.steps }))} />}

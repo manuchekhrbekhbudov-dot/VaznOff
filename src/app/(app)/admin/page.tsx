@@ -96,7 +96,7 @@ export default async function AdminHome() {
         <Link href="/admin/users" className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink">Ҳамаи корбарон <IconArrowRight size={16} /></Link>
       </section>
 
-      <div className="card overflow-hidden">
+      <div className="still card overflow-hidden">
         <Fold id="reset" icon={<IconKey size={22} />} title="Пароли нав" sub="Барои касе, ки Telegram-ро пайваст накардааст"><ResetPasswordForm /></Fold>
       </div>
       {adminChatId() && <p className="text-sm text-fg-muted">Ҳар шаб соати 23:00 ҳисоботи рӯз ба Telegram-и админ меояд.</p>}

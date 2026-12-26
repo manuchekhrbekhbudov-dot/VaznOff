@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type CSSProperties } from "react";
+import { useMemo } from "react";
 import { ScaleBar } from "./ScaleBar";
 import { useSound } from "./beep";
 import { IconMute, IconSound } from "./icons";
@@ -14,10 +14,10 @@ export function TimeScale({ total, leftMs, running, tone = "work" }: { total: nu
   const p = total > 0 ? Math.min(100, Math.max(0, 100 - leftMs / (total * 10))) : 0;
   return (
     <div className="relative">
-      <div role="timer" aria-label={`Вақти боқимонда ${mmss(left)}`} className={`scale time-scale is-${tone} ${running ? "is-live" : ""}`} style={{ "--p": p } as CSSProperties}>
+      <div role="timer" aria-label={`Вақти боқимонда ${mmss(left)}`} className={`scale time-scale is-${tone} ${running ? "is-live" : ""}`}>
         <div aria-hidden="true">
           <p className="time-now">{mmss(left)}</p>
-          <ScaleBar ticks={ticks} text={(s) => (total > 600 ? String(s / 60) : mmss(s))} />
+          <ScaleBar ticks={ticks} p={p} text={(s) => (total > 600 ? String(s / 60) : mmss(s))} />
         </div>
       </div>
       <SoundButton className="absolute -right-2 -top-1 rounded-full" />

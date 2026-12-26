@@ -244,7 +244,7 @@ function MealSection({ meal, date, today, p, week, foods, seed, logs, pick, user
     }))
     : [];
   return (
-    <section id={meal} aria-labelledby={`meal-${meal}`} className="card scroll-mt-20 space-y-3 p-5">
+    <section id={meal} aria-labelledby={`meal-${meal}`} className="still card scroll-mt-20 space-y-3 p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 id={`meal-${meal}`} className="flex items-center gap-2 text-lg font-bold"><MealIcon meal={meal} size={22} className="text-energy-ink" /> {MEAL_LABEL[meal]}</h2>
         {m && m.kcal > 0 && <p className="text-sm"><b className="num text-lg">{m.kcal}</b> ккал</p>}

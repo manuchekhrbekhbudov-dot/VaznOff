@@ -15,9 +15,11 @@ export function HeaderShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const el = sentinel.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting));
+    // data-scrolled: зери сарлавҳаи шишагӣ дурахши осмон меистад (winter.css)
+    const root = document.documentElement;
+    const io = new IntersectionObserver(([e]) => { setScrolled(!e.isIntersecting); root.toggleAttribute("data-scrolled", !e.isIntersecting); });
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); root.removeAttribute("data-scrolled"); };
   }, []);
   return (
     <>
